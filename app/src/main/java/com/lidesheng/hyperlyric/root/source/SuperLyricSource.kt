@@ -1,7 +1,10 @@
 package com.lidesheng.hyperlyric.root.source
 
+import android.os.Handler
+import android.os.Looper
 import com.hchen.superlyricapi.LyricListener
 import com.hchen.superlyricapi.LyricView
+import com.hchen.superlyricapi.Receiver
 import com.hchen.superlyricapi.SuperLyric
 import com.hchen.superlyricapi.model.Line
 import com.hchen.superlyricapi.model.PlaybackState
@@ -25,6 +28,8 @@ class SuperLyricSource : LyricSource {
     private var sink: LyricSink? = null
     private var listener: LyricListener? = null
     private var arbiter: LyricSessionArbiter? = null
+    private val mainHandler by lazy { Handler(Looper.getMainLooper()) }
+    private var pendingRetry: Runnable? = null
 
     fun initialize(app: android.app.Application) {
         this.app = app
@@ -41,6 +46,7 @@ class SuperLyricSource : LyricSource {
 
     override fun start(sink: LyricSink) {
         HookLogger.d(TAG, "start() 开始启动 SuperLyric 数据源")
+        if (listener != null || arbiter != null) stop()
         this.sink = sink
         val application = app
         if (application == null) {
@@ -51,16 +57,6 @@ class SuperLyricSource : LyricSource {
         val owner = LyricSessionArbiter(application, sink, 50L) { streams.remove(it)?.reset() }
         arbiter = owner
         owner.start()
-
-        val available = runCatching { SuperLyric.isAvailable() }
-            .getOrElse {
-                HookLogger.w(TAG, "跳过接收端注册: reason=availability_check_failed", it)
-                return
-            }
-        if (!available) {
-            HookLogger.w(TAG, "跳过接收端注册: reason=service_unavailable")
-            return
-        }
 
         val stub = object : LyricListener {
             override fun onLyric(view: LyricView) {
@@ -95,22 +91,45 @@ class SuperLyricSource : LyricSource {
             }
         }
         listener = stub
+        registerOrRetry(stub, attempt = 0)
+    }
 
-        try {
-            val result = SuperLyric.receiver().register(stub)
-            HookLogger.d(TAG, "receiver().register 完成: result=$result")
+    private fun registerOrRetry(stub: LyricListener, attempt: Int) {
+        if (listener !== stub) return
+        pendingRetry = null
+
+        val result = runCatching {
+            if (SuperLyric.isAvailable()) SuperLyric.receiver().register(stub) else null
+        }.onFailure {
+            if (attempt == 0) HookLogger.w(TAG, "SuperLyric 注册失败，等待重试", it)
+        }.getOrNull()
+
+        if (result == Receiver.RegisterResult.OK) {
+            HookLogger.d(TAG, "receiver().register 完成: result=$result, attempt=$attempt")
             val latest = runCatching { SuperLyric.receiver().latest() }.getOrNull()
-            if (latest != null) {
+            if (latest != null && listener === stub) {
                 HookLogger.d(TAG, "拉取到 latest 歌词: title=${latest.lyric.title}")
                 stub.onLyric(latest)
             }
-        } catch (e: Exception) {
-            HookLogger.e(TAG, "注册接收端失败", e)
+            return
         }
+
+        if (attempt == 0) {
+            HookLogger.w(TAG, "SuperLyric 服务暂不可用，等待延迟重试: result=$result")
+        }
+        val delayMs = RETRY_DELAYS_MS.getOrNull(attempt) ?: run {
+            HookLogger.e(TAG, "SuperLyric 接收端注册超时失败: result=$result")
+            return
+        }
+        val retry = Runnable { registerOrRetry(stub, attempt + 1) }
+        pendingRetry = retry
+        mainHandler.postDelayed(retry, delayMs)
     }
 
     override fun stop() {
         HookLogger.d(TAG, "stop() 停止 SuperLyric 数据源")
+        pendingRetry?.let(mainHandler::removeCallbacks)
+        pendingRetry = null
         val owner = arbiter
         owner?.close()
         listener?.let {
@@ -305,5 +324,6 @@ class SuperLyricSource : LyricSource {
 
     companion object {
         private const val TAG = "SuperLyricSource"
+        private val RETRY_DELAYS_MS = longArrayOf(500L, 1_000L, 2_000L, 4_000L, 8_000L, 15_000L)
     }
 }

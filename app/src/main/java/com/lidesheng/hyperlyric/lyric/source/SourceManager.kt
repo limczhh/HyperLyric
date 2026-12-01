@@ -23,18 +23,21 @@ class SourceManager(
         if (activeSource != null) return
 
         val sourceId = prefs.getString(prefKey, defaultSourceId) ?: defaultSourceId
-        val source = sources.find { it.id == sourceId && it.isAvailable() }
+        val configuredSource = sources.find { it.id == sourceId }
+        val source = configuredSource
+            ?: sources.find { it.id == defaultSourceId }
             ?: sources.firstOrNull { it.isAvailable() }
+            ?: sources.firstOrNull()
 
         if (source == null) {
             logger.w("SourceManager", "没有可用的歌词源")
             return
         }
 
-        if (source.id != sourceId) {
+        if (configuredSource == null) {
             logger.w(
                 "SourceManager",
-                "歌词源配置回退: requested=$sourceId, actual=${source.id}, reason=unavailable"
+                "歌词源配置回退: requested=$sourceId, actual=${source.id}, reason=unknown_source"
             )
         }
         startSession(source)
@@ -49,9 +52,9 @@ class SourceManager(
 
         stopActiveSource()
 
-        val source = sources.find { it.id == sourceId && it.isAvailable() }
+        val source = sources.find { it.id == sourceId }
         if (source == null) {
-            logger.w("SourceManager", "歌词源不可用: $sourceId")
+            logger.w("SourceManager", "未知歌词源: $sourceId")
             return
         }
 
