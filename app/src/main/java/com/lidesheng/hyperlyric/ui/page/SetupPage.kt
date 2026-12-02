@@ -61,7 +61,8 @@ import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.basic.TextButton
 import top.yukonga.miuix.kmp.basic.TopAppBar
 import top.yukonga.miuix.kmp.icon.MiuixIcons
-import top.yukonga.miuix.kmp.icon.extended.Ok
+import top.yukonga.miuix.kmp.icon.symbol.Ok
+import top.yukonga.miuix.kmp.symbol.rememberSymbolPainter
 import top.yukonga.miuix.kmp.preference.ArrowPreference
 import com.lidesheng.hyperlyric.ui.utils.AdaptiveOverlayDropdownPreference
 import top.yukonga.miuix.kmp.squircle.squircleClip
@@ -447,7 +448,7 @@ private fun CompletionPage() {
         item {
             Column(horizontalAlignment = Alignment.CenterHorizontally) {
                 Icon(
-                    imageVector = MiuixIcons.Ok,
+                    painter = rememberSymbolPainter(MiuixIcons.Symbol.Ok),
                     contentDescription = null,
                     modifier = Modifier.size(80.dp),
                     tint = MiuixTheme.colorScheme.primary

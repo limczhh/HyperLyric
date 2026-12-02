@@ -110,8 +110,9 @@ import top.yukonga.miuix.kmp.material.edgeStroke
 import top.yukonga.miuix.kmp.blur.layerBackdrop
 import top.yukonga.miuix.kmp.blur.textureBlur
 import top.yukonga.miuix.kmp.icon.MiuixIcons
-import top.yukonga.miuix.kmp.icon.extended.Info
-import top.yukonga.miuix.kmp.icon.extended.Settings
+import top.yukonga.miuix.kmp.icon.symbol.Info
+import top.yukonga.miuix.kmp.icon.symbol.Settings
+import top.yukonga.miuix.kmp.symbol.toImageVector
 import top.yukonga.miuix.kmp.interfaces.ExperimentalScrollBarApi
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 import com.lidesheng.hyperlyric.ui.component.AdaptiveDialog
@@ -279,8 +280,8 @@ fun MainPage() {
     val aboutLabel = stringResource(R.string.about)
     val navItems = remember(homeLabel, aboutLabel) {
         listOf(
-            NavigationItem(homeLabel, MiuixIcons.Settings),
-            NavigationItem(aboutLabel, MiuixIcons.Info)
+            NavigationItem(homeLabel, MiuixIcons.Symbol.Settings.toImageVector()),
+            NavigationItem(aboutLabel, MiuixIcons.Symbol.Info.toImageVector())
         )
     }
 

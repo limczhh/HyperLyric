@@ -68,9 +68,9 @@ import top.yukonga.miuix.kmp.glass.GlassSearchOverlayDefaults
 import top.yukonga.miuix.kmp.glass.glassSearchBarTransition
 import top.yukonga.miuix.kmp.glass.rememberGlassSearchBarAlpha
 import top.yukonga.miuix.kmp.icon.MiuixIcons
-import top.yukonga.miuix.kmp.icon.basic.Search
-import top.yukonga.miuix.kmp.icon.glass.Search
-import top.yukonga.miuix.kmp.icon.extended.Back
+import top.yukonga.miuix.kmp.icon.symbol.Back
+import top.yukonga.miuix.kmp.icon.symbol.Search
+import top.yukonga.miuix.kmp.symbol.rememberSymbolPainter
 import top.yukonga.miuix.kmp.interfaces.ExperimentalScrollBarApi
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 
@@ -125,8 +125,7 @@ fun PoetryPage() {
                     actions = {
                         AdaptiveIconButton(onClick = { searchExpanded = true }) {
                             AdaptiveTopBarIcon(
-                                normalIcon = MiuixIcons.Basic.Search,
-                                glassIcon = MiuixIcons.Glass.Search,
+                                symbol = MiuixIcons.Symbol.Search,
                                 contentDescription = stringResource(R.string.search),
                                 tint = MiuixTheme.colorScheme.onSurface,
                             )
@@ -150,7 +149,7 @@ fun PoetryPage() {
                     backdrop = backdrop,
                 ) {
                     Icon(
-                        imageVector = MiuixIcons.Back,
+                        painter = rememberSymbolPainter(MiuixIcons.Symbol.Back),
                         contentDescription = stringResource(R.string.back_to_top),
                         modifier = Modifier.rotate(90f),
                         tint = Color.White,

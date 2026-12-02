@@ -52,8 +52,7 @@ import top.yukonga.miuix.kmp.basic.TextButton
 import com.lidesheng.hyperlyric.ui.utils.AdaptiveTopAppBar
 import top.yukonga.miuix.kmp.blur.layerBackdrop
 import top.yukonga.miuix.kmp.icon.MiuixIcons
-import top.yukonga.miuix.kmp.icon.extended.Delete
-import top.yukonga.miuix.kmp.icon.glass.Delete
+import top.yukonga.miuix.kmp.icon.symbol.Delete
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 import com.lidesheng.hyperlyric.ui.component.AdaptiveDialog
 import java.text.DateFormat
@@ -151,8 +150,7 @@ internal fun AmllTtmlCacheDetailPage(route: Route.AmllTtmlCacheDetail) {
                             enabled = !requestInFlight
                         ) {
                             AdaptiveTopBarIcon(
-                                normalIcon = MiuixIcons.Delete,
-                                glassIcon = MiuixIcons.Glass.Delete,
+                                symbol = MiuixIcons.Symbol.Delete,
                                 contentDescription = deleteText,
                             )
                         }

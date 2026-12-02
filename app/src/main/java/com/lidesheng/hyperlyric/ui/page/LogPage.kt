@@ -64,8 +64,7 @@ import top.yukonga.miuix.kmp.basic.TabRowDefaults
 import com.lidesheng.hyperlyric.ui.utils.AdaptiveTopAppBar
 import top.yukonga.miuix.kmp.blur.layerBackdrop
 import top.yukonga.miuix.kmp.icon.MiuixIcons
-import top.yukonga.miuix.kmp.icon.extended.More
-import top.yukonga.miuix.kmp.icon.glass.More
+import top.yukonga.miuix.kmp.icon.symbol.More
 import top.yukonga.miuix.kmp.interfaces.ExperimentalScrollBarApi
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 import java.time.LocalDateTime
@@ -312,8 +311,7 @@ fun LogPage() {
                                 ),
                             ) {
                                 AdaptiveTopBarIcon(
-                                    normalIcon = MiuixIcons.More,
-                                    glassIcon = MiuixIcons.Glass.More,
+                                    symbol = MiuixIcons.Symbol.More,
                                     contentDescription = stringResource(R.string.more),
                                     modifier = Modifier.glassPopupAnchorContent(moreMenuAnchor),
                                 )
@@ -323,8 +321,8 @@ fun LogPage() {
                                 entries = logEntries,
                                 collapseOnSelection = true,
                             ) {
-                                Icon(
-                                    imageVector = MiuixIcons.More,
+                                AdaptiveTopBarIcon(
+                                    symbol = MiuixIcons.Symbol.More,
                                     contentDescription = stringResource(R.string.more),
                                 )
                             }
@@ -385,8 +383,7 @@ fun LogPage() {
             anchor = moreMenuAnchor,
             anchorContent = {
                 AdaptiveTopBarIcon(
-                    normalIcon = MiuixIcons.More,
-                    glassIcon = MiuixIcons.Glass.More,
+                    symbol = MiuixIcons.Symbol.More,
                     contentDescription = null,
                 )
             },

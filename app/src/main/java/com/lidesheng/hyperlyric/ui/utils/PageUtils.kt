@@ -105,8 +105,12 @@ import top.yukonga.miuix.kmp.basic.IconButton
 import top.yukonga.miuix.kmp.basic.IconButtonDefaults
 import top.yukonga.miuix.kmp.basic.Icon
 import top.yukonga.miuix.kmp.icon.MiuixIcons
-import top.yukonga.miuix.kmp.icon.extended.Back
-import top.yukonga.miuix.kmp.icon.glass.ChevronBackward
+import top.yukonga.miuix.kmp.icon.symbol.Back
+import top.yukonga.miuix.kmp.icon.symbol.ChevronBackward
+import top.yukonga.miuix.kmp.symbol.SymbolWeights
+import top.yukonga.miuix.kmp.symbol.VariableSymbol
+import top.yukonga.miuix.kmp.symbol.rememberSymbolPainter
+import top.yukonga.miuix.kmp.symbol.toImageVector
 import top.yukonga.miuix.kmp.glass.GlassTopAppBar
 import top.yukonga.miuix.kmp.blur.Backdrop
 import top.yukonga.miuix.kmp.blur.BlendColorEntry
@@ -476,31 +480,42 @@ fun AdaptiveIconButton(
 }
 
 @Composable
+fun adaptiveTopBarIconSize(
+    glassStyle: Boolean = LocalGlassStyle.current,
+): Dp = if (glassStyle) 28.dp else 24.dp
+
+@Composable
 fun AdaptiveTopBarIcon(
-    normalIcon: ImageVector,
-    glassIcon: ImageVector? = null,
+    symbol: VariableSymbol,
     contentDescription: String?,
     modifier: Modifier = Modifier,
+    glassSymbol: VariableSymbol? = null,
+    weight: Float = SymbolWeights.Regular,
     tint: Color = LocalContentColor.current,
 ) {
     val isGlassStyle = LocalGlassStyle.current
+    val iconSize = adaptiveTopBarIconSize(isGlassStyle)
     Icon(
-        imageVector = if (isGlassStyle && glassIcon != null) glassIcon else normalIcon,
+        painter = rememberSymbolPainter(
+            symbol = if (isGlassStyle && glassSymbol != null) glassSymbol else symbol,
+            weight = weight,
+            defaultSize = iconSize,
+        ),
         contentDescription = contentDescription,
-        modifier = modifier.then(if (isGlassStyle) Modifier.size(28.dp) else Modifier),
+        modifier = Modifier.size(iconSize).then(modifier),
         tint = tint,
     )
 }
 
 @Composable
-fun adaptiveBackIcon(): ImageVector = adaptiveTopBarIcon(
-    normalIcon = MiuixIcons.Back,
-    glassIcon = MiuixIcons.Glass.ChevronBackward,
-)
-
-@Composable
-private fun adaptiveTopBarIcon(normalIcon: ImageVector, glassIcon: ImageVector): ImageVector =
-    if (LocalGlassStyle.current) glassIcon else normalIcon
+fun adaptiveBackIcon(): ImageVector {
+    val isGlassStyle = LocalGlassStyle.current
+    val iconSize = adaptiveTopBarIconSize(isGlassStyle)
+    return remember(isGlassStyle, iconSize) {
+        (if (isGlassStyle) MiuixIcons.Symbol.ChevronBackward else MiuixIcons.Symbol.Back)
+            .toImageVector(defaultSize = iconSize)
+    }
+}
 
 private object NoOpBackdrop : Backdrop {
     override val isCoordinatesDependent: Boolean = false

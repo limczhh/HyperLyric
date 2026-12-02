@@ -30,10 +30,8 @@ import com.lidesheng.hyperlyric.ui.utils.AdaptiveTopBarIcon
 import com.lidesheng.hyperlyric.ui.utils.adaptiveBottomSheetCardColors
 import top.yukonga.miuix.kmp.basic.Card
 import top.yukonga.miuix.kmp.icon.MiuixIcons
-import top.yukonga.miuix.kmp.icon.extended.Close
-import top.yukonga.miuix.kmp.icon.extended.Ok
-import top.yukonga.miuix.kmp.icon.glass.Close
-import top.yukonga.miuix.kmp.icon.glass.Ok
+import top.yukonga.miuix.kmp.icon.symbol.Close1
+import top.yukonga.miuix.kmp.icon.symbol.Ok
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 
 @Composable
@@ -91,8 +89,7 @@ internal fun ContentLayoutEditorBottomSheet(
         startAction = {
             AdaptiveIconButton(onClick = onDismiss) {
                 AdaptiveTopBarIcon(
-                    normalIcon = MiuixIcons.Close,
-                    glassIcon = MiuixIcons.Glass.Close,
+                    symbol = MiuixIcons.Symbol.Close1,
                     contentDescription = stringResource(id = R.string.cancel),
                     tint = MiuixTheme.colorScheme.onSurface
                 )
@@ -109,8 +106,7 @@ internal fun ContentLayoutEditorBottomSheet(
                 }
             ) {
                 AdaptiveTopBarIcon(
-                    normalIcon = MiuixIcons.Ok,
-                    glassIcon = MiuixIcons.Glass.Ok,
+                    symbol = MiuixIcons.Symbol.Ok,
                     contentDescription = stringResource(id = R.string.confirm),
                     tint = MiuixTheme.colorScheme.onSurface
                 )

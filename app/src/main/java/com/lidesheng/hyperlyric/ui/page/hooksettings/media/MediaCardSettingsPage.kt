@@ -48,8 +48,7 @@ import top.yukonga.miuix.kmp.basic.Text
 import com.lidesheng.hyperlyric.ui.utils.AdaptiveTopAppBar
 import top.yukonga.miuix.kmp.blur.layerBackdrop
 import top.yukonga.miuix.kmp.icon.MiuixIcons
-import top.yukonga.miuix.kmp.icon.extended.Refresh
-import top.yukonga.miuix.kmp.icon.glass.Refresh
+import top.yukonga.miuix.kmp.icon.symbol.Refresh
 import top.yukonga.miuix.kmp.preference.ArrowPreference
 import com.lidesheng.hyperlyric.ui.utils.AdaptiveOverlayDropdownPreference
 import top.yukonga.miuix.kmp.preference.SwitchPreference
@@ -163,8 +162,7 @@ fun MediaCardSettingsPage() {
                     actions = {
                         AdaptiveIconButton(onClick = { showRestartDialog = true }) {
                             AdaptiveTopBarIcon(
-                                normalIcon = MiuixIcons.Refresh,
-                                glassIcon = MiuixIcons.Glass.Refresh,
+                                symbol = MiuixIcons.Symbol.Refresh,
                                 contentDescription = stringResource(id = R.string.dialog_restart_title),
                             )
                         }

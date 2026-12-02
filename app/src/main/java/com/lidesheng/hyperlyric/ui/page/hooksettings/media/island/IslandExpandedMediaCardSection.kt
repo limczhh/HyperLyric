@@ -31,7 +31,9 @@ import top.yukonga.miuix.kmp.basic.IconButton
 import top.yukonga.miuix.kmp.basic.Slider
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.icon.MiuixIcons
-import top.yukonga.miuix.kmp.icon.extended.Close
+import top.yukonga.miuix.kmp.icon.symbol.Close1
+import top.yukonga.miuix.kmp.symbol.SymbolWeights
+import top.yukonga.miuix.kmp.symbol.rememberSymbolPainter
 import com.lidesheng.hyperlyric.ui.utils.AdaptiveOverlayDropdownPreference
 import top.yukonga.miuix.kmp.preference.SwitchPreference
 import top.yukonga.miuix.kmp.theme.MiuixTheme
@@ -439,7 +441,7 @@ fun LazyListScope.islandExpandedMediaLayoutSection(
                         minHeight = 16.dp
                     ) {
                         Icon(
-                            imageVector = MiuixIcons.Demibold.Close,
+                            painter = rememberSymbolPainter(MiuixIcons.Symbol.Close1, weight = SymbolWeights.Demibold),
                             contentDescription = stringResource(R.string.close),
                             tint = MiuixTheme.colorScheme.onTertiaryContainer,
                             modifier = Modifier.size(16.dp)

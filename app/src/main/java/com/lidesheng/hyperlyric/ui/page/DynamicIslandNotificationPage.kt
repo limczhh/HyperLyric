@@ -85,12 +85,9 @@ import top.yukonga.miuix.kmp.basic.TabRowDefaults
 import com.lidesheng.hyperlyric.ui.utils.AdaptiveTopAppBar
 import top.yukonga.miuix.kmp.blur.layerBackdrop
 import top.yukonga.miuix.kmp.icon.MiuixIcons
-import top.yukonga.miuix.kmp.icon.extended.Close
-import top.yukonga.miuix.kmp.icon.extended.Help
-import top.yukonga.miuix.kmp.icon.glass.Close
-import top.yukonga.miuix.kmp.icon.glass.Help
-import top.yukonga.miuix.kmp.icon.extended.Ok
-import top.yukonga.miuix.kmp.icon.glass.Ok
+import top.yukonga.miuix.kmp.icon.symbol.Close1
+import top.yukonga.miuix.kmp.icon.symbol.Help
+import top.yukonga.miuix.kmp.icon.symbol.Ok
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 import top.yukonga.miuix.kmp.preference.ArrowPreference
 import com.lidesheng.hyperlyric.ui.utils.AdaptiveBottomSheet
@@ -414,8 +411,7 @@ fun DynamicIslandNotificationPage() {
                     actions = {
                         AdaptiveIconButton(onClick = { showHelpDialog = true }) {
                             AdaptiveTopBarIcon(
-                                normalIcon = MiuixIcons.Help,
-                                glassIcon = MiuixIcons.Glass.Help,
+                                symbol = MiuixIcons.Symbol.Help,
                                 contentDescription = stringResource(R.string.title_help),
                             )
                         }
@@ -847,8 +843,7 @@ fun DynamicIslandNotificationPage() {
         startAction = {
             AdaptiveIconButton(onClick = { showPermissionSheet = false }) {
                 AdaptiveTopBarIcon(
-                    normalIcon = MiuixIcons.Close,
-                    glassIcon = MiuixIcons.Glass.Close,
+                    symbol = MiuixIcons.Symbol.Close1,
                     contentDescription = stringResource(R.string.close),
                     tint = MiuixTheme.colorScheme.onSurface
                 )
@@ -857,8 +852,7 @@ fun DynamicIslandNotificationPage() {
         endAction = {
             AdaptiveIconButton(onClick = confirmPermissionSheet) {
                 AdaptiveTopBarIcon(
-                    normalIcon = MiuixIcons.Ok,
-                    glassIcon = MiuixIcons.Glass.Ok,
+                    symbol = MiuixIcons.Symbol.Ok,
                     contentDescription = stringResource(R.string.confirm),
                     tint = MiuixTheme.colorScheme.onSurface
                 )

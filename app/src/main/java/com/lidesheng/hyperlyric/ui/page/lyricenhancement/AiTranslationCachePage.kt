@@ -37,8 +37,7 @@ import top.yukonga.miuix.kmp.basic.IconButton
 import top.yukonga.miuix.kmp.basic.SnackbarDuration
 import top.yukonga.miuix.kmp.basic.SnackbarHostState
 import top.yukonga.miuix.kmp.icon.MiuixIcons
-import top.yukonga.miuix.kmp.icon.extended.Delete
-import top.yukonga.miuix.kmp.icon.glass.Delete
+import top.yukonga.miuix.kmp.icon.symbol.Delete
 import top.yukonga.miuix.kmp.preference.ArrowPreference
 
 @Composable
@@ -166,8 +165,7 @@ internal fun AiTranslationCachePage() {
                 enabled = !busy
             ) {
                 AdaptiveTopBarIcon(
-                    normalIcon = MiuixIcons.Delete,
-                    glassIcon = MiuixIcons.Glass.Delete,
+                    symbol = MiuixIcons.Symbol.Delete,
                     contentDescription = stringResource(R.string.delete)
                 )
             }

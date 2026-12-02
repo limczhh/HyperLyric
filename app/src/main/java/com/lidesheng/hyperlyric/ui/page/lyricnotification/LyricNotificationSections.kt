@@ -25,7 +25,8 @@ import top.yukonga.miuix.kmp.basic.Slider
 import top.yukonga.miuix.kmp.basic.SmallTitle
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.icon.MiuixIcons
-import top.yukonga.miuix.kmp.icon.extended.Delete
+import top.yukonga.miuix.kmp.icon.symbol.Delete
+import top.yukonga.miuix.kmp.symbol.rememberSymbolPainter
 import top.yukonga.miuix.kmp.preference.ArrowPreference
 import com.lidesheng.hyperlyric.ui.utils.AdaptiveOverlayDropdownPreference
 import top.yukonga.miuix.kmp.preference.SwitchPreference
@@ -391,7 +392,7 @@ fun LazyListScope.whitelistSections(
                         endActions = {
                             IconButton(onClick = { onDeleteClick(packageName) }) {
                                 Icon(
-                                    imageVector = MiuixIcons.Delete,
+                                    painter = rememberSymbolPainter(MiuixIcons.Symbol.Delete),
                                     contentDescription = stringResource(R.string.delete),
                                     tint = MiuixTheme.colorScheme.onSurfaceVariantActions
                                 )
