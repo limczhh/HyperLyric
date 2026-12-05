@@ -79,28 +79,19 @@ internal fun countdownPlaceholderLine(
         )
     }
 
-/** 作者署名行的本地化文案：主行前缀、多作者连接符、副行驱动文案。 */
 internal data class AuthorCreditTexts(
-    val prefix: String,
+    val mainFormat: String,
     val separator: String,
     val secondary: String,
 )
 
-/** 最后一句歌词结束到作者署名行出现的延迟。 */
-internal const val AUTHOR_CREDIT_DELAY_MS = 1_000L
+private const val AUTHOR_CREDIT_DELAY_MS = 1_000L
+private const val MIN_AUTHOR_CREDIT_DURATION_MS = 5_000L
 
-/** 作者署名行的显示时长。 */
-internal const val AUTHOR_CREDIT_DURATION_MS = 5_000L
-
-/**
- * 由歌词行携带的作者用户名合成署名行：锚点取所有行中最晚的结束时间，
- * 延迟 [AUTHOR_CREDIT_DELAY_MS] 出现、显示 [AUTHOR_CREDIT_DURATION_MS]。
- * 主行为前缀加 @用户名（多个以连接符相连），副行为固定驱动文案。
- * 无作者元数据、无文案或无可用锚点时返回 null。
- */
 internal fun authorCreditLine(
     lines: List<IRichLyricLine>,
     texts: AuthorCreditTexts?,
+    tailTimeoutDelayMs: Long = 0L,
 ): RichLyricLine? {
     if (texts == null) return null
     val logins = lines.firstNotNullOfOrNull { line ->
@@ -114,10 +105,13 @@ internal fun authorCreditLine(
     } else {
         anchor + AUTHOR_CREDIT_DELAY_MS
     }
-    val end = if (begin > Long.MAX_VALUE - AUTHOR_CREDIT_DURATION_MS) {
+    val timeoutDelay = tailTimeoutDelayMs.coerceAtLeast(
+        AUTHOR_CREDIT_DELAY_MS + MIN_AUTHOR_CREDIT_DURATION_MS
+    )
+    val end = if (anchor > Long.MAX_VALUE - timeoutDelay) {
         Long.MAX_VALUE
     } else {
-        begin + AUTHOR_CREDIT_DURATION_MS
+        anchor + timeoutDelay
     }
     if (end <= begin) return null
     val names = logins.joinToString(texts.separator) { "@$it" }
@@ -125,7 +119,7 @@ internal fun authorCreditLine(
         begin = begin,
         end = end,
         duration = end - begin,
-        text = texts.prefix + names,
+        text = texts.mainFormat.format(names),
         secondary = texts.secondary,
     ).apply {
         metadata = lyricMetadataOf(METADATA_KEY_AUTHOR_CREDIT to "true")

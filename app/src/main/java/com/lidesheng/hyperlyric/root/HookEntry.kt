@@ -57,7 +57,6 @@ import io.github.libxposed.api.XposedModuleInterface.PackageLoadedParam
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.TimeUnit
 import java.util.concurrent.TimeoutException
-import java.util.Locale
 
 private const val TAG = "HookEntry"
 
@@ -579,12 +578,8 @@ class HookEntry : XposedModule() {
         )
         val resources = moduleContext.resources
         AuthorCreditTexts(
-            prefix = resources.getString(R.string.amll_author_credit_prefix),
-            separator = when (Locale.getDefault().language) {
-                "zh" -> "，"
-                "ar" -> "، "
-                else -> ", "
-            },
+            mainFormat = resources.getString(R.string.amll_author_credit_format),
+            separator = resources.getString(R.string.amll_author_credit_separator),
             secondary = resources.getString(R.string.amll_author_credit_powered_by)
         )
     }.getOrNull()

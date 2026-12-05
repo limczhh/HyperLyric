@@ -358,7 +358,7 @@
     <string name="title_tail_timeout_behavior">尾奏超时行为</string>
     <string name="title_tail_timeout_delay">尾奏超时时长</string>
     <string name="label_tail_timeout_delay_range">范围：0 ~ 30</string>
-    <string name="summary_tail_timeout_delay">输入 n 秒：有结束时间的歌词在最后一句结束后 n 秒触发，只有开始时间的歌词在最后一句开始后 n+5 秒触发。</string>
+    <string name="summary_tail_timeout_delay">输入 n 秒：有结束时间的歌词在最后一句结束后 n 秒触发，只有开始时间的歌词在最后一句开始后 n+5 秒触发。显示 AMLL 词库署名时，尾奏超时至少为 6 秒。</string>
     <string name="option_lyric_behavior_keep">保持不变</string>
     <string name="option_lyric_behavior_music_info">替换为音乐信息</string>
     <string name="option_lyric_behavior_restore_default">回退到默认</string>
@@ -793,10 +793,11 @@
     <string name="summary_amll_api_base_url">AMLL TTML 词库的 API 服务地址，默认为官方地址，可填写自建镜像加速访问；如果你不知道这个是什么，请不要修改。</string>
     <string name="title_amll_duet_performance">启用对唱表演</string>
     <string name="summary_amll_duet_performance">开启后，对唱歌曲的歌词会左右分侧对齐显示</string>
-    <string name="amll_author_credit_prefix">歌词作者：</string>
+    <string name="amll_author_credit_format">歌词作者：%1$s</string>
+    <string name="amll_author_credit_separator">，</string>
     <string name="amll_author_credit_powered_by">由 AMLL TTML DB 强力驱动</string>
     <string name="title_amll_show_author">显示歌词作者</string>
-    <string name="summary_amll_show_author">最后一句歌词结束后 1 秒显示歌词作者的 GitHub 用户名，副行标注词库来源</string>
+    <string name="summary_amll_show_author">最后一句歌词结束后 1 秒显示歌词作者的 GitHub 用户名，持续到尾奏超时，副行标注词库来源</string>
     <string name="title_amll_ready_playlist">AMLL TTML Ready 歌单</string>
     <string name="title_amll_ttml_database">想要为歌词库做出贡献？</string>
     <string name="title_amll_ttml_cache_detail">歌词详情</string>
