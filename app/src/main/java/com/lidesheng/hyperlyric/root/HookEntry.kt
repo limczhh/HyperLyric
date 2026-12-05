@@ -1,14 +1,18 @@
 package com.lidesheng.hyperlyric.root
 
 import android.app.Application
+import android.content.Context
 import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
 import android.view.ViewGroup
+import com.lidesheng.hyperlyric.BuildConfig
+import com.lidesheng.hyperlyric.R
 import com.lidesheng.hyperlyric.common.RootConstants
 import com.lidesheng.hyperlyric.common.StatusBarLyricPreferences
 import com.lidesheng.hyperlyric.common.UIConstants
 import com.lidesheng.hyperlyric.lyric.source.SourceManager
+import com.lidesheng.hyperlyric.lyric.view.AuthorCreditTexts
 import com.lidesheng.hyperlyric.root.island.SuperIslandHotReloadCoordinator
 import com.lidesheng.hyperlyric.root.island.effects.IslandMusicWaveEffects
 import com.lidesheng.hyperlyric.root.island.effects.album.IslandAlbumCoverStyleHooker
@@ -53,6 +57,7 @@ import io.github.libxposed.api.XposedModuleInterface.PackageLoadedParam
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.TimeUnit
 import java.util.concurrent.TimeoutException
+import java.util.Locale
 
 private const val TAG = "HookEntry"
 
@@ -566,6 +571,24 @@ class HookEntry : XposedModule() {
         installSuperIslandLifecycleHooks(classLoader, hotReload = true)
     }
 
+    /** 解析模块资源中的作者署名行文案；模块上下文不可用时返回 null，署名行静默关闭。 */
+    private fun resolveAuthorCreditTexts(app: Application): AuthorCreditTexts? = runCatching {
+        val moduleContext = app.createPackageContext(
+            BuildConfig.APPLICATION_ID,
+            Context.CONTEXT_IGNORE_SECURITY
+        )
+        val resources = moduleContext.resources
+        AuthorCreditTexts(
+            prefix = resources.getString(R.string.amll_author_credit_prefix),
+            separator = when (Locale.getDefault().language) {
+                "zh" -> "，"
+                "ar" -> "، "
+                else -> ", "
+            },
+            secondary = resources.getString(R.string.amll_author_credit_powered_by)
+        )
+    }.getOrNull()
+
     private fun initializeSystemEnvironment(app: Application): Boolean {
         try {
             cleanupRuntime()
@@ -587,6 +610,19 @@ class HookEntry : XposedModule() {
                 prefs.getInt(
                     RootConstants.KEY_HOOK_TAIL_TIMEOUT_DELAY_SECONDS,
                     RootConstants.DEFAULT_HOOK_TAIL_TIMEOUT_DELAY_SECONDS
+                )
+            )
+            LyriconDataBridge.updateTailTimeoutBehavior(
+                prefs.getInt(
+                    RootConstants.KEY_HOOK_TAIL_TIMEOUT_BEHAVIOR,
+                    RootConstants.DEFAULT_HOOK_TAIL_TIMEOUT_BEHAVIOR
+                )
+            )
+            LyriconDataBridge.updateAuthorCreditTexts(resolveAuthorCreditTexts(app))
+            LyriconDataBridge.updateShowLyricAuthorEnabled(
+                prefs.getBoolean(
+                    RootConstants.KEY_HOOK_AMLL_TTML_SHOW_AUTHOR,
+                    RootConstants.DEFAULT_HOOK_AMLL_TTML_SHOW_AUTHOR
                 )
             )
 
@@ -756,10 +792,20 @@ class HookEntry : XposedModule() {
                                     RootConstants.DEFAULT_HOOK_TAIL_TIMEOUT_DELAY_SECONDS
                                 )
                             )
+                            val tailBehavior = RootConstants.normalizeTailTimeoutBehavior(
+                                prefs.getInt(
+                                    RootConstants.KEY_HOOK_TAIL_TIMEOUT_BEHAVIOR,
+                                    RootConstants.DEFAULT_HOOK_TAIL_TIMEOUT_BEHAVIOR
+                                )
+                            )
                             Handler(Looper.getMainLooper()).post {
                                 val tailDelayChanged = LyriconDataBridge
                                     .updateTailTimeoutDelaySeconds(tailDelaySeconds)
-                                if (key != RootConstants.KEY_HOOK_TAIL_TIMEOUT_DELAY_SECONDS || tailDelayChanged) {
+                                val behaviorChanged = LyriconDataBridge
+                                    .updateTailTimeoutBehavior(tailBehavior)
+                                if (key != RootConstants.KEY_HOOK_TAIL_TIMEOUT_DELAY_SECONDS ||
+                                    tailDelayChanged || behaviorChanged
+                                ) {
                                     SystemUiLyricRenderer.updateLyricLine()
                                     val playbackClock = LyriconDataBridge.currentPlaybackClock()
                                     SystemUiLyricRenderer.updatePosition(
@@ -768,6 +814,27 @@ class HookEntry : XposedModule() {
                                     )
                                 } else {
                                     HookLogger.d(TAG, "无歌词/纯音乐与尾奏超时设置未变化")
+                                }
+                            }
+                        }
+
+                        RootConstants.KEY_HOOK_AMLL_TTML_SHOW_AUTHOR -> {
+                            val enabled = prefs.getBoolean(
+                                key,
+                                RootConstants.DEFAULT_HOOK_AMLL_TTML_SHOW_AUTHOR
+                            )
+                            Handler(Looper.getMainLooper()).post {
+                                val changed =
+                                    LyriconDataBridge.updateShowLyricAuthorEnabled(enabled)
+                                if (changed) {
+                                    SystemUiLyricRenderer.updateLyricLine()
+                                    val playbackClock = LyriconDataBridge.currentPlaybackClock()
+                                    SystemUiLyricRenderer.updatePosition(
+                                        playbackClock.positionMs,
+                                        playbackClock.playbackSpeed
+                                    )
+                                } else {
+                                    HookLogger.d(TAG, "歌词作者署名行设置未变化")
                                 }
                             }
                         }
