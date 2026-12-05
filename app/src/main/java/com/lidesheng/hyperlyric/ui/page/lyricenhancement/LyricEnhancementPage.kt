@@ -59,6 +59,7 @@ private const val AMLL_KEY_ENABLED = RootConstants.KEY_HOOK_AMLL_TTML_ENABLE
 private const val AMLL_KEY_PLATFORM_PROBE = RootConstants.KEY_HOOK_AMLL_TTML_PLATFORM_PROBE
 private const val AMLL_KEY_API_BASE_URL = RootConstants.KEY_HOOK_AMLL_TTML_API_BASE_URL
 private const val AMLL_KEY_DUET_PERFORMANCE = RootConstants.KEY_HOOK_AMLL_TTML_DUET_PERFORMANCE
+private const val AMLL_KEY_SHOW_AUTHOR = RootConstants.KEY_HOOK_AMLL_TTML_SHOW_AUTHOR
 
 private const val AMLL_READY_PLAYLIST_URL = "https://music.163.com/m/playlist?id=13303023713"
 private const val AMLL_TTML_DB_URL = "https://github.com/amll-dev/amll-ttml-db"
@@ -572,6 +573,14 @@ private fun AmllTtmlSettingsPage() {
             )
         )
     }
+    var showAuthor by remember(prefs) {
+        mutableStateOf(
+            prefs.getBoolean(
+                AMLL_KEY_SHOW_AUTHOR,
+                RootConstants.DEFAULT_HOOK_AMLL_TTML_SHOW_AUTHOR
+            )
+        )
+    }
     var showApiBaseUrlDialog by remember { mutableStateOf(false) }
 
     XposedLyricSettingPage(title = stringResource(R.string.title_amll_ttml), snackbarHostState = snackbarHostState) {
@@ -622,6 +631,16 @@ private fun AmllTtmlSettingsPage() {
                     onCheckedChange = {
                         duetPerformance = it
                         saveConfig(AMLL_KEY_DUET_PERFORMANCE, it)
+                    }
+                )
+                SwitchPreference(
+                    title = stringResource(R.string.title_amll_show_author),
+                    summary = stringResource(R.string.summary_amll_show_author),
+                    enabled = enabled,
+                    checked = showAuthor,
+                    onCheckedChange = {
+                        showAuthor = it
+                        saveConfig(AMLL_KEY_SHOW_AUTHOR, it)
                     }
                 )
                 ArrowPreference(
