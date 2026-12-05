@@ -15,7 +15,12 @@ internal data class SongItem(
     val musicNames: List<String>? = null,
     val artistNames: List<String>? = null,
     val albumNames: List<String>? = null,
-    val lyrics: String? = null
+    val lyrics: String? = null,
+    /** 各平台的精确 ID（search 接口返回；用于命中校验，get 接口通常不带） */
+    val ncmMusicIds: List<String>? = null,
+    val qqMusicIds: List<String>? = null,
+    val appleMusicIds: List<String>? = null,
+    val spotifyIds: List<String>? = null
 )
 
 internal object AmllModels {
@@ -60,7 +65,11 @@ internal object AmllModels {
             musicNames = json.optStringList("musicNames"),
             artistNames = json.optStringList("artistNames"),
             albumNames = json.optStringList("albumNames"),
-            lyrics = json.optStringOrNull("lyrics")
+            lyrics = json.optStringOrNull("lyrics"),
+            ncmMusicIds = json.optIdList("ncmMusicIds"),
+            qqMusicIds = json.optIdList("qqMusicIds"),
+            appleMusicIds = json.optIdList("appleMusicIds"),
+            spotifyIds = json.optIdList("spotifyIds")
         )
     }
 
@@ -73,6 +82,18 @@ internal object AmllModels {
         } else {
             null
         }
+
+    /** 平台 ID 数组：元素可能是字符串或数字，统一转成非空字符串列表 */
+    private fun JSONObject.optIdList(key: String): List<String>? {
+        val array = optJSONArray(key) ?: return null
+        return buildList(array.length()) {
+            for (index in 0 until array.length()) {
+                val raw = array.opt(index)
+                if (raw == null || raw == JSONObject.NULL) continue
+                raw.toString().trim().takeIf { it.isNotEmpty() }?.let(::add)
+            }
+        }.takeIf { it.isNotEmpty() }
+    }
 
     private fun JSONObject.optStringList(key: String): List<String>? {
         val array = optJSONArray(key) ?: return null
