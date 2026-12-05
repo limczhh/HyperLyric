@@ -51,6 +51,25 @@ internal object AmllPlatformId {
     fun isQqMid(id: String): Boolean = QQ_MID_PATTERN.matches(id)
 
     /**
+     * 判断 ID 形态是否属于指定平台（用于 MediaSession mediaId 兜底时的粗筛）。
+     *
+     * 只做格式校验、不保证该 ID 真实存在：命中结果仍要经 AMLL 查询与条目交叉校验。
+     */
+    fun looksLikePlatformId(field: AmllPlatformIdField, id: String): Boolean {
+        if (id.isBlank()) return false
+        return when (field) {
+            AmllPlatformIdField.NCM,
+            AmllPlatformIdField.APPLE -> id.length >= 5 && id.all { it.isDigit() }
+
+            AmllPlatformIdField.QQ ->
+                (id.length >= 5 && id.all { it.isDigit() }) || isQqMid(id)
+
+            AmllPlatformIdField.SPOTIFY ->
+                id.length >= 16 && id.all { it.isLetterOrDigit() }
+        }
+    }
+
+    /**
      * 按歌曲 ID 格式预判平台探测顺序：
      * - 纯数字 ID → NCM → QQ → APPLE（三家歌曲 ID 均为纯数字，国内用户 NCM 命中率最高）
      * - QQ mid → QQ → SPOTIFY

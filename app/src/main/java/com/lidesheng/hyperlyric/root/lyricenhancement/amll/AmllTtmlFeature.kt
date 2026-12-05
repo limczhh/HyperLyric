@@ -66,6 +66,12 @@ internal data class AmllTtmlLookupRequest(
     val songId: String?,
     val songMid: String?,
     val config: AmllTtmlConfig,
+    /**
+     * songId 是否来自 MediaSession 的 mediaId（歌词源未提供 ID 时的回退）。
+     *
+     * 此时平台由包名推定、ID 未经词库登记印证，探测命中必须强制 title/artist 交叉校验。
+     */
+    val songIdFromMedia: Boolean = false,
 ) {
     companion object {
         fun from(
@@ -79,9 +85,19 @@ internal data class AmllTtmlLookupRequest(
             val artist = mediaInfo?.artist?.takeIf { it.isNotBlank() }
                 ?: song.artist?.takeIf { it.isNotBlank() }
             val album = mediaInfo?.album?.takeIf { it.isNotBlank() }
-            val songId = song.id?.takeIf { it.isNotBlank() }
             val songMid = song.songMid?.takeIf { it.isNotBlank() }
             val sourcePackageName = mediaInfo?.sourcePackageName?.takeIf { it.isNotBlank() }
+            val lyricSongId = song.id?.takeIf { it.isNotBlank() }
+            // 歌词源未给出歌曲 ID 时，用播放器的 mediaId 兜底；仅当包名已明确平台、
+            // 且 ID 形态属于该平台时才采用（ND 探测仍会做 title/artist 交叉校验）。
+            val mappedPlatform = AmllPlatformId.mapPackageName(sourcePackageName)
+            val mediaSongId = if (lyricSongId == null && mappedPlatform != null) {
+                input.mediaIdentity?.mediaId
+                    ?.takeIf { AmllPlatformId.looksLikePlatformId(mappedPlatform, it) }
+            } else {
+                null
+            }
+            val songId = lyricSongId ?: mediaSongId
             return AmllTtmlLookupRequest(
                 key = AmllTtmlRequestKey(
                     mediaIdentity = input.mediaIdentity?.normalized(),
@@ -95,6 +111,7 @@ internal data class AmllTtmlLookupRequest(
                 songId = songId,
                 songMid = songMid,
                 config = config,
+                songIdFromMedia = mediaSongId != null,
             )
         }
     }
@@ -215,11 +232,42 @@ internal class AmllTtmlFeature(
                     "album=${key.album ?: "null"}"
         )
 
-        // 1. 平台探测：songId 非空、开关开启；包名直查无需 title/artist（平台已明确），
-        //    逐平台探测需至少一个用于交叉校验（无法验证即不冒险——spec §3.3）
+        val platform = AmllPlatformId.mapPackageName(key.sourcePackageName)
+
+        // 1. 平台探测缓存预检：已按 ID 命中过的歌曲零网络返回（写入前已通过校验）。
+        //    搜索优先的顺序下，这一步避免上一轮已命中的歌曲重新走搜索。
+        if (request.songId != null && config.platformProbe) {
+            cachedProbeLookup(request.songId, key.title, key.artist, platform)?.let {
+                return it
+            }
+        }
+
+        // 2. 搜索：原始标题 → 去括号变体（均按 ID 门禁校验）；title/artist 皆空不触发
+        if (key.title != null || key.artist != null) {
+            val searched = searchFallback(
+                client = client,
+                title = key.title,
+                artist = key.artist,
+                album = key.album,
+                budget = budget,
+                songId = request.songId,
+                platform = platform,
+            )
+            if (searched != null) return searched
+        } else {
+            HookLogger.d(LOG_TAG, "搜索未触发: 无标题与歌手")
+        }
+
+        // 3. 平台探测兜底：搜索（含去括号变体）全部未命中后才按歌曲 ID 精确查询
         if (request.songId != null && config.platformProbe &&
             (key.sourcePackageName != null || key.title != null || key.artist != null)
         ) {
+            HookLogger.d(
+                LOG_TAG,
+                "搜索未命中，转入平台 ID 探测: songId=${request.songId}, " +
+                        "fromMedia=${request.songIdFromMedia}, " +
+                        "platform=${platform?.name ?: "auto"}"
+            )
             val probeTtml = probePlatforms(
                 client,
                 request.songId,
@@ -228,18 +276,13 @@ internal class AmllTtmlFeature(
                 key.artist,
                 key.sourcePackageName,
                 budget,
+                forceVerification = request.songIdFromMedia,
             )
             if (probeTtml != null) {
                 return probeTtml
             }
         }
-
-        // 2. 搜索回退：title 或 artist 至少一个可用（对齐 main：二者皆空不触发搜索）
-        if (key.title == null && key.artist == null) {
-            HookLogger.d(LOG_TAG, "搜索未触发: 无标题与歌手")
-            return null
-        }
-        return searchFallback(client, key.title, key.artist, key.album, budget)
+        return null
     }
 
     /**
@@ -306,6 +349,38 @@ internal class AmllTtmlFeature(
     }
 
     /**
+     * 平台探测的缓存预检：搜索优先的顺序下，已按 ID 命中过的歌曲应零网络返回。
+     *
+     * 候选顺序与 [probePlatforms] 的平台解析一致（包名直查 → resolve 缓存 → ID 形态预判），
+     * 只读缓存、不发请求；命中即返回，未命中交给后续搜索与探测兜底。
+     */
+    private fun cachedProbeLookup(
+        songId: String,
+        title: String?,
+        artist: String?,
+        mappedPlatform: AmllPlatformIdField?,
+    ): TtmlFetch? {
+        val candidates = if (mappedPlatform != null) {
+            listOf(mappedPlatform)
+        } else {
+            val resolved = cache.getResolve(songId)
+                ?.let { cached -> AmllPlatformIdField.entries.firstOrNull { it.name == cached } }
+            if (resolved != null) listOf(resolved) else AmllPlatformId.probeOrderFor(songId)
+        }
+        for (platform in candidates) {
+            val exactKey = TtmlCache.exactKey(platform, songId)
+            val cached = cache.get(exactKey, title = title, artist = artist) ?: continue
+            HookLogger.d(
+                LOG_TAG,
+                "缓存命中(平台探测): key=${TtmlCache.shortKey(exactKey)}, " +
+                        "size=${cached.ttml.toByteArray().size}B"
+            )
+            return TtmlFetch(cached.ttml, fromCache = true)
+        }
+        return null
+    }
+
+    /**
      * 平台探测，平台解析优先级（spec §3.3 + §7.1 落地）：
      * 1. 包名直查：sourcePackageName 由歌词源明确提供（宿主不做任何推断），
      *    映射到平台后单次精确查询，命中无需交叉校验（对齐 main 分支直查行为）；
@@ -324,7 +399,8 @@ internal class AmllTtmlFeature(
         title: String?,
         artist: String?,
         sourcePackageName: String?,
-        budget: ProcessingBudget
+        budget: ProcessingBudget,
+        forceVerification: Boolean = false,
     ): TtmlFetch? {
         // 包名直查：歌词源已明确平台（无撞号风险，跳过交叉校验与 resolve 快路径）
         val mappedPlatform = AmllPlatformId.mapPackageName(sourcePackageName)
@@ -346,7 +422,9 @@ internal class AmllTtmlFeature(
             }
         }
         // 仅逐平台探测路径需要交叉校验（包名/resolve 已确定平台）
-        val requireVerification = mappedPlatform == null && resolvedPlatform == null
+        // 媒体 ID 回退（songIdFromMedia）时平台由包名推定、ID 未经词库印证，必须强制校验
+        val requireVerification =
+            forceVerification || (mappedPlatform == null && resolvedPlatform == null)
         // 换取第二候选只在确信 songId 属于 QQ 时进行：包名映射为 QQ、resolve 缓存已判定
         // 为 QQ（与包名同等强度的证据）、或 songId 本身即 mid 格式。盲探纯数字 ID 属
         // 跨平台猜测，QQ 的 songId 空间稠密自增，换来的很可能是另一首歌。
@@ -457,13 +535,15 @@ internal class AmllTtmlFeature(
         return QqSongIdResolver.counterpart(songId, cache, budget)?.takeIf { it != songId }
     }
 
-    /** 搜索回退：search 缓存 → 模糊搜索 + 交叉校验 → 按 id 取完整 TTML → 缓存 */
+    /** 搜索回退：search 缓存 → 模糊搜索 + 交叉校验（含平台 ID 门禁）→ 按 id 取完整 TTML → 缓存 */
     private fun searchFallback(
         client: AmllTtmlClient,
         title: String?,
         artist: String?,
         album: String?,
-        budget: ProcessingBudget
+        budget: ProcessingBudget,
+        songId: String? = null,
+        platform: AmllPlatformIdField? = null,
     ): TtmlFetch? {
         val searchKey = TtmlCache.searchKey(title.orEmpty(), artist.orEmpty())
         cache.get(searchKey, title = title, artist = artist)?.let { lookup ->
@@ -486,7 +566,14 @@ internal class AmllTtmlFeature(
         }
 
         val generation = cache.currentGeneration()
-        val searchItem = client.searchByMetadata(title, artist, album, budget) ?: return null
+        val searchItem = client.searchByMetadata(
+            title = title,
+            artist = artist,
+            album = album,
+            budget = budget,
+            songId = songId,
+            platform = platform,
+        ) ?: return null
         HookLogger.d(
             LOG_TAG,
             "搜索命中: id=${searchItem.id}, " +

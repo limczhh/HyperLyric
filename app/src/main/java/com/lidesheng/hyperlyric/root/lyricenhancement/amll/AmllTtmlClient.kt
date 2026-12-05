@@ -87,6 +87,10 @@ internal data class AmllSearchPlan(
     val musicName: String?,
     val artist: String?,
     val albumName: String?,
+    /** 客户端校验用的歌名（去括号变体时代替 [musicName] 与条目比对） */
+    val verifyTitle: String? = musicName,
+    /** 是否为去括号变体：接受判定改用 [AmllMatch.isCleanedTitleAccepted] */
+    val titleNormalized: Boolean = false,
 )
 
 /**
@@ -238,13 +242,43 @@ internal class AmllTtmlClient {
         } else {
             emptyList()
         }
-        val artistSlots = maxPlans - titlePlans.size
+        // 去括号变体最多占两个名额（title-only + 首位歌手），且排在原始策略之后：
+        // 原始标题先搜，全部未命中才轮到清洗后的标题；两份合计不超过 maxPlans。
+        val cleanedTitles = TitleNormalizer.cleanedVariants(musicName)
+        val cleanedSlots = minOf(cleanedTitles.size * 2, 2, maxPlans - titlePlans.size)
+            .coerceAtLeast(0)
+        val artistSlots = (maxPlans - cleanedSlots - titlePlans.size).coerceAtLeast(0)
         val artistPlans = tokens
             .distinctBy { it.lowercase() }
             .sortedByDescending { it.length }
             .take(artistSlots)
             .map { token -> AmllSearchPlan(musicName, token, albumName) }
-        return artistPlans + titlePlans
+        val longestToken = tokens.sortedByDescending { it.length }.firstOrNull()
+        val cleanedPlans = buildList {
+            for (cleaned in cleanedTitles) {
+                add(
+                    AmllSearchPlan(
+                        musicName = cleaned,
+                        artist = null,
+                        albumName = null,
+                        verifyTitle = cleaned,
+                        titleNormalized = true,
+                    )
+                )
+                if (size < cleanedSlots && longestToken != null) {
+                    add(
+                        AmllSearchPlan(
+                            musicName = cleaned,
+                            artist = longestToken,
+                            albumName = null,
+                            verifyTitle = cleaned,
+                            titleNormalized = true,
+                        )
+                    )
+                }
+            }
+        }.take(cleanedSlots)
+        return artistPlans + titlePlans + cleanedPlans
     }
 
     /**
@@ -270,12 +304,20 @@ internal class AmllTtmlClient {
         title: String?,
         artist: String?,
         album: String?,
-        budget: ProcessingBudget
+        budget: ProcessingBudget,
+        songId: String? = null,
+        platform: AmllPlatformIdField? = null,
     ): SongItem? {
         val plans = buildSearchPlans(title, artist, album)
         if (plans.isEmpty()) {
             HookLogger.d(LOG_TAG, "搜索未执行: 无搜索参数")
             return null
+        }
+        plans.firstOrNull { it.titleNormalized }?.let { cleaned ->
+            HookLogger.d(
+                LOG_TAG,
+                "搜索策略含去括号变体: original=${title.orEmpty()}, cleaned=${cleaned.verifyTitle.orEmpty()}"
+            )
         }
         // 校验依据：完整的歌手串；纯分隔符/空白视为「无歌手信息」（此时只认歌名近似相等）
         val verifyArtist = artist?.takeIf {
@@ -307,7 +349,9 @@ internal class AmllTtmlClient {
                 budget = budget
             ) ?: continue
             val items = AmllModels.parseSearchResponse(body) ?: continue
-            val verdict = pickAcceptable(items, plan, verifyArtist, index, plans.size)
+            val verdict = pickAcceptable(
+                items, plan, verifyArtist, index, plans.size, songId, platform
+            )
             if (verdict.item != null) {
                 if (verdict.verdict == AmllMatchVerdict.STRICT) return verdict.item
                 if (identityCandidate == null) {
@@ -359,10 +403,50 @@ internal class AmllTtmlClient {
         verifyArtist: String?,
         index: Int,
         total: Int,
+        songId: String?,
+        platform: AmllPlatformIdField?,
     ): SearchPick {
         var identity: SongItem? = null
         for (item in items) {
-            when (AmllMatch.judge(item, plan.musicName, verifyArtist)) {
+            // 平台 ID 门禁：请求方给出 songId 时，条目登记的对应平台 ID 必须能证实同一首歌。
+            // 条目不登记该平台 ID 时无法证伪（UNKNOWN），仍按歌名/歌手判定——否则大量
+            // 无平台 ID 的条目会被误拒，本来能命中的歌回落原歌词。
+            if (songId != null) {
+                when (AmllMatch.platformIdMatches(item, platform, songId)) {
+                    AmllIdVerdict.MISMATCH -> {
+                        HookLogger.d(
+                            LOG_TAG,
+                            "搜索跳过: 平台 ID 不符, id=${item.id}, songId=$songId, " +
+                                    "platform=${platform?.name ?: "any"}, " +
+                                    "strategy=${index + 1}/$total"
+                        )
+                        continue
+                    }
+
+                    AmllIdVerdict.MATCH -> {
+                        HookLogger.d(
+                            LOG_TAG,
+                            "搜索命中(ID 校验通过): id=${item.id}, songId=$songId, " +
+                                    "platform=${platform?.name ?: "any"}, " +
+                                    "strategy=${index + 1}/$total"
+                        )
+                        return SearchPick(item, AmllMatchVerdict.STRICT)
+                    }
+
+                    AmllIdVerdict.UNKNOWN -> Unit
+                }
+            }
+            val judged = if (plan.titleNormalized) {
+                val cleaned = plan.verifyTitle ?: plan.musicName.orEmpty()
+                if (AmllMatch.isCleanedTitleAccepted(item, cleaned, verifyArtist)) {
+                    AmllMatchVerdict.IDENTITY
+                } else {
+                    AmllMatchVerdict.REJECT
+                }
+            } else {
+                AmllMatch.judge(item, plan.musicName, verifyArtist)
+            }
+            when (judged) {
                 AmllMatchVerdict.STRICT -> {
                     HookLogger.d(
                         LOG_TAG,

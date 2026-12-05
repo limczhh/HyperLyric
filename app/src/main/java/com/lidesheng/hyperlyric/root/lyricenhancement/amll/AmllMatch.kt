@@ -16,6 +16,18 @@ internal enum class AmllMatchVerdict {
     REJECT
 }
 
+/** 请求歌手的平台 ID 与条目登记值的比对结论 */
+internal enum class AmllIdVerdict {
+    /** 条目的对应平台 ID 精确命中请求 ID */
+    MATCH,
+
+    /** 条目登记了该平台 ID，但都不是请求 ID（歌名/歌手再像也不是同一首） */
+    MISMATCH,
+
+    /** 条目没有该平台 ID 信息，或平台未知且其它平台均未命中：无法用 ID 证伪 */
+    UNKNOWN
+}
+
 /**
  * AMLL 搜索/探测结果的客户端交叉校验（自 main 分支 AmllTtmlClient 移植的纯函数）
  *
@@ -112,6 +124,52 @@ internal object AmllMatch {
             if (artistMatchRatio(requestTokens, item) <= 0.0) return false
         }
         return true
+    }
+
+    /**
+     * 平台 ID 比对：请求方给出 songId 时，搜索命中条目必须能证明「同一首」。
+     *
+     * - [platform] 已知（歌词源包名可映射）：只比对该平台字段；条目未登记该字段时返回
+     *   [AmllIdVerdict.UNKNOWN]（不能因缺信息就拒绝，否则大量无平台 ID 的条目会回落原歌词）。
+     * - [platform] 未知：任一平台字段命中即 [AmllIdVerdict.MATCH]；全不命中仍是
+     *   [AmllIdVerdict.UNKNOWN]（ID 可能属于未登记的平台空间，不能据此证伪）。
+     */
+    fun platformIdMatches(
+        item: SongItem,
+        platform: AmllPlatformIdField?,
+        songId: String
+    ): AmllIdVerdict {
+        if (songId.isBlank()) return AmllIdVerdict.UNKNOWN
+        if (platform != null) {
+            val ids = item.platformIds(platform) ?: return AmllIdVerdict.UNKNOWN
+            return if (ids.any { it == songId }) AmllIdVerdict.MATCH else AmllIdVerdict.MISMATCH
+        }
+        val anyMatch = AmllPlatformIdField.entries.any { field ->
+            item.platformIds(field)?.any { it == songId } == true
+        }
+        return if (anyMatch) AmllIdVerdict.MATCH else AmllIdVerdict.UNKNOWN
+    }
+
+    /**
+     * 去括号变体的接受判定：歌名与清洗后标题近似相等，且有歌手证据（请求带歌手时）。
+     *
+     * 与 [judge] 的区别是不再要求「互为包含」——清洗后的标题恰好是库中登记的曲名，
+     * 近似相等即可；歌手证据沿用 [judge] 的兜底口径（至少一位可确认）。
+     */
+    fun isCleanedTitleAccepted(item: SongItem, cleanedTitle: String, artist: String?): Boolean {
+        val names = item.musicNames.orEmpty()
+        if (names.isEmpty() || names.none { isTitleNearEqual(it, cleanedTitle) }) return false
+        if (artist == null) return true
+        val tokens = splitArtistTokens(artist)
+        if (tokens.isEmpty()) return false
+        return artistMatchRatio(tokens, item) > 0.0
+    }
+
+    private fun SongItem.platformIds(field: AmllPlatformIdField): List<String>? = when (field) {
+        AmllPlatformIdField.NCM -> ncmMusicIds
+        AmllPlatformIdField.QQ -> qqMusicIds
+        AmllPlatformIdField.APPLE -> appleMusicIds
+        AmllPlatformIdField.SPOTIFY -> spotifyIds
     }
 
     /**
