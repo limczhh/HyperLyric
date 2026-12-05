@@ -3,6 +3,7 @@ package com.lidesheng.hyperlyric.root.lyricenhancement.amll
 import com.lidesheng.hyperlyric.common.lyric.METADATA_KEY_TTML_AUTHOR
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertSame
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
@@ -18,15 +19,17 @@ import org.robolectric.annotation.Config
 @Config(sdk = [36], manifest = Config.NONE)
 class TtmlParserAuthorTest {
 
-    private fun ttml(headMeta: String): String = """
+    private fun ttml(headMeta: String, bodyMeta: String = ""): String = """
         <tt xmlns="http://www.w3.org/ns/ttml"
             xmlns:ttm="http://www.w3.org/ns/ttml#metadata"
             xmlns:amll="http://www.example.com/ns/amll">
           <head><metadata>$headMeta</metadata></head>
           <body><div>
+            $bodyMeta
             <p begin="00:00:01.000" end="00:00:02.000">
               <span begin="00:00:01.000" end="00:00:02.000">Hello</span>
             </p>
+            <p begin="00:00:02.000" end="00:00:03.000">World</p>
           </div></body>
         </tt>
     """.trimIndent()
@@ -50,12 +53,34 @@ class TtmlParserAuthorTest {
     }
 
     @Test
-    fun duplicateLoginsAreDeduplicated() {
+    fun duplicateLoginsAreDeduplicatedAfterNormalization() {
         val meta = """
-            <amll:meta key="ttmlAuthorGithubLogin" value="alice"/>
+            <amll:meta key="ttmlAuthorGithubLogin" value=" Alice "/>
             <amll:meta key="ttmlAuthorGithubLogin" value="alice"/>
         """.trimIndent()
-        assertEquals("alice", authorOf(ttml(meta)))
+        assertEquals("Alice", authorOf(ttml(meta)))
+    }
+
+    @Test
+    fun bodyMetadataDoesNotSupplyAuthors() {
+        val meta = """<amll:meta key="ttmlAuthorGithubLogin" value="alice"/>"""
+        assertNull(authorOf(ttml(headMeta = "", bodyMeta = meta)))
+    }
+
+    @Test
+    fun excessiveAuthorMetadataIsBoundedWithoutDroppingLyrics() {
+        val oversized = "x".repeat(40)
+        val maxLength = "n".repeat(39)
+        val validLogins = listOf(maxLength) + (1..33).map { "author-$it" }
+        val logins = listOf(oversized, "bad name", "fake&#10;author") + validLogins
+        val meta = logins.joinToString("\n") {
+            """<amll:meta key="ttmlAuthorGithubLogin" value="$it"/>"""
+        }
+        val lines = TtmlParser().parse(ttml(meta)).orEmpty()
+        assertEquals(2, lines.size)
+        val stored = lines[0].metadata?.getString(METADATA_KEY_TTML_AUTHOR)
+        assertEquals(validLogins.take(32).joinToString("\n"), stored)
+        assertSame(stored, lines[1].metadata?.getString(METADATA_KEY_TTML_AUTHOR))
     }
 
     @Test
