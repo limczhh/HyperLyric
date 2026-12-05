@@ -187,6 +187,37 @@ class LyricMusicInfoReplacementTest {
     }
 
     @Test
+    fun canToggleCreditOnAWholeSongRestoredFromHotReload() {
+        loadSongWithCredit()
+        LyriconDataBridge.resetPlaybackClock(positionMs = 4_000)
+        LyriconDataBridge.updatePosition(4_000)
+        val snapshot = requireNotNull(LyriconDataBridge.exportHotReloadSnapshot())
+        LyriconDataBridge.clearState()
+        assertTrue(LyriconDataBridge.restoreHotReloadSnapshot(snapshot))
+        assertEquals("歌词作者：@alice", LyriconDataBridge.currentLyricLine?.text)
+        LyriconDataBridge.updateShowLyricAuthorEnabled(false)
+        assertEquals("Original lyric", LyriconDataBridge.currentLyricLine?.text)
+        assertTrue(LyriconDataBridge.isInTailTimeout)
+        LyriconDataBridge.updateShowLyricAuthorEnabled(true)
+        assertEquals("歌词作者：@alice", LyriconDataBridge.currentLyricLine?.text)
+        assertFalse(LyriconDataBridge.isInTailTimeout)
+    }
+
+    @Test
+    fun hotReloadPreservesTheLatestLineAfterSwitchingToStreaming() {
+        loadSongWithCredit()
+        LyriconDataBridge.resetPlaybackClock(positionMs = 4_000)
+        LyriconDataBridge.updatePosition(4_000)
+        LyriconDataBridge.updateLyricLine(RichLyricLine(text = "Streaming lyric"))
+        val snapshot = requireNotNull(LyriconDataBridge.exportHotReloadSnapshot())
+        LyriconDataBridge.clearState()
+        assertTrue(LyriconDataBridge.restoreHotReloadSnapshot(snapshot))
+        assertEquals("Streaming lyric", LyriconDataBridge.currentLyricLine?.text)
+        assertFalse(LyriconDataBridge.updatePosition(4_500))
+        assertEquals("Streaming lyric", LyriconDataBridge.currentLyricLine?.text)
+    }
+
+    @Test
     fun instrumentalGapWithinASongDoesNotTriggerNoLyricsReplacement() {
         loadSong(listOf(
             RichLyricLine(text = "First", begin = 1_000, end = 2_000),
