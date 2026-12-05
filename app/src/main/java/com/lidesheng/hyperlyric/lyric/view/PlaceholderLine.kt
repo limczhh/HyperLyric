@@ -6,6 +6,8 @@
 
 package com.lidesheng.hyperlyric.lyric.view
 
+import com.lidesheng.hyperlyric.common.lyric.METADATA_KEY_AUTHOR_CREDIT
+import com.lidesheng.hyperlyric.common.lyric.METADATA_KEY_TTML_AUTHOR
 import com.lidesheng.hyperlyric.lyric.model.LyricLine
 import com.lidesheng.hyperlyric.lyric.model.RichLyricLine
 import com.lidesheng.hyperlyric.lyric.model.interfaces.IRichLyricLine
@@ -76,3 +78,56 @@ internal fun countdownPlaceholderLine(
             METADATA_COUNTDOWN_STYLE to style.name
         )
     }
+
+/** 作者署名行的本地化文案：主行前缀、多作者连接符、副行驱动文案。 */
+internal data class AuthorCreditTexts(
+    val prefix: String,
+    val separator: String,
+    val secondary: String,
+)
+
+/** 最后一句歌词结束到作者署名行出现的延迟。 */
+internal const val AUTHOR_CREDIT_DELAY_MS = 1_000L
+
+/** 作者署名行的显示时长。 */
+internal const val AUTHOR_CREDIT_DURATION_MS = 5_000L
+
+/**
+ * 由歌词行携带的作者用户名合成署名行：锚点取所有行中最晚的结束时间，
+ * 延迟 [AUTHOR_CREDIT_DELAY_MS] 出现、显示 [AUTHOR_CREDIT_DURATION_MS]。
+ * 主行为前缀加 @用户名（多个以连接符相连），副行为固定驱动文案。
+ * 无作者元数据、无文案或无可用锚点时返回 null。
+ */
+internal fun authorCreditLine(
+    lines: List<IRichLyricLine>,
+    texts: AuthorCreditTexts?,
+): RichLyricLine? {
+    if (texts == null) return null
+    val logins = lines.firstNotNullOfOrNull { line ->
+        line.metadata?.getString(METADATA_KEY_TTML_AUTHOR)
+    }?.split('\n')?.map { it.trim() }?.filter { it.isNotEmpty() }.orEmpty()
+    if (logins.isEmpty()) return null
+    val anchor = lines.maxOfOrNull { it.end } ?: return null
+    if (anchor <= 0L) return null
+    val begin = if (anchor > Long.MAX_VALUE - AUTHOR_CREDIT_DELAY_MS) {
+        Long.MAX_VALUE
+    } else {
+        anchor + AUTHOR_CREDIT_DELAY_MS
+    }
+    val end = if (begin > Long.MAX_VALUE - AUTHOR_CREDIT_DURATION_MS) {
+        Long.MAX_VALUE
+    } else {
+        begin + AUTHOR_CREDIT_DURATION_MS
+    }
+    if (end <= begin) return null
+    val names = logins.joinToString(texts.separator) { "@$it" }
+    return RichLyricLine(
+        begin = begin,
+        end = end,
+        duration = end - begin,
+        text = texts.prefix + names,
+        secondary = texts.secondary,
+    ).apply {
+        metadata = lyricMetadataOf(METADATA_KEY_AUTHOR_CREDIT to "true")
+    }
+}

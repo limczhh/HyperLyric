@@ -793,6 +793,8 @@
     <string name="summary_amll_api_base_url">AMLL TTML 词库的 API 服务地址，默认为官方地址，可填写自建镜像加速访问；如果你不知道这个是什么，请不要修改。</string>
     <string name="title_amll_duet_performance">启用对唱表演</string>
     <string name="summary_amll_duet_performance">开启后，对唱歌曲的歌词会左右分侧对齐显示</string>
+    <string name="amll_author_credit_prefix">歌词作者：</string>
+    <string name="amll_author_credit_powered_by">由 AMLL TTML DB 强力驱动</string>
     <string name="title_amll_ready_playlist">AMLL TTML Ready 歌单</string>
     <string name="title_amll_ttml_database">想要为歌词库做出贡献？</string>
     <string name="title_amll_ttml_cache_detail">歌词详情</string>

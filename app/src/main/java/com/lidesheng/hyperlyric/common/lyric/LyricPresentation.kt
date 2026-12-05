@@ -18,6 +18,12 @@ internal const val METADATA_KEY_AMLL_TTML_SOURCE = "amll:ttml"
 internal const val METADATA_KEY_TTML_AUTHOR = "amll:ttml-author"
 
 /**
+ * 宿主合成的歌词作者署名行标记。署名行的副行固定显示驱动文案，
+ * 不参与翻译/罗马音/背景人声等副行内容开关的筛选。
+ */
+internal const val METADATA_KEY_AUTHOR_CREDIT = "hyperlyric:author-credit"
+
+/**
  * The host-side presentation boundary for one lyric frame.
  *
  * A source may provide more than two active lines, but the Super Island renderer intentionally
