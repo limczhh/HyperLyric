@@ -45,6 +45,7 @@ object LyriconDataBridge {
     private const val HOT_RELOAD_LINE = "line"
     private const val HOT_RELOAD_TEXT = "text"
     private const val HOT_RELOAD_TEXT_MODE = "textMode"
+    private const val HOT_RELOAD_FULL_SONG_TIMELINE = "fullSongTimeline"
     private const val HOT_RELOAD_POSITION = "position"
     private const val HOT_RELOAD_SPEED = "speed"
     private const val HOT_RELOAD_PLAYING = "playing"
@@ -299,14 +300,15 @@ object LyriconDataBridge {
             putString(HOT_RELOAD_SOURCE, metadata?.sourceId)
             putString(HOT_RELOAD_PACKAGE, currentLyricPackageName)
             putString(HOT_RELOAD_SONG, hotReloadJson.encodeToString(song.deepCopy()))
-            currentLyricLine?.let { line ->
-                putString(
-                    HOT_RELOAD_LINE,
-                    hotReloadJson.encodeToString(line.toNeutralRichLine())
-                )
+            val hasFullSongTimeline = fullSongLyricsAvailable == true
+            if (!isTextMode && !hasFullSongTimeline) {
+                currentLyricLine?.let { line ->
+                    putString(HOT_RELOAD_LINE, hotReloadJson.encodeToString(line.toNeutralRichLine()))
+                }
             }
             putString(HOT_RELOAD_TEXT, currentLyric)
             putBoolean(HOT_RELOAD_TEXT_MODE, isTextMode)
+            putBoolean(HOT_RELOAD_FULL_SONG_TIMELINE, hasFullSongTimeline)
             putLong(HOT_RELOAD_POSITION, clock.positionMs)
             putFloat(HOT_RELOAD_SPEED, clock.playbackSpeed)
             putBoolean(HOT_RELOAD_PLAYING, playbackClock.isPlaying)
@@ -358,13 +360,15 @@ object LyriconDataBridge {
         resetPlaybackClock(position, playing, speed, isActive = snapshot.getBoolean(HOT_RELOAD_ACTIVE, false))
         if (snapshot.getBoolean(HOT_RELOAD_TEXT_MODE, false)) {
             updateLyric(snapshot.getString(HOT_RELOAD_TEXT))
+        } else if (snapshot.getBoolean(HOT_RELOAD_FULL_SONG_TIMELINE, fullSongLyricsAvailable == true)) {
+            updatePosition(position)
         } else {
+            currentPosition = position
             snapshot.getString(HOT_RELOAD_LINE)?.let { lineJson ->
                 runCatching {
                     hotReloadJson.decodeFromString<RichLyricLine>(lineJson)
                 }.getOrNull()?.let(::updateLyricLine)
             }
-            updatePosition(position)
         }
         return true
     }
@@ -579,13 +583,7 @@ object LyriconDataBridge {
 
     fun updatePosition(position: Long): Boolean {
         currentPosition = position
-        if (isTextMode) return false
-        val song = currentSong ?: return false
-        val lyrics = song.lyrics
-        if (lyrics.isNullOrEmpty()) {
-            // Music-information time fields are refreshed by the metadata renderer.
-            return false
-        }
+        if (fullSongLyricsAvailable != true) return false
 
         // 先展示此刻有效的源歌词行；开唱前只有当前没有源内容时才补前奏占位行。
         val activeLines = buildList {
