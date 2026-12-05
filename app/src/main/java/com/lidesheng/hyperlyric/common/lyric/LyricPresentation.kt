@@ -12,6 +12,12 @@ internal const val METADATA_KEY_ALIGNMENT_RESOLVED = "hyperlyric:alignment-resol
 internal const val METADATA_KEY_AMLL_TTML_SOURCE = "amll:ttml"
 
 /**
+ * AMLL TTML 解析器写入的歌词作者 GitHub 用户名（ttmlAuthorGithubLogin），
+ * 多个作者以换行连接。宿主据此在最后一句歌词结束后合成作者署名行。
+ */
+internal const val METADATA_KEY_TTML_AUTHOR = "amll:ttml-author"
+
+/**
  * The host-side presentation boundary for one lyric frame.
  *
  * A source may provide more than two active lines, but the Super Island renderer intentionally
