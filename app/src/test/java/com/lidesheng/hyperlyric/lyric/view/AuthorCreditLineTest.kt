@@ -10,16 +10,10 @@ import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
-/**
- * 作者署名行合成与 [SongPreprocessor] 集成的行为测试。
- *
- * 锚点取所有行中最晚的结束时间，署名行延迟 1 秒出现、显示 5 秒；
- * 主行为前缀加 @用户名，副行为固定驱动文案；署名行不进入真实歌词时间轴。
- */
 class AuthorCreditLineTest {
 
     private val texts = AuthorCreditTexts(
-        prefix = "歌词作者：",
+        mainFormat = "歌词作者：%1\$s",
         separator = "，",
         secondary = "由 AMLL TTML DB 强力驱动"
     )
@@ -73,12 +67,19 @@ class AuthorCreditLineTest {
     @Test
     fun preprocessorSynthesizesOnlyWhenEnabled() {
         val song = Song(lyrics = listOf(line(1_000L, 5_000L, "alice")))
-        val disabled = SongPreprocessor(TitleSlot.NONE, false, showLyricAuthor = false)
-            .prepare(song)
+        val disabled = SongPreprocessor(
+            TitleSlot.NONE,
+            showLongInterludeCountdown = false,
+            showLyricAuthor = false,
+            authorCreditTexts = texts
+        ).prepare(song)
         assertNull(disabled.authorCreditLine)
 
         val enabled = SongPreprocessor(
-            TitleSlot.NONE, false, showLyricAuthor = true, authorCreditTexts = texts
+            TitleSlot.NONE,
+            showLongInterludeCountdown = false,
+            showLyricAuthor = true,
+            authorCreditTexts = texts
         ).prepare(song)
         val credit = enabled.authorCreditLine!!
         assertEquals(6_000L, credit.begin)
@@ -90,7 +91,10 @@ class AuthorCreditLineTest {
     fun preprocessorWithoutAuthorMetadataYieldsNull() {
         val song = Song(lyrics = listOf(line(1_000L, 5_000L)))
         val prepared = SongPreprocessor(
-            TitleSlot.NONE, false, showLyricAuthor = true, authorCreditTexts = texts
+            TitleSlot.NONE,
+            showLongInterludeCountdown = false,
+            showLyricAuthor = true,
+            authorCreditTexts = texts
         ).prepare(song)
         assertNull(prepared.authorCreditLine)
     }

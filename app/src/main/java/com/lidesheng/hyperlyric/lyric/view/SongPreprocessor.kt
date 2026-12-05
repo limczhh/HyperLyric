@@ -16,7 +16,8 @@ internal class SongPreprocessor(
     private val showLongInterludeCountdown: Boolean,
     private val showLyricPreview: Boolean = false,
     private val showLyricAuthor: Boolean = false,
-    private val authorCreditTexts: AuthorCreditTexts? = null
+    private val authorCreditTexts: AuthorCreditTexts? = null,
+    private val tailTimeoutDelayMs: Long = 0L,
 ) {
 
     companion object {
@@ -56,7 +57,7 @@ internal class SongPreprocessor(
             ?.let(::TimedLine)
 
         val authorCredit = if (showLyricAuthor) {
-            authorCreditLine(lines, authorCreditTexts)?.let(::TimedLine)
+            authorCreditLine(lines, authorCreditTexts, tailTimeoutDelayMs)?.let(::TimedLine)
         } else {
             null
         }
@@ -212,7 +213,7 @@ internal data class PreparedSongLyrics(
     /** 长间奏的倒计时占位行，独立于 [lines]，不参与真实歌词行检索 */
     val interludeCountdowns: List<TimedLine>,
     val hasRenderableLyrics: Boolean,
-    /** 歌词作者署名行，独立于 [lines]，不参与真实歌词行检索与尾奏时刻推导 */
+    /** 歌词作者署名行，独立于 [lines]，不参与真实歌词行检索。 */
     val authorCreditLine: TimedLine? = null
 )
 

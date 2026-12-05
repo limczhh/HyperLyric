@@ -4,10 +4,13 @@ import android.content.Context
 import android.content.SharedPreferences
 import android.view.View
 import com.lidesheng.hyperlyric.common.RootConstants
+import com.lidesheng.hyperlyric.common.lyric.METADATA_KEY_TTML_AUTHOR
 import com.lidesheng.hyperlyric.common.media.MediaMetadataHelper
 import com.lidesheng.hyperlyric.lyric.model.LyricMediaMetadata
 import com.lidesheng.hyperlyric.lyric.model.RichLyricLine
 import com.lidesheng.hyperlyric.lyric.model.Song
+import com.lidesheng.hyperlyric.lyric.model.lyricMetadataOf
+import com.lidesheng.hyperlyric.lyric.view.AuthorCreditTexts
 import com.lidesheng.hyperlyric.lyric.view.RichLyricLineView
 import com.lidesheng.hyperlyric.lyric.view.SpaceGateRichLyricLineView
 import com.lidesheng.hyperlyric.root.island.host.IslandProbeUtils
@@ -50,6 +53,7 @@ class LyricMusicInfoReplacementTest {
         LyriconDataBridge.clearState()
         LyriconDataBridge.updateSourceState(true, null)
         LyriconDataBridge.updateTailTimeoutDelaySeconds(1)
+        LyriconDataBridge.updateTailTimeoutBehavior(RootConstants.TAIL_TIMEOUT_BEHAVIOR_MUSIC_INFO)
         LyriconDataBridge.updateLyricPreviewEnabled(false)
         LyriconDataBridge.updateLongInterludeCountdownEnabled(false)
     }
@@ -57,6 +61,8 @@ class LyricMusicInfoReplacementTest {
     @After
     fun cleanup() {
         LyriconDataBridge.clearState()
+        LyriconDataBridge.updateShowLyricAuthorEnabled(false)
+        LyriconDataBridge.updateAuthorCreditTexts(null)
         SlotContentCoordinator.invalidate()
     }
 
@@ -113,6 +119,71 @@ class LyricMusicInfoReplacementTest {
         assertEquals("Original lyric", view.rawLine?.text)
         assertNull(view.rawSecondaryLine)
         assertFalse(SlotContentCoordinator.updatePlaybackProgress(view, 4_000))
+    }
+
+    @Test
+    fun creditStaysVisibleUntilAConfiguredLongOutroTimeout() {
+        loadSongWithCredit()
+        LyriconDataBridge.updateTailTimeoutDelaySeconds(10)
+        val view = newView()
+        for (position in listOf(3_000L, 8_000L, 11_999L)) {
+            LyriconDataBridge.updatePosition(position)
+            assertFalse(LyriconDataBridge.isInTailTimeout)
+            render(view)
+            assertEquals("position=$position", "歌词作者：@alice", view.rawLine?.text)
+            assertTrue(view.alwaysShowSecondary)
+        }
+        assertTrue(LyriconDataBridge.updatePosition(12_000))
+        assertTrue(LyriconDataBridge.isInTailTimeout)
+        render(view)
+        assertEquals("Song title", view.rawLine?.text)
+        LyriconDataBridge.updatePosition(7_000)
+        render(view)
+        assertEquals("歌词作者：@alice", view.rawLine?.text)
+    }
+
+    @Test
+    fun shortOutroTimeoutsAllowOneSecondBeforeFiveSecondsOfCredit() {
+        loadSongWithCredit()
+        for (delay in listOf(0, 1, 5, 6)) {
+            LyriconDataBridge.updateTailTimeoutDelaySeconds(delay)
+            LyriconDataBridge.updatePosition(2_999)
+            assertFalse(LyriconDataBridge.isInTailTimeout)
+            assertEquals("Original lyric", LyriconDataBridge.currentLyricLine?.text)
+            LyriconDataBridge.updatePosition(3_000)
+            assertEquals("歌词作者：@alice", LyriconDataBridge.currentLyricLine?.text)
+            LyriconDataBridge.updatePosition(7_999)
+            assertFalse(LyriconDataBridge.isInTailTimeout)
+            assertEquals("歌词作者：@alice", LyriconDataBridge.currentLyricLine?.text)
+            LyriconDataBridge.updatePosition(8_000)
+            assertTrue(LyriconDataBridge.isInTailTimeout)
+            assertTrue(LyricPresentationScheduler.snapshot(prefs).hasMusicInfo)
+        }
+    }
+
+    @Test
+    fun creditRemainsSelectedInKeepModeAfterTheDeadline() {
+        loadSongWithCredit()
+        prefs.edit().putInt(RootConstants.KEY_HOOK_TAIL_TIMEOUT_BEHAVIOR,
+            RootConstants.TAIL_TIMEOUT_BEHAVIOR_KEEP).commit()
+        LyriconDataBridge.updateTailTimeoutBehavior(RootConstants.TAIL_TIMEOUT_BEHAVIOR_KEEP)
+        LyriconDataBridge.updatePosition(12_000)
+        assertEquals("歌词作者：@alice", LyriconDataBridge.currentLyricLine?.text)
+        assertTrue(LyricPresentationScheduler.snapshot(prefs).hasLyrics)
+    }
+
+    @Test
+    fun creditEndsAtTheDeadlineInRestoreDefaultMode() {
+        loadSongWithCredit()
+        val restoreDefault = RootConstants.TAIL_TIMEOUT_BEHAVIOR_RESTORE_DEFAULT
+        prefs.edit().putInt(RootConstants.KEY_HOOK_TAIL_TIMEOUT_BEHAVIOR, restoreDefault).commit()
+        LyriconDataBridge.updateTailTimeoutBehavior(restoreDefault)
+        LyriconDataBridge.updateTailTimeoutDelaySeconds(7)
+        LyriconDataBridge.updatePosition(8_999)
+        assertEquals("歌词作者：@alice", LyriconDataBridge.currentLyricLine?.text)
+        assertTrue(LyricPresentationScheduler.snapshot(prefs).hasLyrics)
+        LyriconDataBridge.updatePosition(9_000)
+        assertFalse(LyricPresentationScheduler.snapshot(prefs).hasManagedContent)
     }
 
     @Test
@@ -235,6 +306,19 @@ class LyricMusicInfoReplacementTest {
     }
 
     private fun newView() = RichLyricLineView(RuntimeEnvironment.getApplication())
+
+    private fun loadSongWithCredit() {
+        LyriconDataBridge.updateAuthorCreditTexts(
+            AuthorCreditTexts("歌词作者：%1\$s", "，", "由 AMLL TTML DB 强力驱动")
+        )
+        LyriconDataBridge.updateShowLyricAuthorEnabled(true)
+        loadSong(listOf(RichLyricLine(
+            text = "Original lyric",
+            begin = 1_000L,
+            end = 2_000L,
+            metadata = lyricMetadataOf(METADATA_KEY_TTML_AUTHOR to "alice")
+        )))
+    }
 
     private fun loadSong(lines: List<RichLyricLine>) {
         LyriconDataBridge.updateSong(Song(name = media.title, duration = 20_000, lyrics = lines))

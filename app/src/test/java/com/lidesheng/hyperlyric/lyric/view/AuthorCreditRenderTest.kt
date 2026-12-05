@@ -1,21 +1,49 @@
 package com.lidesheng.hyperlyric.lyric.view
 
+import android.app.Application
+import android.content.res.Configuration
+import com.lidesheng.hyperlyric.R
 import com.lidesheng.hyperlyric.common.lyric.LyricContentDisplaySettings
 import com.lidesheng.hyperlyric.common.lyric.LyricPresentationResolver
 import com.lidesheng.hyperlyric.common.lyric.LyricSecondaryContent
 import com.lidesheng.hyperlyric.common.lyric.METADATA_KEY_AUTHOR_CREDIT
+import com.lidesheng.hyperlyric.common.lyric.METADATA_KEY_TTML_AUTHOR
 import com.lidesheng.hyperlyric.lyric.model.RichLyricLine
 import com.lidesheng.hyperlyric.lyric.model.lyricMetadataOf
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.RuntimeEnvironment
+import org.robolectric.annotation.Config
+import java.util.Locale
 
-/**
- * 作者署名行的渲染 bypass 测试：副行固定驱动文案不受副行内容开关影响，
- * 主行不生成模拟逐字，呈现解析器对署名行强制选中副行内容。
- */
+@RunWith(RobolectricTestRunner::class)
+@Config(sdk = [36], application = Application::class)
 class AuthorCreditRenderTest {
+
+    @Test
+    fun packagedEnglishCreditKeepsTheSpacingAroundLogins() {
+        val app = RuntimeEnvironment.getApplication()
+        val config = Configuration(app.resources.configuration).apply { setLocale(Locale.ENGLISH) }
+        val resources = app.createConfigurationContext(config).resources
+        val line = RichLyricLine(
+            begin = 1_000L,
+            end = 2_000L,
+            text = "Lyrics",
+            metadata = lyricMetadataOf(METADATA_KEY_TTML_AUTHOR to "alice\nbob")
+        )
+        val texts = AuthorCreditTexts(
+            mainFormat = resources.getString(R.string.amll_author_credit_format),
+            separator = resources.getString(R.string.amll_author_credit_separator),
+            secondary = resources.getString(R.string.amll_author_credit_powered_by)
+        )
+        val credit = authorCreditLine(listOf(line), texts)
+        assertEquals("Lyrics by @alice, @bob", credit?.text)
+        assertEquals("Powered by AMLL TTML DB", credit?.secondary)
+    }
 
     private fun creditLine(): RichLyricLine =
         RichLyricLine(

@@ -358,7 +358,7 @@
     <string name="title_tail_timeout_behavior">Tail Timeout Behavior</string>
     <string name="title_tail_timeout_delay">Tail Timeout Delay</string>
     <string name="label_tail_timeout_delay_range">Range: 0 ~ 30</string>
-    <string name="summary_tail_timeout_delay">Enter n seconds: lyrics with an end time trigger n seconds after the last line ends, and lyrics with only a start time trigger n+5 seconds after the last line begins.</string>
+    <string name="summary_tail_timeout_delay">Enter n seconds: lyrics with an end time trigger n seconds after the last line ends, and lyrics with only a start time trigger n+5 seconds after the last line begins. When AMLL credits are shown, the minimum delay is 6 seconds.</string>
     <string name="option_lyric_behavior_keep">Keep As Is</string>
     <string name="option_lyric_behavior_music_info">Replace With Music Info</string>
     <string name="option_lyric_behavior_restore_default">Fall Back to Default</string>
@@ -784,10 +784,11 @@
     <string name="summary_amll_api_base_url">Base URL of the AMLL TTML lyrics API. Defaults to the official endpoint; a self-hosted mirror can be used instead. If you don\'t know what this is, please don\'t change it.</string>
     <string name="title_amll_duet_performance">Enable Duet Performance</string>
     <string name="summary_amll_duet_performance">When enabled, duet lyrics are aligned to left/right sides</string>
-    <string name="amll_author_credit_prefix">Lyrics by </string>
+    <string name="amll_author_credit_format">Lyrics by %1$s</string>
+    <string name="amll_author_credit_separator">", "</string>
     <string name="amll_author_credit_powered_by">Powered by AMLL TTML DB</string>
     <string name="title_amll_show_author">Show Lyric Author</string>
-    <string name="summary_amll_show_author">Show the lyric author\'s GitHub username 1 second after the last line ends, with a DB credit on the second row</string>
+    <string name="summary_amll_show_author">Show the lyric author\'s GitHub username from 1 second after the last line ends until the outro timeout, with a DB credit on the second row</string>
     <string name="title_amll_ready_playlist">AMLL TTML Ready Playlist</string>
     <string name="title_amll_ttml_database">Want to contribute to the lyrics DB?</string>
     <string name="title_amll_ttml_cache_detail">Lyric Details</string>
