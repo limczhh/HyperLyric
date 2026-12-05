@@ -9,6 +9,7 @@ package com.lidesheng.hyperlyric.lyric.view
 import com.lidesheng.hyperlyric.lyric.model.LyricLine
 import com.lidesheng.hyperlyric.lyric.model.LyricWord
 import com.lidesheng.hyperlyric.common.lyric.LyricContentDisplayPolicy
+import com.lidesheng.hyperlyric.common.lyric.METADATA_KEY_AUTHOR_CREDIT
 import com.lidesheng.hyperlyric.common.lyric.METADATA_RESOLVED_SECONDARY_CONTENT
 import com.lidesheng.hyperlyric.common.lyric.METADATA_SWAPPED_ORIGINAL
 import com.lidesheng.hyperlyric.common.lyric.LyricSecondaryContent
@@ -60,7 +61,8 @@ internal class LyricLineAssembler(
         if (source == null) return MainResult(LyricLine(), false, false, false, false)
 
         val hasOriginalWords = !source.words.isNullOrEmpty()
-        val shouldGen = enableRelativeProgress && source.isTitleLine().not()
+        val shouldGen = enableRelativeProgress && source.isTitleLine().not() &&
+                source.metadata?.getBoolean(METADATA_KEY_AUTHOR_CREDIT) != true
         val lineText = textForLine(source.text, source.words)
         val useLineTimeline = shouldUseLineTimeline(source, source.words, lineText)
         val words = when {
@@ -111,6 +113,28 @@ internal class LyricLineAssembler(
         if (explicitSecondary != null) return buildExplicitSecondary(explicitSecondary)
         if (source == null) {
             return SecondaryResult(LyricLine(), false, false, false, false, false, false)
+        }
+
+        // 作者署名行的副行是固定驱动文案：纯文本常驻显示，绕过副行内容开关与逐字生成。
+        if (source.metadata?.getBoolean(METADATA_KEY_AUTHOR_CREDIT) == true) {
+            val creditText = source.secondary?.takeIf { it.isNotBlank() }
+            val creditLine = LyricLine(
+                begin = source.begin,
+                end = source.end,
+                duration = source.duration,
+                isAlignedRight = source.isAlignedRight,
+                text = creditText,
+                words = emptyList()
+            )
+            return SecondaryResult(
+                line = creditLine,
+                alwaysShow = creditText != null,
+                isScrollOnly = false,
+                isNextLinePreview = false,
+                hasSourceWordTiming = false,
+                hasSimulatedWordTiming = false,
+                isLineTimeline = false
+            )
         }
 
         var generated = false
