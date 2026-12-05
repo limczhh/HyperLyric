@@ -786,6 +786,8 @@
     <string name="summary_amll_duet_performance">When enabled, duet lyrics are aligned to left/right sides</string>
     <string name="amll_author_credit_prefix">Lyrics by </string>
     <string name="amll_author_credit_powered_by">Powered by AMLL TTML DB</string>
+    <string name="title_amll_show_author">Show Lyric Author</string>
+    <string name="summary_amll_show_author">Show the lyric author\'s GitHub username 1 second after the last line ends, with a DB credit on the second row</string>
     <string name="title_amll_ready_playlist">AMLL TTML Ready Playlist</string>
     <string name="title_amll_ttml_database">Want to contribute to the lyrics DB?</string>
     <string name="title_amll_ttml_cache_detail">Lyric Details</string>
