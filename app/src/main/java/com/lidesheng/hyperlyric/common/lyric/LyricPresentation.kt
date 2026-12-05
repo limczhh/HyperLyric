@@ -61,6 +61,13 @@ internal object LyricPresentationResolver {
         val currentPrimary = visibleLines.firstOrNull()
             ?: alignedLines.firstOrNull()
             ?: return LyricPresentation(null)
+        // 作者署名行是静态署名内容：副行固定显示驱动文案，不参与对唱/副行内容策略。
+        if (currentPrimary.metadata?.getBoolean(METADATA_KEY_AUTHOR_CREDIT) == true) {
+            return LyricPresentation(
+                primary = currentPrimary,
+                secondaryContent = LyricSecondaryContent.BACKGROUND_VOCAL
+            )
+        }
         // Derive row ownership from this continuous overlap, not a View's previous frame or
         // the first singer in the entire song. A completed main row may remain while its
         // independently timed sibling is still singing. Gap/preview rows never enter this path.

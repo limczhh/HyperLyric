@@ -16,6 +16,8 @@ object LyricSecondaryContentTransformer {
         swapSecondary: Boolean,
         songLines: List<IRichLyricLine>? = null
     ): IRichLyricLine {
+        // 作者署名行原样保留主行与固定副行，不受仅副行/交换副行变换影响。
+        if (line.metadata?.getBoolean(METADATA_KEY_AUTHOR_CREDIT) == true) return line
         if (!onlySecondary && !swapSecondary) return line
 
         // Source-provided secondary content is a normal selectable lane. A resolved content type
