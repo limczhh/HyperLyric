@@ -619,16 +619,17 @@
     <string name="summary_help_dynamic_island_step_background">2. If the system restricts HyperLyric in the background, grant autostart or background-running permission</string>
 
     <!-- Super Island Help -->
-    <string name="summary_help_supported_devices">Only supports HyperOS 3 devices with LSPosed v2.0+ installed</string>
-    <string name="summary_help_prerequisites">① Enable HyperLyric in LSPosed, then turn on \"Xiaomi HyperIsland Lyrics\" in the app\n② Select a lyric source and install and enable its required dependencies\n③ Select the music app in LSPosed\n④ Restart SystemUI, the phone, or the music app as required by the source</string>
+    <string name="summary_help_supported_devices">Only supports Xiaomi devices with LSPosed v2.0+ installed</string>
+    <string name="summary_help_prerequisites">① Enable HyperLyric in LSPosed and turn on the lyrics enable switch in the app\n② Select a lyric source, then install and enable its required dependencies\n③ Select the corresponding music app in LSPosed as required by the lyric source module\n④ Restart SystemUI, the phone, or the music app to take effect</string>
     <string name="title_help_lyric_sources">Lyric Sources</string>
-    <string name="summary_help_source_lyricon">HyperLyric 6.0 and later requires Lyricon Central and the LyricProvider for your music app. Enable the related modules, then restart SystemUI and the music app. If lyrics are missing, first check source and music-app version compatibility, then check that the required restart was completed.</string>
+    <string name="summary_help_source_lyricon">Using Lyricon requires both Lyricon Central and the LyricProvider for your music app. After enabling the related modules, restart SystemUI and the music app. If no lyrics appear, check whether the lyric provider is passing lyrics properly.</string>
     <string name="summary_help_source_superlyric">Install and enable SuperLyric only. Restart the phone after first injection. If lyrics are missing, first check that it sent lyrics to the music app and that the versions are compatible.</string>
-    <string name="summary_help_source_lyricinfo">LyricInfo is recommended because mainstream music apps usually do not output lyric metadata. It writes lyrics into system MediaSession metadata; skip it only when the music app provides that metadata itself.</string>
+    <string name="summary_help_source_lyricinfo">Install either module below to write lyrics into system MediaSession metadata; skip it if the music app already outputs lyric metadata itself.</string>
     <string name="tag_download_lyricon">Download Lyricon Central</string>
     <string name="tag_download_providers">Download LyricProvider</string>
     <string name="tag_download_superlyric">Download SuperLyric</string>
     <string name="tag_download_lyricinfo">Download LyricInfo</string>
+    <string name="tag_download_coloros_live_lyrics">Download ColorOS Live Lyrics Providers</string>
 
     <!-- Migration Dialog -->
     <string name="migration_dialog_title">Update Notice</string>

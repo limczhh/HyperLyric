@@ -14,6 +14,7 @@ object LicenseProvider {
             LicenseItem("XiaomiHelper", "HowieHChen", "https://github.com/HowieHChen/XiaomiHelper"),
             LicenseItem("libxposed API", "libxposed", "https://github.com/libxposed/api"),
             LicenseItem("lyricon", "tomakino", "https://github.com/tomakino/lyricon"),
+            LicenseItem("lyricon-api", "tomakino", "https://github.com/tomakino/lyricon-api"),
             LicenseItem("LyricProvider", "tomakino", "https://github.com/tomakino/LyricProvider"),
             LicenseItem(
                 "kotlinx.serialization",

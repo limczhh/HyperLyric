@@ -128,12 +128,13 @@ private fun LazyListScope.superIslandHelpSections(onOpenDownloadLink: (String) -
                 )
                 FlowRow(
                     modifier = Modifier.padding(start = 16.dp, end = 16.dp, bottom = 12.dp),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalArrangement = Arrangement.spacedBy(6.dp)
                 ) {
                     TagComponent(
                         text = stringResource(R.string.tag_download_lyricon),
                         onClick = {
-                            onOpenDownloadLink("https://github.com/tomakino/lyricon/releases/tag/core")
+                            onOpenDownloadLink("https://github.com/tomakino/lyricon-api")
                         }
                     )
                     TagComponent(
@@ -160,7 +161,8 @@ private fun LazyListScope.superIslandHelpSections(onOpenDownloadLink: (String) -
                 )
                 FlowRow(
                     modifier = Modifier.padding(start = 16.dp, end = 16.dp, bottom = 12.dp),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalArrangement = Arrangement.spacedBy(6.dp)
                 ) {
                     TagComponent(
                         text = stringResource(R.string.tag_download_superlyric),
@@ -186,12 +188,19 @@ private fun LazyListScope.superIslandHelpSections(onOpenDownloadLink: (String) -
                 )
                 FlowRow(
                     modifier = Modifier.padding(start = 16.dp, end = 16.dp, bottom = 12.dp),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalArrangement = Arrangement.spacedBy(6.dp)
                 ) {
                     TagComponent(
                         text = stringResource(R.string.tag_download_lyricinfo),
                         onClick = {
                             onOpenDownloadLink("https://github.com/limczhh/LyricInfo")
+                        }
+                    )
+                    TagComponent(
+                        text = stringResource(R.string.tag_download_coloros_live_lyrics),
+                        onClick = {
+                            onOpenDownloadLink("https://github.com/Andrea-lyz/ColorOS-Live-Lyrics-Providers")
                         }
                     )
                 }

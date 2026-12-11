@@ -1,5 +1,7 @@
 package com.lidesheng.hyperlyric.ui.page.main
 
+import android.content.Context
+import android.content.pm.PackageManager
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
@@ -14,6 +16,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.scale
@@ -22,6 +25,7 @@ import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.colorResource
 import androidx.compose.ui.res.painterResource
@@ -34,8 +38,15 @@ import androidx.compose.ui.unit.sp
 import com.lidesheng.hyperlyric.R
 import top.yukonga.miuix.kmp.basic.BasicComponent
 import top.yukonga.miuix.kmp.basic.Card
+import top.yukonga.miuix.kmp.basic.Icon
 import top.yukonga.miuix.kmp.basic.SmallTitle
 import top.yukonga.miuix.kmp.basic.Text
+import top.yukonga.miuix.kmp.icon.MiuixIcons
+import top.yukonga.miuix.kmp.icon.symbol.FoldingScreenMyDevice
+import top.yukonga.miuix.kmp.icon.symbol.MyDevice
+import top.yukonga.miuix.kmp.icon.symbol.PadMyDevice
+import top.yukonga.miuix.kmp.icon.symbol.Xiaomi
+import top.yukonga.miuix.kmp.symbol.rememberSymbolPainter
 import top.yukonga.miuix.kmp.preference.ArrowPreference
 import top.yukonga.miuix.kmp.squircle.squircleClip
 import top.yukonga.miuix.kmp.theme.MiuixTheme
@@ -160,17 +171,47 @@ fun LazyListScope.aboutPageSections(
                     .fillMaxWidth()
             ) {
                 Column {
+                    val context = LocalContext.current
+                    val deviceSymbol = remember(context) { resolveDeviceSymbol(context) }
+                    val iconModifier = Modifier
+                        .padding(end = 8.dp)
+                        .size(24.dp)
+                    val iconTint = MiuixTheme.colorScheme.onSurface
                     BasicComponent(
                         title = aboutDeviceModel,
-                        summary = stringResource(R.string.info_device_model)
+                        summary = stringResource(R.string.info_device_model),
+                        startAction = {
+                            Icon(
+                                painter = rememberSymbolPainter(deviceSymbol),
+                                contentDescription = null,
+                                tint = iconTint,
+                                modifier = iconModifier,
+                            )
+                        },
                     )
                     BasicComponent(
                         title = aboutOsVersion,
-                        summary = stringResource(R.string.info_os_version)
+                        summary = stringResource(R.string.info_os_version),
+                        startAction = {
+                            Icon(
+                                painter = rememberSymbolPainter(MiuixIcons.Symbol.Xiaomi),
+                                contentDescription = null,
+                                tint = iconTint,
+                                modifier = iconModifier,
+                            )
+                        },
                     )
                     BasicComponent(
                         title = aboutAndroidVersion,
-                        summary = stringResource(R.string.info_android_version)
+                        summary = stringResource(R.string.info_android_version),
+                        startAction = {
+                            Icon(
+                                painter = painterResource(R.drawable.ic_android_24px),
+                                contentDescription = null,
+                                tint = iconTint,
+                                modifier = iconModifier,
+                            )
+                        },
                     )
                 }
             }
@@ -223,3 +264,27 @@ fun LazyListScope.aboutPageSections(
         }
     }
 }
+
+private fun resolveDeviceSymbol(context: Context) = when {
+    isFoldableDevice(context) -> MiuixIcons.Symbol.FoldingScreenMyDevice
+    isTabletDevice(context) -> MiuixIcons.Symbol.PadMyDevice
+    else -> MiuixIcons.Symbol.MyDevice
+}
+
+private fun isFoldableDevice(context: Context): Boolean {
+    if (readSystemProperty("persist.sys.muiltdisplay_type") == "2") return true
+    return context.packageManager.hasSystemFeature(PackageManager.FEATURE_SENSOR_HINGE_ANGLE)
+}
+
+private fun isTabletDevice(context: Context): Boolean {
+    if (readSystemProperty("ro.build.characteristics").contains("tablet", ignoreCase = true)) {
+        return true
+    }
+    return context.resources.configuration.smallestScreenWidthDp >= 600
+}
+
+private fun readSystemProperty(key: String): String = runCatching {
+    val systemProperties = Class.forName("android.os.SystemProperties")
+    val getMethod = systemProperties.getMethod("get", String::class.java, String::class.java)
+    (getMethod.invoke(null, key, "") as? String).orEmpty()
+}.getOrDefault("")

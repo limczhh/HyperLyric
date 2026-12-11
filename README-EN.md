@@ -60,9 +60,9 @@ Choose one of the following sources in module mode. Supported music apps and the
 
 | Source | How it gets lyrics | Dependencies |
 | :--- | :--- | :--- |
-| **Lyricon** | Uses a LyricProvider for the music app | [Lyricon Central](https://github.com/tomakino/lyricon/releases/tag/core) + [LyricProvider](https://github.com/proify/LyricProvider/releases) |
+| **Lyricon** | Uses a LyricProvider for the music app | [Lyricon Central](https://github.com/tomakino/lyricon-api) + [LyricProvider](https://github.com/proify/LyricProvider/releases) |
 | **SuperLyric** | The SuperLyric module provides and schedules lyrics | [SuperLyric](https://github.com/HChenX/SuperLyric) |
-| **LyricInfo** | Reads lyrics from the music app's MediaSession metadata | Use [LyricInfo](https://github.com/limczhh/LyricInfo) or [ColorOS Live Lyrics Bridge](https://github.com/Andrea-lyz/ColorOS-Live-Lyrics-Bridge) to provide LyricInfo lyric data; optional if the app already provides it |
+| **LyricInfo** | Reads lyrics from the music app's MediaSession metadata | Use [LyricInfo](https://github.com/limczhh/LyricInfo) or [ColorOS Live Lyrics Providers](https://github.com/Andrea-lyz/ColorOS-Live-Lyrics-Providers) to provide LyricInfo lyric data; optional if the app already provides it |
 
 Use the in-app setup to choose where lyrics appear and which source to use, then follow the [setup guide](docs/en/getting-started.md) to enable the modules and restart as needed.
 

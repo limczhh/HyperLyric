@@ -103,7 +103,7 @@ fun LicensesPage() {
 }
 
 private fun LazyListScope.licensesPageSections(onOpenLink: (String) -> Unit) {
-    val licenses = LicenseProvider.getLicenses()
+    val licenses = LicenseProvider.getLicenses().sortedBy { it.name.lowercase() }
     items(licenses.size, key = { licenses[it].url }) { index ->
         val license = licenses[index]
         Card(
