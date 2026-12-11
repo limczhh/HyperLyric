@@ -26,7 +26,7 @@ object SystemUIHookRegistry {
 
     fun prepareForHotReload() {
         hookedClassLoaders.clear()
-        SodaIslandMiniWindowCompatHooker.prepareForHotReload()
+        MediaIslandMiniWindowCompatHooker.prepareForHotReload()
         isHookedSuccess = false
     }
 
@@ -48,7 +48,7 @@ object SystemUIHookRegistry {
 
         try {
             IslandTextHooker.hook(module, cl)
-            SodaIslandMiniWindowCompatHooker.hookPlugin(module, cl)
+            MediaIslandMiniWindowCompatHooker.hookPlugin(module, cl)
             if (installMediaCardHooks) {
                 IslandMediaCardSwitcherHooker.hook(module, cl)
                 IslandMediaSwipeHooker.hookCardSwitcher(module, cl)

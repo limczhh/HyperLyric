@@ -7,7 +7,7 @@ import android.os.Bundle
 import android.view.MotionEvent
 import android.view.View
 import com.lidesheng.hyperlyric.common.RootConstants
-import com.lidesheng.hyperlyric.root.island.hooks.SodaIslandMiniWindowCompatHooker
+import com.lidesheng.hyperlyric.root.island.hooks.MediaIslandMiniWindowCompatHooker
 import com.lidesheng.hyperlyric.root.island.host.IslandProbeUtils
 import com.lidesheng.hyperlyric.root.managedHook
 import com.lidesheng.hyperlyric.root.mediacard.MediaCardRuntimeConfig
@@ -47,7 +47,7 @@ internal object IslandMediaMiniWindowHooker {
                     val real = call(owner, "getRealView") ?: return chain.proceed()
                     val target = target(real) ?: return chain.proceed()
                     val events = call(real, "getDynamicIslandEventCoordinator") ?: return false
-                    // Bar visibility already reflects native whitelist/lock-screen/Soda checks.
+                    // Bar visibility already reflects native whitelist/lock-screen/activity-intent checks.
                     val canTrack = events.javaClass.methods.first {
                         it.name == "canExpandedViewTrack" && it.parameterCount == 1
                     }
@@ -147,7 +147,7 @@ internal object IslandMediaMiniWindowHooker {
             set(query, "set$name", call(native, "get$name"))
         }
         val extras = Bundle(call(native, "getExtras") as? Bundle ?: Bundle()).apply { putAll(target) }
-        SodaIslandMiniWindowCompatHooker.resolveFreeformIntent(context, extras)?.let {
+        MediaIslandMiniWindowCompatHooker.resolveFreeformIntent(context, extras)?.let {
             extras.putParcelable("miui.pending.intent", it)
         }
         set(query, "setExtras", extras)
@@ -164,7 +164,7 @@ internal object IslandMediaMiniWindowHooker {
     fun launch(context: Context, extras: Bundle, freeform: Boolean, beforeLaunch: () -> Unit): Boolean = runCatching {
         val pkg = requireNotNull(extras.getString("miui.pkg.name"))
         val intent = requireNotNull(if (freeform) {
-            SodaIslandMiniWindowCompatHooker.resolveFreeformIntent(context, extras)
+            MediaIslandMiniWindowCompatHooker.resolveFreeformIntent(context, extras)
         } else extras.getParcelable<PendingIntent>("miui.pending.intent")) { "Media launch intent unavailable: $pkg" }
         val options = if (freeform) {
             check(intent.isActivity) { "Freeform launch requires an Activity PendingIntent: $pkg" }

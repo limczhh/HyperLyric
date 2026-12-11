@@ -3,6 +3,7 @@ package com.lidesheng.hyperlyric.root.island.hooks
 import android.app.Notification
 import android.app.PendingIntent
 import android.content.Context
+import android.media.session.MediaSession
 import android.os.Bundle
 import android.os.UserHandle
 import android.service.notification.StatusBarNotification
@@ -16,13 +17,14 @@ import java.util.Collections
 import java.util.WeakHashMap
 
 /**
- * Soda Music uses a Service PendingIntent for its media notification click action. HyperOS 4's
- * Dynamic Island freeform path accepts only Activity PendingIntents, so provide Soda's launcher
- * Activity temporarily for eligibility checks and for the final freeform launch.
+ * Some media apps (such as Soda Music using a Service PendingIntent, or QQ Music Lite / Bodian
+ * using a Broadcast PendingIntent) do not attach an Activity PendingIntent to their media
+ * notification / session. HyperOS Dynamic Island's freeform eligibility check and launch path
+ * require an Activity PendingIntent, so provide the app's launcher Activity temporarily during
+ * eligibility checks and the final freeform launch for media islands.
  */
-internal object SodaIslandMiniWindowCompatHooker {
-    private const val TAG = "SodaIslandMiniWindow"
-    private const val SODA_PACKAGE = "com.luna.music"
+internal object MediaIslandMiniWindowCompatHooker {
+    private const val TAG = "MediaIslandMiniWindow"
     private const val ISLAND_BASE_CONTENT_VIEW =
         "miui.systemui.dynamicisland.window.content.DynamicIslandBaseContentView"
     private const val ISLAND_CONTENT_VIEW =
@@ -34,7 +36,7 @@ internal object SodaIslandMiniWindowCompatHooker {
     private const val MEDIA_SBN = "miui.sbn"
     private const val MEDIA_PENDING_INTENT = "miui.pending.intent"
     private const val OPEN_FREEFORM_CALLBACK = "onDynamicPluginCallback_openFreeform"
-    private const val SODA_ACTIVITY_REQUEST_CODE = 0x4C554E41
+    private const val ACTIVITY_REQUEST_CODE_SALT = 0x484C4D57 // "HLMW"
 
     private val pluginClassLoaders = Collections.newSetFromMap(
         Collections.synchronizedMap(WeakHashMap<ClassLoader, Boolean>())
@@ -56,19 +58,19 @@ internal object SodaIslandMiniWindowCompatHooker {
             method.isAccessible = true
             module.managedHook(
                 executable = method,
-                capability = "island.soda.activity_intent.eligibility",
-                hooker = SodaSlideEligibilityHooker(),
+                capability = "island.media.activity_intent.eligibility",
+                hooker = SlideEligibilityHooker(),
             )
-            HookLogger.d(TAG, "汽水音乐小窗资格兼容 Hook 已安装: target=$method")
+            HookLogger.d(TAG, "媒体超级岛小窗资格通用兼容 Hook 已安装: target=$method")
         } catch (error: ClassNotFoundException) {
             pluginClassLoaders.remove(classLoader)
-            HookLogger.d(TAG, "当前插件没有汽水小窗兼容目标，跳过: ${error.message}")
+            HookLogger.d(TAG, "当前插件没有媒体小窗兼容目标，跳过: ${error.message}")
         } catch (error: NoSuchMethodException) {
             pluginClassLoaders.remove(classLoader)
-            HookLogger.d(TAG, "当前插件没有汽水小窗资格方法，跳过: ${error.message}")
+            HookLogger.d(TAG, "当前插件没有媒体小窗资格方法，跳过: ${error.message}")
         } catch (error: Throwable) {
             pluginClassLoaders.remove(classLoader)
-            HookLogger.e(TAG, "安装汽水音乐小窗资格兼容 Hook 失败", error)
+            HookLogger.e(TAG, "安装媒体超级岛小窗资格通用兼容 Hook 失败", error)
         }
     }
 
@@ -84,19 +86,19 @@ internal object SodaIslandMiniWindowCompatHooker {
             method.isAccessible = true
             module.managedHook(
                 executable = method,
-                capability = "island.soda.activity_intent.freeform_callback",
+                capability = "island.media.activity_intent.freeform_callback",
                 hooker = FreeformCallbackHooker(),
             )
-            HookLogger.d(TAG, "汽水音乐 freeform 启动兼容 Hook 已安装: target=$method")
+            HookLogger.d(TAG, "媒体超级岛 freeform 启动通用兼容 Hook 已安装: target=$method")
         } catch (error: ClassNotFoundException) {
             systemUiClassLoaders.remove(classLoader)
-            HookLogger.d(TAG, "当前 SystemUI 没有汽水 freeform 兼容目标，跳过: ${error.message}")
+            HookLogger.d(TAG, "当前 SystemUI 没有媒体 freeform 兼容目标，跳过: ${error.message}")
         } catch (error: NoSuchMethodException) {
             systemUiClassLoaders.remove(classLoader)
             HookLogger.d(TAG, "当前 SystemUI 没有 freeform 回调方法，跳过: ${error.message}")
         } catch (error: Throwable) {
             systemUiClassLoaders.remove(classLoader)
-            HookLogger.e(TAG, "安装汽水音乐 freeform 启动兼容 Hook 失败", error)
+            HookLogger.e(TAG, "安装媒体超级岛 freeform 启动通用兼容 Hook 失败", error)
         }
     }
 
@@ -107,7 +109,7 @@ internal object SodaIslandMiniWindowCompatHooker {
     }
 
     fun resolveFreeformIntent(context: Context, extras: Bundle): PendingIntent? {
-        val mutation = createSodaActivityIntentMutation(context, listOf(extras), "ordinary_freeform")
+        val mutation = createActivityIntentMutation(context, listOf(extras), "ordinary_freeform")
         return try {
             readPendingIntent(extras)
         } finally {
@@ -115,12 +117,12 @@ internal object SodaIslandMiniWindowCompatHooker {
         }
     }
 
-    private class SodaSlideEligibilityHooker : Hooker {
+    private class SlideEligibilityHooker : Hooker {
         override fun intercept(chain: Chain): Any? {
             val view = chain.args.firstOrNull() ?: return chain.proceed()
             val context = (chain.thisObject as? View)?.context ?: return chain.proceed()
             val bundles = islandDataBundles(chain.thisObject, view)
-            val mutation = createSodaActivityIntentMutation(context, bundles, "eligibility")
+            val mutation = createActivityIntentMutation(context, bundles, "eligibility")
                 ?: return chain.proceed()
             return try {
                 chain.proceed()
@@ -136,7 +138,7 @@ internal object SodaIslandMiniWindowCompatHooker {
             val extras = chain.args.getOrNull(1) as? Bundle ?: return chain.proceed()
             val controller = chain.thisObject ?: return chain.proceed()
             val context = readField(controller, "context") as? Context ?: return chain.proceed()
-            val mutation = createSodaActivityIntentMutation(context, listOf(extras), "freeform")
+            val mutation = createActivityIntentMutation(context, listOf(extras), "freeform")
                 ?: return chain.proceed()
             return try {
                 chain.proceed()
@@ -146,7 +148,7 @@ internal object SodaIslandMiniWindowCompatHooker {
         }
     }
 
-    private fun createSodaActivityIntentMutation(
+    private fun createActivityIntentMutation(
         context: Context,
         bundles: List<Bundle>,
         stage: String,
@@ -154,27 +156,42 @@ internal object SodaIslandMiniWindowCompatHooker {
         val uniqueBundles = identityDistinct(bundles)
         if (uniqueBundles.isEmpty()) return null
         val statusBarNotifications = uniqueBundles.mapNotNull(::readStatusBarNotification)
+        val mediaIntents = uniqueBundles.mapNotNull { bundle ->
+            readPendingIntent(bundle)?.let { bundle to it }
+        }
+        val hasMediaSession = statusBarNotifications.any(::hasMediaSessionToken)
+        // Restrict fallback strictly to media islands (identified by miui.pending.intent or
+        // Notification.EXTRA_MEDIA_SESSION) so non-media notifications keep native behavior.
+        if (mediaIntents.isEmpty() && !hasMediaSession) return null
+
         val packageName = uniqueBundles.firstNotNullOfOrNull { bundle ->
-            bundle.getString(MEDIA_PACKAGE)
-        } ?: statusBarNotifications.firstOrNull()?.packageName
-        if (packageName != SODA_PACKAGE) return null
+            bundle.getString(MEDIA_PACKAGE)?.takeIf(String::isNotEmpty)
+        } ?: statusBarNotifications.firstOrNull()?.packageName?.takeIf(String::isNotEmpty)
+            ?: return null
 
         val notificationIntents = statusBarNotifications.mapNotNull { sbn ->
             sbn.notification?.let { notification -> notification to notification.contentIntent }
         }
-        val mediaIntents = uniqueBundles.mapNotNull { bundle ->
-            readPendingIntent(bundle)?.let { bundle to it }
-        }
-        val needsActivityIntent = notificationIntents.any { (_, pendingIntent) ->
+        val hasNonActivityNotificationIntent = notificationIntents.any { (_, pendingIntent) ->
             pendingIntent != null && !isActivity(pendingIntent)
-        } || mediaIntents.any { (_, pendingIntent) -> !isActivity(pendingIntent) }
-        if (!needsActivityIntent) return null
+        }
+        val hasNonActivityMediaIntent = mediaIntents.any { (_, pendingIntent) ->
+            !isActivity(pendingIntent)
+        }
+        val missingAllIntents = hasMediaSession &&
+            mediaIntents.isEmpty() &&
+            notificationIntents.isNotEmpty() &&
+            notificationIntents.all { (_, pendingIntent) -> pendingIntent == null }
+
+        if (!hasNonActivityNotificationIntent && !hasNonActivityMediaIntent && !missingAllIntents) {
+            return null
+        }
 
         val userId = uniqueBundles.firstNotNullOfOrNull { bundle ->
             if (bundle.containsKey(MEDIA_USER_ID)) bundle.getInt(MEDIA_USER_ID) else null
         } ?: statusBarNotifications.firstOrNull()?.let(::readStatusBarNotificationUserId)
             ?: 0
-        val activityPendingIntent = createActivityPendingIntent(context, userId)
+        val activityPendingIntent = createActivityPendingIntent(context, packageName, userId)
             ?: return null
 
         val restoreActions = mutableListOf<() -> Unit>()
@@ -182,7 +199,8 @@ internal object SodaIslandMiniWindowCompatHooker {
             java.util.IdentityHashMap<Notification, Boolean>()
         )
         notificationIntents.forEach { (notification, original) ->
-            if (original != null && !isActivity(original) && seenNotifications.add(notification)) {
+            val shouldReplace = if (original == null) missingAllIntents else !isActivity(original)
+            if (shouldReplace && seenNotifications.add(notification)) {
                 notification.contentIntent = activityPendingIntent
                 restoreActions += {
                     if (notification.contentIntent === activityPendingIntent) {
@@ -203,30 +221,37 @@ internal object SodaIslandMiniWindowCompatHooker {
             }
         }
         if (restoreActions.isEmpty()) return null
-        if (loggedStages.add(stage)) {
-            HookLogger.d(TAG, "已为汽水音乐临时提供 Activity PendingIntent: stage=$stage")
+        if (loggedStages.add("$stage:$packageName")) {
+            HookLogger.d(TAG, "已为媒体应用临时提供 Activity PendingIntent: pkg=$packageName, stage=$stage")
         }
         return IntentMutation(restoreActions)
     }
 
-    private fun createActivityPendingIntent(context: Context, userId: Int): PendingIntent? {
+    private fun createActivityPendingIntent(
+        context: Context,
+        packageName: String,
+        userId: Int,
+    ): PendingIntent? {
         return runCatching {
             val userContext = contextForUser(context, userId)
             val launchIntent = userContext.packageManager
-                .getLaunchIntentForPackage(SODA_PACKAGE)
+                .getLaunchIntentForPackage(packageName)
                 ?: return null
             val component = launchIntent.component
-            if (component == null || component.packageName != SODA_PACKAGE) return null
+            if (component == null || component.packageName != packageName) return null
             PendingIntent.getActivity(
                 userContext,
-                SODA_ACTIVITY_REQUEST_CODE,
+                requestCodeFor(packageName),
                 launchIntent,
                 PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
             ).takeIf(::isActivity)
         }.onFailure { error ->
-            HookLogger.w(TAG, "无法解析汽水音乐启动 Activity: ${error.message}")
+            HookLogger.w(TAG, "无法解析媒体应用启动 Activity: pkg=$packageName, reason=${error.message}")
         }.getOrNull()
     }
+
+    private fun requestCodeFor(packageName: String): Int =
+        ACTIVITY_REQUEST_CODE_SALT xor packageName.hashCode()
 
     private fun contextForUser(context: Context, userId: Int): Context {
         if (userId < 0) return context
@@ -256,6 +281,14 @@ internal object SodaIslandMiniWindowCompatHooker {
         runCatching {
             bundle.getParcelable(MEDIA_SBN, StatusBarNotification::class.java)
         }.getOrNull()
+
+    private fun hasMediaSessionToken(statusBarNotification: StatusBarNotification): Boolean =
+        runCatching {
+            statusBarNotification.notification?.extras?.getParcelable(
+                Notification.EXTRA_MEDIA_SESSION,
+                MediaSession.Token::class.java,
+            ) != null
+        }.getOrDefault(false)
 
     private fun readPendingIntent(bundle: Bundle): PendingIntent? = runCatching {
         bundle.getParcelable(MEDIA_PENDING_INTENT, PendingIntent::class.java)
@@ -310,7 +343,7 @@ internal object SodaIslandMiniWindowCompatHooker {
         fun restore() {
             restoreActions.asReversed().forEach { restore ->
                 runCatching(restore).onFailure { error ->
-                    HookLogger.e(TAG, "恢复汽水音乐通知 PendingIntent 失败", error)
+                    HookLogger.e(TAG, "恢复媒体通知 PendingIntent 失败", error)
                 }
             }
         }
