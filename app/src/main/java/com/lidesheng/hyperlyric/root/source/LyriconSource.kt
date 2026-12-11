@@ -6,6 +6,7 @@ import com.lidesheng.hyperlyric.common.media.MediaIdentity
 import com.lidesheng.hyperlyric.lyric.model.LyricMediaMetadata
 import com.lidesheng.hyperlyric.lyric.source.LyricSink
 import com.lidesheng.hyperlyric.lyric.source.LyricSource
+import com.lidesheng.hyperlyric.root.bridge.LyriconCentralHost
 import com.lidesheng.hyperlyric.root.utils.HookLogger
 import io.github.proify.lyricon.lyric.model.Song
 import io.github.proify.lyricon.subscriber.ActivePlayerListener
@@ -37,6 +38,9 @@ class LyriconSource : LyricSource {
     @Volatile
     private var subscriber: LyriconSubscriber? = null
 
+    @Volatile
+    private var cancelCentralReadyWait: (() -> Unit)? = null
+
     private var activeProviderPackageName: String? = null
     private var activePlayerPackageName: String? = null
     private var activeProviderDelayMs: Int = RootConstants.DEFAULT_HOOK_LYRICON_PROVIDER_DELAY
@@ -64,6 +68,8 @@ class LyriconSource : LyricSource {
     }
 
     override fun stop() {
+        cancelCentralReadyWait?.invoke()
+        cancelCentralReadyWait = null
         val owner = arbiter
         owner?.close()
         try {
@@ -119,16 +125,22 @@ class LyriconSource : LyricSource {
         activePlayerListener = playerListener
         sub.addConnectionListener(createConnectionListener(owner))
         sub.subscribeActivePlayer(playerListener)
-        sub.register()
+        cancelCentralReadyWait?.invoke()
+        cancelCentralReadyWait = LyriconCentralHost.whenReady {
+            cancelCentralReadyWait = null
+            if (this@LyriconSource.subscriber === sub) {
+                sub.register()
+            }
+        }
     }
 
     private fun createConnectionListener(owner: LyricSessionArbiter) = object : ConnectionListener {
         override fun onConnected(subscriber: LyriconSubscriber) {
-            HookLogger.d(TAG, "订阅连接已建立")
+            HookLogger.i(TAG, "订阅连接已建立")
         }
 
         override fun onReconnected(subscriber: LyriconSubscriber) {
-            HookLogger.d(TAG, "订阅连接已恢复")
+            HookLogger.i(TAG, "订阅连接已恢复")
         }
 
         override fun onDisconnected(subscriber: LyriconSubscriber) {

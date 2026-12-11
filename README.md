@@ -60,7 +60,7 @@
 
 | 歌词源 | 获取方式 | 所需依赖 |
 | :--- | :--- | :--- |
-| **Lyricon** | 通过对应音乐软件的 LyricProvider 获取歌词 | [Lyricon Central](https://github.com/tomakino/lyricon-api) + [LyricProvider](https://github.com/proify/LyricProvider/releases) |
+| **Lyricon** | 通过对应音乐软件的 LyricProvider 获取歌词 | [LyricProvider](https://github.com/proify/LyricProvider/releases) |
 | **SuperLyric** | 由 SuperLyric 模块提供和调度歌词 | [SuperLyric](https://github.com/HChenX/SuperLyric) |
 | **LyricInfo** | 读取音乐软件写入 MediaSession 的歌词元数据 | 可使用 [LyricInfo](https://github.com/limczhh/LyricInfo) 或 [ColorOS Live Lyrics Providers](https://github.com/Andrea-lyz/ColorOS-Live-Lyrics-Providers) 输出 LyricInfo 歌词数据；音乐软件自身能输出时可不安装 |
 

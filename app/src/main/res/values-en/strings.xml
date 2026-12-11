@@ -622,7 +622,7 @@
     <string name="summary_help_supported_devices">Only supports Xiaomi devices with LSPosed v2.0+ installed</string>
     <string name="summary_help_prerequisites">① Enable HyperLyric in LSPosed and turn on the lyrics enable switch in the app\n② Select a lyric source, then install and enable its required dependencies\n③ Select the corresponding music app in LSPosed as required by the lyric source module\n④ Restart SystemUI, the phone, or the music app to take effect</string>
     <string name="title_help_lyric_sources">Lyric Sources</string>
-    <string name="summary_help_source_lyricon">Using Lyricon requires both Lyricon Central and the LyricProvider for your music app. After enabling the related modules, restart SystemUI and the music app. If no lyrics appear, check whether the lyric provider is passing lyrics properly.</string>
+    <string name="summary_help_source_lyricon">Using Lyricon requires installing the LyricProvider for your music app. After enabling the related modules, restart SystemUI and the music app. If no lyrics appear, check whether the lyric provider is passing lyrics properly.</string>
     <string name="summary_help_source_superlyric">Install and enable SuperLyric only. Restart the phone after first injection. If lyrics are missing, first check that it sent lyrics to the music app and that the versions are compatible.</string>
     <string name="summary_help_source_lyricinfo">Install either module below to write lyrics into system MediaSession metadata; skip it if the music app already outputs lyric metadata itself.</string>
     <string name="tag_download_lyricon">Download Lyricon Central</string>
@@ -709,7 +709,7 @@
     <string name="setup_download_superlyric_summary">Install and enable this module in LSPosed</string>
     <string name="setup_no_dependency">LyricInfo is recommended</string>
     <string name="setup_no_dependency_summary">Most mainstream music apps do not output lyric metadata; skip it only when the app provides the metadata itself</string>
-    <string name="setup_completion_lyricon">Enable HyperLyric, Lyricon Central, and LyricProvider modules in LSPosed, then restart SystemUI and your music app</string>
+    <string name="setup_completion_lyricon">Enable HyperLyric and LyricProvider modules in LSPosed, then restart SystemUI and your music app</string>
     <string name="setup_completion_superlyric">Please enable the SuperLyric module in LSPosed, then restart your phone</string>
     <string name="setup_completion_lyricinfo">LyricInfo is recommended: enable it in LSPosed, select your music app, and restart the music app; skip LyricInfo when the app provides lyric metadata itself</string>
     <string name="no_lyric_data">No lyric data</string>

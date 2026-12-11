@@ -13,6 +13,7 @@ import com.lidesheng.hyperlyric.common.StatusBarLyricPreferences
 import com.lidesheng.hyperlyric.common.UIConstants
 import com.lidesheng.hyperlyric.lyric.source.SourceManager
 import com.lidesheng.hyperlyric.lyric.view.AuthorCreditTexts
+import com.lidesheng.hyperlyric.root.bridge.LyriconCentralHost
 import com.lidesheng.hyperlyric.root.island.SuperIslandHotReloadCoordinator
 import com.lidesheng.hyperlyric.root.island.effects.album.IslandAlbumCoverStyleHooker
 import com.lidesheng.hyperlyric.root.island.effects.color.IslandMusicWaveColorHooker
@@ -337,7 +338,7 @@ class HookEntry : XposedModule() {
 
             if (app != null) {
                 val currentApp = app
-                if (!initializeSystemEnvironment(currentApp)) {
+                if (!initializeSystemEnvironment(currentApp, hotReload = true)) {
                     error("runtime reinitialization returned failure")
                 }
                 runOnMainAndWait {
@@ -582,10 +583,11 @@ class HookEntry : XposedModule() {
         )
     }.getOrNull()
 
-    private fun initializeSystemEnvironment(app: Application): Boolean {
+    private fun initializeSystemEnvironment(app: Application, hotReload: Boolean = false): Boolean {
         try {
             cleanupRuntime()
             runtimeApp = app
+            LyriconCentralHost.ensureStarted(app, hotReload = hotReload)
 
             LyriconDataBridge.updateLongInterludeCountdownEnabled(
                 prefs.getBoolean(
@@ -954,6 +956,7 @@ class HookEntry : XposedModule() {
 
     private fun cleanupRuntime(): Boolean {
         var succeeded = true
+        LyriconCentralHost.cancelPending()
         val manager = sourceManager
         manager?.let {
             runCatching { it.stop() }.onFailure { error ->

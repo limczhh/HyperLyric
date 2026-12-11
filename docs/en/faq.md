@@ -10,7 +10,7 @@ HyperLyric is the lyric consumer and display layer. It renders lyrics in Xiaomi 
 
 ### What does Lyricon require?
 
-HyperLyric 6.0 and later requires Lyricon Central and the LyricProvider for the target music app. HyperLyric versions before 6.0 included Central, so no separate Central module was needed; follow the documentation for the version you use.
+Install the LyricProvider for your target music app. Players with native Lyricon support do not need an extra plugin.
 
 ### What does SuperLyric require?
 

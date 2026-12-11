@@ -15,3 +15,10 @@
 -keep class com.hchen.superlyricapi.** { *; }
 -keep interface com.hchen.superlyricapi.** { *; }
 -dontwarn android.os.ServiceManager
+
+# --- Lyricon API (Central / Subscriber / Contract) ---
+-keep interface io.github.proify.lyricon.** extends android.os.IInterface { *; }
+-keep class * implements android.os.IInterface { *; }
+-keep class io.github.proify.lyricon.**.ProviderInfo { *; }
+-keep class io.github.proify.lyricon.**.SubscriberInfo { *; }
+-keep class io.github.proify.lyricon.lyric.model.** { *; }

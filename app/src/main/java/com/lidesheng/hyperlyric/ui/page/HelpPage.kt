@@ -132,12 +132,6 @@ private fun LazyListScope.superIslandHelpSections(onOpenDownloadLink: (String) -
                     verticalArrangement = Arrangement.spacedBy(6.dp)
                 ) {
                     TagComponent(
-                        text = stringResource(R.string.tag_download_lyricon),
-                        onClick = {
-                            onOpenDownloadLink("https://github.com/tomakino/lyricon-api")
-                        }
-                    )
-                    TagComponent(
                         text = stringResource(R.string.tag_download_providers),
                         onClick = {
                             onOpenDownloadLink("https://github.com/proify/LyricProvider/releases")

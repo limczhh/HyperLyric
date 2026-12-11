@@ -390,22 +390,13 @@ private fun LyricConfigurationPage(
             when (selectedSource) {
                 "lyricon" -> {
                     Card(modifier = Modifier.fillMaxWidth()) {
-                        Column {
-                            ArrowPreference(
-                                title = stringResource(R.string.setup_download_lyric_core),
-                                summary = stringResource(R.string.setup_download_lyric_core_summary),
-                                onClick = {
-                                    onOpenLink("https://github.com/tomakino/lyricon/releases/tag/core")
-                                }
-                            )
-                            ArrowPreference(
-                                title = stringResource(R.string.setup_download_provider),
-                                summary = stringResource(R.string.setup_download_provider_summary),
-                                onClick = {
-                                    onOpenLink("https://github.com/proify/LyricProvider/releases")
-                                }
-                            )
-                        }
+                        ArrowPreference(
+                            title = stringResource(R.string.setup_download_provider),
+                            summary = stringResource(R.string.setup_download_provider_summary),
+                            onClick = {
+                                onOpenLink("https://github.com/proify/LyricProvider/releases")
+                            }
+                        )
                     }
                 }
 

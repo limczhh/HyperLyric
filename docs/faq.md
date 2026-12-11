@@ -10,7 +10,7 @@ HyperLyric 是歌词消费者和显示端，负责把拿到的歌词渲染到小
 
 ### Lyricon 需要安装什么？
 
-HyperLyric 6.0 及之后的版本必须安装 Lyricon Central 和目标音乐软件对应的 LyricProvider。6.0 之前的 HyperLyric 内置了 Central，不需要另外安装，但使用旧版本时仍应以对应版本说明为准。
+安装目标音乐软件对应的 LyricProvider 即可；部分原生适配 Lyricon 的播放器无需额外安装插件。
 
 ### SuperLyric 需要安装什么？
 

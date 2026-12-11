@@ -630,7 +630,7 @@
     <string name="summary_help_supported_devices">仅支持已安装 LSPosed v2.0+ 的小米设备</string>
     <string name="summary_help_prerequisites">① 在 LSPosed 中启用 HyperLyric，并开启应用内歌词设置启用开关\n② 选择歌词源，安装并启用对应依赖\n③ 按歌词源模块要求在 LSPosed 中勾选对应的音乐软件\n④ 重启系统界面、手机或音乐软件使其生效</string>
     <string name="title_help_lyric_sources">歌词源</string>
-    <string name="summary_help_source_lyricon">使用 Lyricon 需要同时安装 Lyricon Central 和对应音乐软件的 LyricProvider。启用相关模块后，重启系统界面和音乐软件。如果没有歌词请检查歌词提供器是否正确传递歌词。</string>
+    <string name="summary_help_source_lyricon">使用 Lyricon 需要安装对应音乐软件的 LyricProvider。启用相关模块后，重启系统界面和音乐软件。如果没有歌词请检查歌词提供器是否正确传递歌词。</string>
     <string name="summary_help_source_superlyric">只需要安装并启用 SuperLyric。首次注入后重启手机。如果没有歌词，先检查它是否向音乐软件传出了歌词，以及版本是否兼容。</string>
     <string name="summary_help_source_lyricinfo">安装以下任一模块即可，能够将歌词写入系统 MediaSession 元数据；如果音乐软件自身能够输出歌词元数据，则可以不安装。</string>
     <string name="tag_download_lyricon">下载 Lyricon Central</string>
@@ -718,7 +718,7 @@
     <string name="setup_download_superlyric_summary">请前往 GitHub 下载安装并启用模块</string>
     <string name="setup_no_dependency">建议安装 LyricInfo</string>
     <string name="setup_no_dependency_summary">主流音乐软件通常不会输出歌词元数据；只有软件自身支持时，才可以不安装</string>
-    <string name="setup_completion_lyricon">请前往 LSPosed 启用 HyperLyric、Lyricon Central 和 LyricProvider 模块，重启系统界面和音乐软件后即可使用</string>
+    <string name="setup_completion_lyricon">请前往 LSPosed 启用 HyperLyric 和 LyricProvider 模块，重启系统界面和音乐软件后即可使用</string>
     <string name="setup_completion_superlyric">请前往 LSPosed 启用 SuperLyric 模块，重启手机后即可使用</string>
     <string name="setup_completion_lyricinfo">建议在 LSPosed 中启用 LyricInfo 并勾选音乐软件，重启音乐软件后即可使用；如果软件自身支持歌词元数据，可跳过 LyricInfo</string>
     <string name="no_lyric_data">歌词源无数据</string>

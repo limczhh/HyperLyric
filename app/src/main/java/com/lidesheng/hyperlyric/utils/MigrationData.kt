@@ -14,6 +14,15 @@ data class MigrationNote(
 object MigrationData {
     val notes = listOf(
         MigrationNote(
+            versionCode = 1946,
+            items = listOf(
+                MigrationItem(
+                    text = "温馨提示",
+                    summary = "v8.1 版本恢复内置 lyricon central，无需额外依赖",
+                )
+            )
+        ),
+        MigrationNote(
             versionCode = 1942,
             items = listOf(
                 MigrationItem(

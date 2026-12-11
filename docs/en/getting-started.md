@@ -18,7 +18,7 @@ HyperLyric supports three lyric sources. Their working methods and supported mus
 
 | Source | How it works | Dependency entry |
 | :--- | :--- | :--- |
-| **Lyricon** | Provides lyrics through LyricProvider. HyperLyric 6.0 and later requires Lyricon Central and the matching LyricProvider. | [Lyricon Central](https://github.com/tomakino/lyricon/releases/tag/core) · [LyricProvider](https://github.com/proify/LyricProvider/releases) |
+| **Lyricon** | Provides lyrics through the matching LyricProvider for your music app. | [LyricProvider](https://github.com/proify/LyricProvider/releases) |
 | **SuperLyric** | The SuperLyric module handles both lyric scheduling and lyric providing. | [SuperLyric](https://github.com/HChenX/SuperLyric) |
 | **LyricInfo** | Reads MediaSession metadata written by the music app; mainstream music apps usually need the LyricInfo module to write lyrics into that metadata. | [LyricInfo](https://github.com/limczhh/LyricInfo) (recommended) |
 
@@ -26,7 +26,7 @@ HyperLyric supports three lyric sources. Their working methods and supported mus
 
 Install the dependencies listed above, then enable HyperLyric and the installed source modules in LSPosed.
 
-- Lyricon: HyperLyric 6.0 and later requires both Lyricon Central and the matching LyricProvider.
+- Lyricon: Install the matching LyricProvider for your music app (players with native Lyricon support do not need an extra plugin).
 - SuperLyric: install SuperLyric only.
 - LyricInfo: LyricInfo is recommended because mainstream music apps usually do not write lyrics into MediaSession metadata. Skip it only when the music app provides that metadata itself.
 
