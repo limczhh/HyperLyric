@@ -515,6 +515,9 @@ class HookEntry : XposedModule() {
         runCatching {
             val appClass = classLoader.loadClass("android.app.Application")
             val onCreateMethod = appClass.getDeclaredMethod("onCreate")
+            // SystemUI 在 ART speed AOT 编译下可能将 super.onCreate() 内联进 SystemUIApplication.onCreate()，
+            // 仅对父类方法 deoptimize 会漏掉子类中的内联副本，因此需要一并对调用方执行 deoptimize。
+            deoptimizeApplicationOnCreateCallers(classLoader)
             managedHook(
                 executable = onCreateMethod,
                 capability = "lifecycle.application.on_create",
@@ -1170,14 +1173,39 @@ class HookEntry : XposedModule() {
         }
     }
 
+    private fun deoptimizeApplicationOnCreateCallers(classLoader: ClassLoader) {
+        runCatching {
+            val clazz = classLoader.loadClass("com.android.systemui.SystemUIApplication")
+            val method = clazz.getDeclaredMethod("onCreate")
+            val deoptimized = deoptimize(method)
+            HookLogger.d(
+                TAG,
+                "生命周期调用方去优化: target=com.android.systemui.SystemUIApplication.onCreate, result=$deoptimized"
+            )
+        }.onFailure { error ->
+            if (error is ClassNotFoundException || error is NoSuchMethodException) {
+                HookLogger.d(TAG, "跳过不存在的生命周期调用方: target=com.android.systemui.SystemUIApplication.onCreate")
+            } else {
+                HookLogger.w(TAG, "生命周期调用方去优化失败: target=com.android.systemui.SystemUIApplication.onCreate", error)
+            }
+        }
+    }
+
+    private fun isRuntimeInitializedFor(app: Application): Boolean =
+        runtimeApp === app && sourceManager != null
+
     /**
      * Application 生命周期劫持
      */
     class AppCreateHooker : Hooker {
         override fun intercept(chain: Chain): Any? {
+            val result = chain.proceed()
             val app = chain.thisObject as? Application
-            app?.let { instance?.initializeSystemEnvironment(it) }
-            return chain.proceed()
+            val entry = instance
+            if (app != null && entry != null && !entry.isRuntimeInitializedFor(app)) {
+                entry.initializeSystemEnvironment(app)
+            }
+            return result
         }
     }
 }
