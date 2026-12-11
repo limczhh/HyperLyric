@@ -318,6 +318,9 @@ internal class StatusBarLyricGestureController(
             RootConstants.STATUS_BAR_LYRIC_GESTURE_ACTION_TEMPORARY_HIDE_LYRIC ->
                 StatusBarLyricRenderer.toggleTemporaryLyricHide()
 
+            RootConstants.STATUS_BAR_LYRIC_GESTURE_ACTION_HIDE_LYRIC ->
+                StatusBarLyricRenderer.togglePersistentLyricHide()
+
             RootConstants.STATUS_BAR_LYRIC_GESTURE_ACTION_OPEN_MEDIA_APP ->
                 performOpenMediaApp()
 
@@ -597,6 +600,7 @@ internal class StatusBarLyricGestureController(
             RootConstants.STATUS_BAR_LYRIC_GESTURE_ACTION_OPEN_MIPLAY,
             RootConstants.STATUS_BAR_LYRIC_GESTURE_ACTION_OPEN_MEDIA_APP_FREEFORM,
             RootConstants.STATUS_BAR_LYRIC_GESTURE_ACTION_TEMPORARY_HIDE_LYRIC,
+            RootConstants.STATUS_BAR_LYRIC_GESTURE_ACTION_HIDE_LYRIC,
         )
 
         val SWIPE_ACTIONS = setOf(

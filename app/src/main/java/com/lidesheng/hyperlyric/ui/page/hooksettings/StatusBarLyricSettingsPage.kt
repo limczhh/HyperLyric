@@ -247,6 +247,7 @@ fun StatusBarLyricSettingsPage() {
         RootConstants.STATUS_BAR_LYRIC_GESTURE_ACTION_OPEN_MIPLAY,
         RootConstants.STATUS_BAR_LYRIC_GESTURE_ACTION_OPEN_MEDIA_APP_FREEFORM,
         RootConstants.STATUS_BAR_LYRIC_GESTURE_ACTION_TEMPORARY_HIDE_LYRIC,
+        RootConstants.STATUS_BAR_LYRIC_GESTURE_ACTION_HIDE_LYRIC,
     )
     val pressActionItems = listOf(
         stringResource(R.string.option_status_bar_lyric_gesture_none),
@@ -256,6 +257,7 @@ fun StatusBarLyricSettingsPage() {
         stringResource(R.string.option_status_bar_lyric_gesture_open_miplay),
         stringResource(R.string.option_status_bar_lyric_gesture_open_media_app_freeform),
         stringResource(R.string.option_status_bar_lyric_gesture_temporary_hide_lyric),
+        stringResource(R.string.option_status_bar_lyric_gesture_hide_lyric),
     )
     val swipeActionValues = listOf(
         RootConstants.STATUS_BAR_LYRIC_GESTURE_SWIPE_NONE,
