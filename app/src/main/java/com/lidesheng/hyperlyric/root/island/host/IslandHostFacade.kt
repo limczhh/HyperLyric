@@ -14,18 +14,18 @@ internal object IslandHostFacade {
         val showAlbum = SuperIslandContentStylePolicy.isAlbumCoverVisible(
             albumStyle
         )
-        val rhythmMode = SuperIslandContentStylePolicy.readMusicWaveMode(prefs)
+        val rhythmStyle = SuperIslandContentStylePolicy.readMusicWaveStyle(prefs)
         val showRhythm = SuperIslandContentStylePolicy.isMusicWaveVisible(
-            rhythmMode
+            rhythmStyle
         )
         val rootId = System.identityHashCode(rootView)
         HookLogger.dState(
             stateId = "IslandHostFacade:$rootId",
             tag = "IslandHostFacade",
-            state = "$albumStyle|$rhythmMode|$showAlbum|$showRhythm"
+            state = "$albumStyle|$rhythmStyle|$showAlbum|$showRhythm"
         ) {
             "宿主显示配置: root=$rootId, albumStyle=$albumStyle, showAlbum=$showAlbum, " +
-                    "musicWaveMode=$rhythmMode, showRhythm=$showRhythm"
+                    "musicWaveStyle=$rhythmStyle, showRhythm=$showRhythm"
         }
 
         IslandViewHelper.toggleContainer(

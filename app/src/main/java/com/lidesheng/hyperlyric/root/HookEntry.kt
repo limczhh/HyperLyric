@@ -14,11 +14,9 @@ import com.lidesheng.hyperlyric.common.UIConstants
 import com.lidesheng.hyperlyric.lyric.source.SourceManager
 import com.lidesheng.hyperlyric.lyric.view.AuthorCreditTexts
 import com.lidesheng.hyperlyric.root.island.SuperIslandHotReloadCoordinator
-import com.lidesheng.hyperlyric.root.island.effects.IslandMusicWaveEffects
 import com.lidesheng.hyperlyric.root.island.effects.album.IslandAlbumCoverStyleHooker
 import com.lidesheng.hyperlyric.root.island.effects.color.IslandMusicWaveColorHooker
 import com.lidesheng.hyperlyric.root.island.effects.color.StatusBarTextColorHooker
-import com.lidesheng.hyperlyric.root.island.effects.spectrum.IslandMusicWaveSpectrumHooker
 import com.lidesheng.hyperlyric.root.island.effects.glow.IslandProgressGlowController
 import com.lidesheng.hyperlyric.root.island.hooks.SystemUIHookRegistry
 import com.lidesheng.hyperlyric.root.island.hooks.SodaIslandMiniWindowCompatHooker
@@ -344,9 +342,6 @@ class HookEntry : XposedModule() {
                 }
                 runOnMainAndWait {
                     IslandMusicWaveColorHooker.adoptHotReloadCallbacks(state?.musicWaveCallbacks.orEmpty())
-                    IslandMusicWaveSpectrumHooker.adoptHotReloadHolders(
-                        state?.musicWaveHolders.orEmpty()
-                    )
                 }
 
                 val restoredSnapshot = if (state?.runtimeReady == true) {
@@ -863,15 +858,14 @@ class HookEntry : XposedModule() {
                         RootConstants.KEY_HOOK_ISLAND_MODIFICATION_SCOPE -> {
                             Handler(Looper.getMainLooper()).post {
                                 IslandAlbumCoverStyleHooker.refresh()
-                                IslandMusicWaveEffects.refresh()
+                                IslandMusicWaveColorHooker.refresh()
                                 IslandSettingsRefreshCoordinator.request()
                             }
                         }
 
-                        RootConstants.KEY_HOOK_ISLAND_MUSIC_WAVE_COLOR_STYLE,
-                        RootConstants.KEY_HOOK_ISLAND_MUSIC_WAVE_MODE -> {
+                        RootConstants.KEY_HOOK_ISLAND_MUSIC_WAVE_STYLE -> {
                             Handler(Looper.getMainLooper()).post {
-                                IslandMusicWaveEffects.refresh()
+                                IslandMusicWaveColorHooker.refresh()
                                 IslandSettingsRefreshCoordinator.request()
                             }
                         }
@@ -919,13 +913,13 @@ class HookEntry : XposedModule() {
     private fun updateSystemUiEnhancements(enabled: Boolean) {
         updateLyricSourceRuntime()
         if (enabled) {
-            IslandMusicWaveEffects.refresh()
+            IslandMusicWaveColorHooker.refresh()
             IslandSettingsRefreshCoordinator.request()
         } else {
             BaseIslandRenderer.clearAllViews()
             IslandProgressGlowController.clearAll()
             IslandAlbumCoverStyleHooker.refresh()
-            IslandMusicWaveEffects.refresh()
+            IslandMusicWaveColorHooker.refresh()
         }
         StatusBarLyricRenderer.updateLyricLine()
         HookLogger.d(TAG, "更新系统界面增强状态: enabled=$enabled")
@@ -1023,14 +1017,13 @@ class HookEntry : XposedModule() {
             hosts += transfer.kind.name
             hosts += transfer.moduleType
         }
-        return ArrayList<Any?>(7).apply {
+        return ArrayList<Any?>(6).apply {
             add(HOT_RELOAD_TRANSFER_VERSION)
             add(meta)
             add(dispatcher)
             add(hosts)
             add(ArrayList(transfers.statusBarRoots))
             add(transfers.musicWaveCallbacks)
-            add(transfers.musicWaveHolders)
         }
     }
 
@@ -1071,7 +1064,6 @@ class HookEntry : XposedModule() {
                 .orEmpty(),
             // Older builds have no callback payload; their dynamic handles are still reclaimed above.
             musicWaveCallbacks = (transfer.getOrNull(5) as? ArrayList<*>).orEmpty(),
-            musicWaveHolders = (transfer.getOrNull(6) as? ArrayList<*>).orEmpty(),
         )
     }
 
@@ -1142,7 +1134,6 @@ class HookEntry : XposedModule() {
         val islandTransfers: List<IslandPresentationCoordinator.HotReloadHostTransfer>,
         val statusBarRoots: List<ViewGroup>,
         val musicWaveCallbacks: List<*>,
-        val musicWaveHolders: List<*>,
     )
 
     private fun findCurrentApplication(): Application? {

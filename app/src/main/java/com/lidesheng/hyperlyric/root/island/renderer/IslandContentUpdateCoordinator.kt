@@ -13,7 +13,7 @@ import com.lidesheng.hyperlyric.root.island.config.IslandSlotRuntimeConfig
 import com.lidesheng.hyperlyric.root.island.content.SlotContentCoordinator
 import com.lidesheng.hyperlyric.root.island.content.IslandSlotStyleAssembler
 import com.lidesheng.hyperlyric.root.island.effects.album.IslandAlbumCoverStyleHooker
-import com.lidesheng.hyperlyric.root.island.effects.IslandMusicWaveEffects
+import com.lidesheng.hyperlyric.root.island.effects.color.IslandMusicWaveColorHooker
 import com.lidesheng.hyperlyric.root.island.host.IslandHostFacade
 import com.lidesheng.hyperlyric.root.island.host.IslandProbeUtils
 import com.lidesheng.hyperlyric.root.island.host.IslandViewRegistry
@@ -69,7 +69,7 @@ internal object IslandContentUpdateCoordinator {
             playbackActive
         )
         if (hostKind == IslandViewRegistry.HostKind.REAL) {
-            IslandMusicWaveEffects.refresh()
+            IslandMusicWaveColorHooker.refresh()
         }
         updateMonochromeIconTextColor(view, config)
     }
@@ -112,7 +112,7 @@ internal object IslandContentUpdateCoordinator {
             playbackActive = playbackActive
         )
         if (hostKind == IslandViewRegistry.HostKind.REAL) {
-            IslandMusicWaveEffects.refresh()
+            IslandMusicWaveColorHooker.refresh()
         }
         updateMonochromeIconTextColor(view, config)
     }
@@ -370,11 +370,9 @@ internal object IslandContentUpdateCoordinator {
             LyricTextColorStylePolicy.usesCoverColor(
                 LyricTextColorStylePolicy.read(prefs)
             ) ||
-                    (SuperIslandContentStylePolicy.isMusicWaveVisible(
-                        SuperIslandContentStylePolicy.readMusicWaveMode(prefs)
-                    ) && SuperIslandContentStylePolicy.usesMusicWaveCoverColor(
-                        SuperIslandContentStylePolicy.readMusicWaveColorStyle(prefs)
-                    )) ||
+                    SuperIslandContentStylePolicy.usesMusicWaveCoverColor(
+                        SuperIslandContentStylePolicy.readMusicWaveStyle(prefs)
+                    ) ||
                     prefs.getBoolean(
                         RootConstants.KEY_HOOK_ISLAND_GLOW_EXTRACT_COLOR,
                         RootConstants.DEFAULT_HOOK_ISLAND_GLOW_EXTRACT_COLOR
@@ -388,12 +386,12 @@ internal object IslandContentUpdateCoordinator {
             if (previousArtworkRevision != null &&
                 CoverColorHelper.currentArtworkRequest() == null
             ) {
-                IslandMusicWaveEffects.refresh()
+                IslandMusicWaveColorHooker.refresh()
             }
             return
         }
         if (artworkRequest != null && artworkRequest.revision != previousArtworkRevision) {
-            IslandMusicWaveEffects.refresh()
+            IslandMusicWaveColorHooker.refresh()
         }
     }
 }

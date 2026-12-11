@@ -16,38 +16,23 @@ object SuperIslandContentStylePolicy {
     fun isAlbumCoverVisible(style: Int): Boolean =
         style != RootConstants.ISLAND_ALBUM_COVER_STYLE_HIDDEN
 
-    fun readMusicWaveMode(prefs: SharedPreferences): Int {
+    fun readMusicWaveStyle(prefs: SharedPreferences): Int {
         return prefs.getInt(
-            RootConstants.KEY_HOOK_ISLAND_MUSIC_WAVE_MODE,
-            RootConstants.DEFAULT_HOOK_ISLAND_MUSIC_WAVE_MODE
-        ).takeIf {
-            it == RootConstants.ISLAND_MUSIC_WAVE_MODE_DEFAULT ||
-                    it == RootConstants.ISLAND_MUSIC_WAVE_MODE_REALTIME_SPECTRUM ||
-                    it == RootConstants.ISLAND_MUSIC_WAVE_MODE_HIDDEN
-        } ?: RootConstants.DEFAULT_HOOK_ISLAND_MUSIC_WAVE_MODE
+            RootConstants.KEY_HOOK_ISLAND_MUSIC_WAVE_STYLE,
+            RootConstants.DEFAULT_HOOK_ISLAND_MUSIC_WAVE_STYLE
+        ).coerceIn(
+            RootConstants.ISLAND_MUSIC_WAVE_STYLE_DEFAULT,
+            RootConstants.ISLAND_MUSIC_WAVE_STYLE_HIDDEN
+        )
     }
 
-    fun readMusicWaveColorStyle(prefs: SharedPreferences): Int =
-        when (prefs.getInt(
-            RootConstants.KEY_HOOK_ISLAND_MUSIC_WAVE_COLOR_STYLE,
-            RootConstants.DEFAULT_HOOK_ISLAND_MUSIC_WAVE_COLOR_STYLE
-        )) {
-            RootConstants.ISLAND_MUSIC_WAVE_STYLE_COVER_COLOR ->
-                RootConstants.ISLAND_MUSIC_WAVE_STYLE_COVER_COLOR
+    fun isMusicWaveVisible(style: Int): Boolean =
+        style != RootConstants.ISLAND_MUSIC_WAVE_STYLE_HIDDEN
 
-            RootConstants.ISLAND_MUSIC_WAVE_STYLE_COVER_GRADIENT ->
-                RootConstants.ISLAND_MUSIC_WAVE_STYLE_COVER_GRADIENT
+    fun usesMusicWaveCoverColor(style: Int): Boolean =
+        style == RootConstants.ISLAND_MUSIC_WAVE_STYLE_COVER_COLOR ||
+                style == RootConstants.ISLAND_MUSIC_WAVE_STYLE_COVER_GRADIENT
 
-            else -> RootConstants.ISLAND_MUSIC_WAVE_STYLE_DEFAULT
-        }
-
-    fun isMusicWaveVisible(mode: Int): Boolean =
-        mode != RootConstants.ISLAND_MUSIC_WAVE_MODE_HIDDEN
-
-    fun usesMusicWaveCoverColor(colorStyle: Int): Boolean =
-        colorStyle == RootConstants.ISLAND_MUSIC_WAVE_STYLE_COVER_COLOR ||
-                colorStyle == RootConstants.ISLAND_MUSIC_WAVE_STYLE_COVER_GRADIENT
-
-    fun usesMusicWaveGradient(colorStyle: Int): Boolean =
-        colorStyle == RootConstants.ISLAND_MUSIC_WAVE_STYLE_COVER_GRADIENT
+    fun usesMusicWaveGradient(style: Int): Boolean =
+        style == RootConstants.ISLAND_MUSIC_WAVE_STYLE_COVER_GRADIENT
 }

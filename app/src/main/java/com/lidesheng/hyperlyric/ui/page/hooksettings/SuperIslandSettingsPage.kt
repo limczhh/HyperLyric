@@ -99,14 +99,9 @@ fun SuperIslandSettingsPage() {
             SuperIslandContentStylePolicy.readAlbumCoverStyle(prefs)
         )
     }
-    var audioRhythmMode by remember {
+    var audioRhythmStyle by remember {
         mutableIntStateOf(
-            SuperIslandContentStylePolicy.readMusicWaveMode(prefs)
-        )
-    }
-    var audioRhythmColorStyle by remember {
-        mutableIntStateOf(
-            SuperIslandContentStylePolicy.readMusicWaveColorStyle(prefs)
+            SuperIslandContentStylePolicy.readMusicWaveStyle(prefs)
         )
     }
     var islandModificationScope by remember {
@@ -129,7 +124,7 @@ fun SuperIslandSettingsPage() {
         )
     }
     val audioCover = SuperIslandContentStylePolicy.isAlbumCoverVisible(audioCoverStyle)
-    val audioRhythm = audioRhythmMode != RootConstants.ISLAND_MUSIC_WAVE_MODE_HIDDEN
+    val audioRhythm = SuperIslandContentStylePolicy.isMusicWaveVisible(audioRhythmStyle)
     val islandWidthMin = SuperIslandWidthPolicy.minIslandWidth(audioCover, audioRhythm)
     val islandWidthMax = SuperIslandWidthPolicy.maxIslandWidth(
         showRhythm = audioRhythm,
@@ -390,17 +385,12 @@ fun SuperIslandSettingsPage() {
         clampDynamicWidthRangeIfNeeded(showAlbum = visible, showRhythm = audioRhythm)
     }
 
-    fun saveAudioRhythmMode(mode: Int) {
-        val visible = mode != RootConstants.ISLAND_MUSIC_WAVE_MODE_HIDDEN
-        audioRhythmMode = mode
-        saveConfig(RootConstants.KEY_HOOK_ISLAND_MUSIC_WAVE_MODE, mode)
+    fun saveAudioRhythmStyle(style: Int) {
+        val visible = SuperIslandContentStylePolicy.isMusicWaveVisible(style)
+        audioRhythmStyle = style
+        saveConfig(RootConstants.KEY_HOOK_ISLAND_MUSIC_WAVE_STYLE, style)
         clampIslandWidthIfNeeded(showAlbum = audioCover, showRhythm = visible)
         clampDynamicWidthRangeIfNeeded(showAlbum = audioCover, showRhythm = visible)
-    }
-
-    fun saveAudioRhythmColorStyle(style: Int) {
-        audioRhythmColorStyle = style
-        saveConfig(RootConstants.KEY_HOOK_ISLAND_MUSIC_WAVE_COLOR_STYLE, style)
     }
 
     val islandWidthKeyPoints = remember(islandWidthMin, islandWidthMax) {
@@ -456,32 +446,20 @@ fun SuperIslandSettingsPage() {
             R.string.option_island_component_hidden
         )
     }.map { stringResource(id = it) }
-    val audioRhythmModeValues = remember {
-        listOf(
-            RootConstants.ISLAND_MUSIC_WAVE_MODE_DEFAULT,
-            RootConstants.ISLAND_MUSIC_WAVE_MODE_REALTIME_SPECTRUM,
-            RootConstants.ISLAND_MUSIC_WAVE_MODE_HIDDEN
-        )
-    }
-    val audioRhythmModeOptions = remember {
-        listOf(
-            R.string.option_audio_rhythm_default,
-            R.string.option_audio_rhythm_spectrum,
-            R.string.option_island_component_hidden
-        )
-    }.map { stringResource(id = it) }
-    val audioRhythmColorStyleValues = remember {
+    val audioRhythmStyleValues = remember {
         listOf(
             RootConstants.ISLAND_MUSIC_WAVE_STYLE_DEFAULT,
             RootConstants.ISLAND_MUSIC_WAVE_STYLE_COVER_COLOR,
-            RootConstants.ISLAND_MUSIC_WAVE_STYLE_COVER_GRADIENT
+            RootConstants.ISLAND_MUSIC_WAVE_STYLE_COVER_GRADIENT,
+            RootConstants.ISLAND_MUSIC_WAVE_STYLE_HIDDEN
         )
     }
-    val audioRhythmColorStyleOptions = remember {
+    val audioRhythmStyleOptions = remember {
         listOf(
             R.string.option_audio_rhythm_default,
             R.string.option_audio_rhythm_cover_color,
-            R.string.option_audio_rhythm_cover_gradient
+            R.string.option_audio_rhythm_cover_gradient,
+            R.string.option_island_component_hidden
         )
     }.map { stringResource(id = it) }
     val contentModeValues = remember {
@@ -824,31 +802,14 @@ fun SuperIslandSettingsPage() {
                             }
                             AdaptiveOverlayDropdownPreference(
                                 title = stringResource(id = R.string.title_audio_rhythm),
-                                items = audioRhythmModeOptions,
-                                selectedIndex = audioRhythmModeValues.indexOf(
-                                    audioRhythmMode
+                                items = audioRhythmStyleOptions,
+                                selectedIndex = audioRhythmStyleValues.indexOf(
+                                    audioRhythmStyle
                                 ).coerceAtLeast(0),
                                 onSelectedIndexChange = { index ->
-                                    saveAudioRhythmMode(audioRhythmModeValues[index])
+                                    saveAudioRhythmStyle(audioRhythmStyleValues[index])
                                 }
                             )
-                            AnimatedVisibility(
-                                visible = audioRhythmMode !=
-                                        RootConstants.ISLAND_MUSIC_WAVE_MODE_HIDDEN
-                            ) {
-                                AdaptiveOverlayDropdownPreference(
-                                    title = stringResource(id = R.string.title_audio_rhythm_color),
-                                    items = audioRhythmColorStyleOptions,
-                                    selectedIndex = audioRhythmColorStyleValues.indexOf(
-                                        audioRhythmColorStyle
-                                    ).coerceAtLeast(0),
-                                    onSelectedIndexChange = { index ->
-                                        audioRhythmColorStyleValues.getOrNull(index)?.let(
-                                            ::saveAudioRhythmColorStyle
-                                        )
-                                    }
-                                )
-                            }
                         }
                     }
                 }

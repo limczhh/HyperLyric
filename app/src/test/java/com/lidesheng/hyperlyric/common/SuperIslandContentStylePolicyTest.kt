@@ -3,6 +3,8 @@ package com.lidesheng.hyperlyric.common
 import android.content.Context
 import android.content.SharedPreferences
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -23,44 +25,34 @@ class SuperIslandContentStylePolicyTest {
     }
 
     @Test
-    fun previousCombinedPreferenceIsIgnoredByIndependentSettings() {
+    fun musicWaveStyleReadsConfiguredOption() {
         prefs.edit()
             .putInt(
-                "key_hook_island_music_wave_style",
+                RootConstants.KEY_HOOK_ISLAND_MUSIC_WAVE_STYLE,
                 RootConstants.ISLAND_MUSIC_WAVE_STYLE_COVER_GRADIENT
             )
             .commit()
 
-        assertEquals(
-            RootConstants.ISLAND_MUSIC_WAVE_MODE_DEFAULT,
-            SuperIslandContentStylePolicy.readMusicWaveMode(prefs)
-        )
-        assertEquals(
-            RootConstants.ISLAND_MUSIC_WAVE_STYLE_DEFAULT,
-            SuperIslandContentStylePolicy.readMusicWaveColorStyle(prefs)
-        )
+        val style = SuperIslandContentStylePolicy.readMusicWaveStyle(prefs)
+        assertEquals(RootConstants.ISLAND_MUSIC_WAVE_STYLE_COVER_GRADIENT, style)
+        assertTrue(SuperIslandContentStylePolicy.isMusicWaveVisible(style))
+        assertTrue(SuperIslandContentStylePolicy.usesMusicWaveCoverColor(style))
+        assertTrue(SuperIslandContentStylePolicy.usesMusicWaveGradient(style))
     }
 
     @Test
-    fun newSettingsAreReadIndependently() {
+    fun hiddenMusicWaveStyleIsNotVisible() {
         prefs.edit()
             .putInt(
-                RootConstants.KEY_HOOK_ISLAND_MUSIC_WAVE_COLOR_STYLE,
-                RootConstants.ISLAND_MUSIC_WAVE_STYLE_COVER_GRADIENT
-            )
-            .putInt(
-                RootConstants.KEY_HOOK_ISLAND_MUSIC_WAVE_MODE,
-                RootConstants.ISLAND_MUSIC_WAVE_MODE_REALTIME_SPECTRUM
+                RootConstants.KEY_HOOK_ISLAND_MUSIC_WAVE_STYLE,
+                RootConstants.ISLAND_MUSIC_WAVE_STYLE_HIDDEN
             )
             .commit()
 
-        assertEquals(
-            RootConstants.ISLAND_MUSIC_WAVE_MODE_REALTIME_SPECTRUM,
-            SuperIslandContentStylePolicy.readMusicWaveMode(prefs)
-        )
-        assertEquals(
-            RootConstants.ISLAND_MUSIC_WAVE_STYLE_COVER_GRADIENT,
-            SuperIslandContentStylePolicy.readMusicWaveColorStyle(prefs)
-        )
+        val style = SuperIslandContentStylePolicy.readMusicWaveStyle(prefs)
+        assertEquals(RootConstants.ISLAND_MUSIC_WAVE_STYLE_HIDDEN, style)
+        assertFalse(SuperIslandContentStylePolicy.isMusicWaveVisible(style))
+        assertFalse(SuperIslandContentStylePolicy.usesMusicWaveCoverColor(style))
+        assertFalse(SuperIslandContentStylePolicy.usesMusicWaveGradient(style))
     }
 }
