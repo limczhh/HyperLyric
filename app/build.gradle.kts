@@ -80,7 +80,8 @@ dependencies {
     // SuperLyric API
     implementation(libs.superlyricapi)
 
-    // Lyricon Subscriber SDK
+    // Lyricon Central & Subscriber SDK
+    implementation(libs.lyricon.central)
     implementation(libs.lyricon.subscriber)
 
     // --- 布局兼容 ---

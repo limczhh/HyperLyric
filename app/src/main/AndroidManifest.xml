@@ -19,6 +19,7 @@
         android:name=".root.RootApplication"
         android:label="HyperLyric"
         android:description="@string/app_description"
+        android:enableOnBackInvokedCallback="false"
         android:supportsRtl="true"
         android:testOnly="false"
         android:theme="@style/Theme.HyperLyric.Startup"

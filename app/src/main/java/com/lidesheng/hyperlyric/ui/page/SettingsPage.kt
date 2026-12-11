@@ -269,22 +269,14 @@ private fun LazyListScope.settingsSections(
                     title = stringResource(R.string.title_predictive_back),
                     checked = predictiveBackGestureEnabled,
                     onCheckedChange = {
-                        predictiveBackGestureEnabled = it; prefs.edit {
-                        putBoolean(
-                            UIConstants.KEY_PREDICTIVE_BACK_GESTURE,
-                            it
-                        )
-                    }
-                        runCatching {
-                            org.lsposed.hiddenapibypass.HiddenApiBypass.addHiddenApiExemptions(
-                                "Landroid/content/pm/ApplicationInfo;->setEnableOnBackInvokedCallback"
+                        predictiveBackGestureEnabled = it
+                        prefs.edit {
+                            putBoolean(
+                                UIConstants.KEY_PREDICTIVE_BACK_GESTURE,
+                                it
                             )
-                            val m =
-                                android.content.pm.ApplicationInfo::class.java.getDeclaredMethod(
-                                    "setEnableOnBackInvokedCallback",
-                                    Boolean::class.javaPrimitiveType
-                                ); m.isAccessible = true; m.invoke(context.applicationInfo, it)
                         }
+                        com.lidesheng.hyperlyric.ui.utils.AppUtils.applyPredictiveBackGesture(context, it)
                         activity?.recreate()
                     })
                 var excludeFromRecents by remember {
