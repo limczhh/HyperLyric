@@ -1,0 +1,283 @@
+package com.lidesheng.hyperlyric.hook
+
+import android.app.Application
+import android.content.SharedPreferences
+import com.lidesheng.hyperlyric.root.HookRuntimeRegistry
+import com.lidesheng.hyperlyric.root.UnlockFocusWhitelist
+import com.lidesheng.hyperlyric.root.UnlockIslandWhitelist
+import com.lidesheng.hyperlyric.root.LyriconDataBridge
+import com.lidesheng.hyperlyric.root.island.SuperIslandHotReloadCoordinator
+import com.lidesheng.hyperlyric.root.island.effects.color.IslandMusicWaveColorHooker
+import com.lidesheng.hyperlyric.root.island.effects.color.StatusBarTextColorHooker
+import com.lidesheng.hyperlyric.root.utils.HookLogger
+import io.github.libxposed.api.XposedModule
+import io.github.libxposed.api.XposedModuleInterface.HotReloadedParam
+import io.github.libxposed.api.XposedModuleInterface.HotReloadingParam
+import java.lang.reflect.Method
+import java.util.concurrent.TimeUnit
+
+/**
+ * 编排 SystemUI 模块热重载的旧代际交接（onHotReloading）与新代际重建（onHotReloaded）。
+ */
+internal class HookHotReloadOrchestrator(
+    private val module: XposedModule,
+    private val prefsProvider: () -> SharedPreferences,
+    private val runtimeController: SystemUiRuntimeController,
+    private val getSystemUiClassLoader: () -> ClassLoader?,
+    private val setSystemUiLoaded: (ClassLoader) -> Unit,
+    private val isSystemUiLoaded: () -> Boolean,
+    private val getKnownPluginClassLoaders: () -> Set<ClassLoader>,
+    private val onLyricHooksReinstalled: () -> Unit,
+    private val onPluginClassLoaderDiscovered: (ClassLoader) -> Unit,
+    private val onApplicationCreate: (Application) -> Unit,
+) {
+    private val superIslandCoordinator = SuperIslandHotReloadCoordinator(
+        object : SuperIslandHotReloadCoordinator.MainThreadExecutor {
+            override fun <T> execute(block: () -> T): T =
+                SystemUiRuntimeController.runOnMainAndWait(block)
+        }
+    )
+
+    fun onHotReloading(param: HotReloadingParam): Boolean {
+        HookLogger.d(TAG, "开始热重载")
+        val runtimeReady = runtimeController.runtimeApp != null
+        val systemUiWasLoaded = isSystemUiLoaded()
+        val snapshot = LyriconDataBridge.exportHotReloadSnapshot()
+        val statusBarTextColor = StatusBarTextColorHooker.currentTextColor()
+        val dispatcher = StatusBarTextColorHooker.dispatcherForHotReload()
+
+        if (runtimeReady || systemUiWasLoaded) {
+            runCatching { SystemUiRuntimeController.runOnMainAndWait { Unit } }.onFailure { error ->
+                HookLogger.e(TAG, "拒绝热重载: 无法取得 SystemUI 主线程交接点", error)
+                return false
+            }
+        }
+
+        val islandWhitelistPrepared = runCatching {
+            UnlockIslandWhitelist.prepareForHotReload()
+        }.getOrDefault(false)
+        val focusWhitelistPrepared = runCatching {
+            UnlockFocusWhitelist.prepareForHotReload()
+        }.getOrDefault(false)
+        if (!islandWhitelistPrepared || !focusWhitelistPrepared) {
+            SystemUiHookInstaller.restoreSuperIslandWhitelistListeners(
+                module = module,
+                classLoader = getSystemUiClassLoader(),
+                restoreIsland = islandWhitelistPrepared,
+                restoreFocus = focusWhitelistPrepared,
+            )
+            HookLogger.e(TAG, "拒绝热重载: 超级岛白名单偏好监听未能注销")
+            return false
+        }
+
+        if (!HookRuntimeRegistry.deactivateAndAwait(module, 2500L, TimeUnit.MILLISECONDS)) {
+            HookRuntimeRegistry.activate(module)
+            SystemUiHookInstaller.restoreSuperIslandWhitelistListeners(module, getSystemUiClassLoader())
+            HookLogger.e(TAG, "拒绝热重载: 旧代 Hook 回调未在交接期限内退出")
+            return false
+        }
+        val transfers = try {
+            superIslandCoordinator.prepareForHotReload()
+        } catch (error: Throwable) {
+            HookRuntimeRegistry.activate(module)
+            SystemUiHookInstaller.restoreSuperIslandWhitelistListeners(module, getSystemUiClassLoader())
+            HookLogger.e(TAG, "拒绝热重载: 超级岛宿主无法安全交接", error)
+            return false
+        }
+
+        val cleanupSucceeded = runtimeController.cleanup()
+        if (!cleanupSucceeded) {
+            HookRuntimeRegistry.activate(module)
+            SystemUiHookInstaller.restoreSuperIslandWhitelistListeners(module, getSystemUiClassLoader())
+            runCatching {
+                superIslandCoordinator.adoptStatusBarRoots(transfers.statusBarRoots)
+            }.onFailure { error ->
+                HookLogger.e(TAG, "恢复被拒绝热重载前的状态栏歌词宿主失败", error)
+            }
+            HookLogger.e(TAG, "拒绝热重载: 旧运行时仍有异步任务未退出")
+            return false
+        }
+
+        val knownPlugins = getKnownPluginClassLoaders()
+        param.setSavedInstanceState(
+            HotReloadStateCodec.encode(
+                runtimeReady = runtimeReady,
+                systemUiLoaded = systemUiWasLoaded,
+                snapshot = snapshot,
+                statusBarTextColor = statusBarTextColor,
+                dispatcher = dispatcher,
+                transfers = transfers,
+                knownPluginClassLoaders = knownPlugins,
+            )
+        )
+        HookLogger.d(TAG, "热重载准备完成")
+        HookLogger.module = null
+        HookRuntimeRegistry.release(module)
+        return true
+    }
+
+    fun onHotReloaded(param: HotReloadedParam) {
+        val prefs = prefsProvider()
+        HookRuntimeRegistry.beginHotReload(module, param.oldHookHandles)
+
+        val state = HotReloadStateCodec.decode(param.savedInstanceState)
+        state?.knownPluginClassLoaders?.forEach(onPluginClassLoaderDiscovered)
+        val app = SystemUiRuntimeController.findCurrentApplication()
+        val classLoader = app?.classLoader
+            ?: param.oldHookHandles.asSequence()
+                .map { it.executable.declaringClass.classLoader }
+                .firstOrNull { loader -> loader != null && !loader.javaClass.name.contains("BootClassLoader") }
+
+        try {
+            if (!SystemUiEnhancementGate.isLyricEnabled(prefs)) {
+                if (classLoader != null) {
+                    setSystemUiLoaded(classLoader)
+                    // 动态类加载器监听保留给媒体卡片，歌词相关 Hook 全部跳过
+                    SystemUiHookInstaller.installClassLoaderHook(
+                        module = module,
+                        prefs = prefs,
+                        hotReload = true,
+                        onPluginClassLoader = onPluginClassLoaderDiscovered
+                    )
+                }
+                val reconcile = HookRuntimeRegistry.finishHotReload(module)
+                if (!reconcile.succeeded) {
+                    throw IllegalStateException("hook replacement failed", reconcile.failure)
+                }
+                runtimeController.cleanup()
+                runtimeController.ensureGatePrefListener()
+                HookLogger.i(TAG, "歌词总开关已关闭，跳过歌词功能注入")
+                return
+            }
+
+            if (state?.systemUiLoaded == true && classLoader == null) {
+                error("SystemUI ClassLoader unavailable after hot reload")
+            }
+            if (classLoader != null) {
+                setSystemUiLoaded(classLoader)
+                SystemUiHookInstaller.installClassLoaderHook(
+                    module = module,
+                    prefs = prefs,
+                    hotReload = true,
+                    onPluginClassLoader = onPluginClassLoaderDiscovered
+                )
+                SystemUiHookInstaller.installLyricHooks(
+                    module = module,
+                    classLoader = classLoader,
+                    prefs = prefs,
+                    hotReload = true,
+                    onApplicationCreate = onApplicationCreate
+                )
+                onLyricHooksReinstalled()
+            }
+
+            val pluginClassLoaders = param.oldHookHandles.asSequence()
+                .map { it.executable.declaringClass.classLoader }
+                .filterNotNull()
+                .filterNot { it.javaClass.name.contains("BootClassLoader") }
+                .toMutableSet()
+            state?.knownPluginClassLoaders?.forEach { loader ->
+                if (!loader.javaClass.name.contains("BootClassLoader")) {
+                    pluginClassLoaders.add(loader)
+                }
+            }
+            classLoader?.let(pluginClassLoaders::add)
+            pluginClassLoaders.forEach { pluginClassLoader ->
+                UnlockIslandWhitelist.doHookInClassLoader(pluginClassLoader)
+                UnlockFocusWhitelist.doHookInClassLoader(pluginClassLoader)
+            }
+            superIslandCoordinator.installPluginHooks(module, pluginClassLoaders)
+
+            IslandMusicWaveColorHooker.restoreDynamicHooks(
+                module,
+                HookRuntimeRegistry.pendingExecutables(
+                    module, IslandMusicWaveColorHooker.NATIVE_GRADIENT_CAPABILITY
+                ).filterIsInstance<Method>(),
+                pluginClassLoaders,
+            )
+
+            val unmatchedBeforeFinish = HookRuntimeRegistry.unmatched(module)
+            if (unmatchedBeforeFinish.isNotEmpty()) {
+                error(
+                    "reloadable hook was not reinstalled: " +
+                            unmatchedBeforeFinish.joinToString {
+                                it.declaringClass.name + "." + it.name
+                            }
+                )
+            }
+
+            val reconcile = HookRuntimeRegistry.finishHotReload(module)
+            if (!reconcile.succeeded) {
+                throw IllegalStateException("hook replacement failed", reconcile.failure)
+            }
+
+            if (state != null) {
+                superIslandCoordinator.restoreStatusBarAfterHotReload(
+                    textColor = state.statusBarTextColor,
+                    dispatcher = state.dispatcher,
+                )
+            }
+
+            if (app != null) {
+                if (!runtimeController.initialize(app, hotReload = true)) {
+                    error("runtime reinitialization returned failure")
+                }
+                SystemUiRuntimeController.runOnMainAndWait {
+                    IslandMusicWaveColorHooker.adoptHotReloadCallbacks(state?.musicWaveCallbacks.orEmpty())
+                }
+                val restoredSnapshot = if (state?.runtimeReady == true) {
+                    runtimeController.restoreSuperLyricSnapshotIfNeeded(state.snapshot)
+                } else {
+                    false
+                }
+                val adopted = state?.let {
+                    superIslandCoordinator.adoptHotReloadHosts(it.islandTransfers)
+                } ?: 0
+                val adoptedStatusBarRoots = state?.let {
+                    superIslandCoordinator.adoptStatusBarRoots(it.statusBarRoots)
+                } ?: 0
+                if (state?.islandTransfers?.isNotEmpty() == true || adoptedStatusBarRoots > 0 || restoredSnapshot) {
+                    superIslandCoordinator.refreshRestoredPresentation()
+                }
+                HookLogger.d(
+                    TAG,
+                    "SystemUI 热重载宿主恢复完成: adoptedIsland=$adopted, " +
+                            "adoptedStatusBar=$adoptedStatusBarRoots, restoredSnapshot=$restoredSnapshot"
+                )
+            }
+
+            HookLogger.i(TAG, "热重载完成")
+        } catch (error: Throwable) {
+            val hooksQuiescent = HookRuntimeRegistry.abortAndAwait(module, 2500L, TimeUnit.MILLISECONDS)
+            if (!hooksQuiescent) {
+                HookLogger.e(TAG, "热重载失败代际仍有 Hook 回调未退出")
+            }
+            val runtimeCleaned = runCatching { runtimeController.cleanup() }.getOrElse {
+                HookLogger.e(TAG, "热重载失败代际的歌词运行时清理异常", it)
+                false
+            }
+            val islandCleaned = superIslandCoordinator.cleanupFailedGeneration()
+            val islandWhitelistCleaned = runCatching {
+                UnlockIslandWhitelist.prepareForHotReload()
+            }.getOrDefault(false)
+            val focusWhitelistCleaned = runCatching {
+                UnlockFocusWhitelist.prepareForHotReload()
+            }.getOrDefault(false)
+            val cleanupComplete = hooksQuiescent && runtimeCleaned && islandCleaned &&
+                    islandWhitelistCleaned && focusWhitelistCleaned
+            HookLogger.e(
+                TAG,
+                if (cleanupComplete) {
+                    "超级岛热重载失败，已清理新运行时并恢复原生展示"
+                } else {
+                    "超级岛热重载失败，部分清理未确认完成，已尽力恢复原生展示"
+                },
+                error
+            )
+        }
+    }
+
+    companion object {
+        private const val TAG = "HookHotReloadOrchestrator"
+    }
+}

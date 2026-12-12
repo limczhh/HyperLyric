@@ -185,6 +185,7 @@ fun HookSettingsPage() {
                             if (RootApplication.xposedService != null) {
                                 hookEnabled = true
                                 PrefsBridge.putBoolean(RootConstants.KEY_HOOK_ENABLE, true)
+                                RootApplication.requestSystemUiHotReload("hook_enable_on")
                             } else {
                                 scope.launch {
                                     snackbarHostState.showSnackbar(
@@ -196,6 +197,7 @@ fun HookSettingsPage() {
                         } else {
                             hookEnabled = false
                             PrefsBridge.putBoolean(RootConstants.KEY_HOOK_ENABLE, false)
+                            RootApplication.requestSystemUiHotReload("hook_enable_off")
                         }
                     },
                     onOutputTargetChange = { target ->

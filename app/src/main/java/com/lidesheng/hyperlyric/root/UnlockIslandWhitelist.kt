@@ -1,5 +1,7 @@
 package com.lidesheng.hyperlyric.root
 
+import com.lidesheng.hyperlyric.hook.HookEntry
+
 import android.content.SharedPreferences
 import com.lidesheng.hyperlyric.common.RootConstants
 import com.lidesheng.hyperlyric.root.utils.HookLogger

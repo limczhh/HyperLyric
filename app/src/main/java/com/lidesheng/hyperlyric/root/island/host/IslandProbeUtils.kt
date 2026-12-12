@@ -7,7 +7,7 @@ import android.os.Bundle
 import android.service.notification.StatusBarNotification
 import android.view.ViewGroup
 import android.view.View
-import com.lidesheng.hyperlyric.root.SystemUiEnhancementGate
+import com.lidesheng.hyperlyric.hook.SystemUiEnhancementGate
 
 internal object IslandProbeUtils {
     const val LEFT_PARENT_NAME = "island_container_module_image_text_1"

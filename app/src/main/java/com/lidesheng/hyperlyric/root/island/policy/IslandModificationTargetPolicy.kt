@@ -3,7 +3,7 @@ package com.lidesheng.hyperlyric.root.island.policy
 import android.content.SharedPreferences
 import android.view.ViewGroup
 import com.lidesheng.hyperlyric.common.RootConstants
-import com.lidesheng.hyperlyric.root.HookEntry
+import com.lidesheng.hyperlyric.hook.HookEntry
 import com.lidesheng.hyperlyric.root.LyriconDataBridge
 import com.lidesheng.hyperlyric.root.island.host.IslandProbeUtils
 import com.lidesheng.hyperlyric.root.island.host.IslandViewRegistry

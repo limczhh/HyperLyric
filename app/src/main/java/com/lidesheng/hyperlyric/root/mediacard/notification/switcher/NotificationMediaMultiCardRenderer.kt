@@ -14,7 +14,7 @@ import android.view.ViewConfiguration
 import android.widget.FrameLayout
 import android.widget.HorizontalScrollView
 import android.widget.LinearLayout
-import com.lidesheng.hyperlyric.root.HookEntry
+import com.lidesheng.hyperlyric.hook.HookEntry
 import com.lidesheng.hyperlyric.root.mediacard.notification.NotificationMediaMaterialBridge
 import com.lidesheng.hyperlyric.root.mediacard.notification.NotificationMediaHostApi
 import com.lidesheng.hyperlyric.root.mediacard.progress.view.SpringInterpolator

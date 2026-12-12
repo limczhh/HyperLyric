@@ -20,6 +20,10 @@ object SystemUIHookRegistry {
         java.util.Collections.newSetFromMap(java.util.WeakHashMap<ClassLoader, Boolean>())
     )
 
+    private val hookedMediaCardClassLoaders = java.util.Collections.synchronizedSet(
+        java.util.Collections.newSetFromMap(java.util.WeakHashMap<ClassLoader, Boolean>())
+    )
+
     @Volatile
     var isHookedSuccess = false
         private set
@@ -30,18 +34,40 @@ object SystemUIHookRegistry {
         isHookedSuccess = false
     }
 
-    fun hook(xposedModule: XposedModule, cl: ClassLoader, installMediaCardHooks: Boolean = true) {
-        if (cl.javaClass.name.contains("BootClassLoader")) return
-
+    private fun isIslandPluginClassLoader(cl: ClassLoader): Boolean {
+        if (cl.javaClass.name.contains("BootClassLoader")) return false
         val islandPkg = "miui.systemui.dynamicisland"
-
-        runCatching {
+        val found = runCatching {
             cl.loadClass("$islandPkg.template.IslandTemplateBuilder")
         }.getOrNull() ?: DynamicFinder.findClassByConstantString(
             cl,
             "$islandPkg.template",
             "IslandTemplateBuilder"
-        ) ?: return
+        )
+        return found != null
+    }
+
+    /** 仅安装超级岛展开态媒体卡片切换相关插件 Hook（独立于歌词总开关）。 */
+    fun hookMediaCardOnly(xposedModule: XposedModule, cl: ClassLoader) {
+        if (!isIslandPluginClassLoader(cl)) return
+        if (!hookedMediaCardClassLoaders.add(cl)) return
+        module = xposedModule
+        try {
+            IslandMediaCardSwitcherHooker.hook(module, cl)
+            IslandMediaSwipeHooker.hookCardSwitcher(module, cl)
+        } catch (e: ClassNotFoundException) {
+            HookLogger.w(TAG, "跳过不支持的超级岛媒体卡片插件: reason=${e.message}")
+        } catch (e: Exception) {
+            HookLogger.e(TAG, "注入超级岛媒体卡片插件失败", e)
+        }
+    }
+
+    fun hook(xposedModule: XposedModule, cl: ClassLoader, installMediaCardHooks: Boolean = true) {
+        if (!isIslandPluginClassLoader(cl)) return
+
+        if (installMediaCardHooks) {
+            hookMediaCardOnly(xposedModule, cl)
+        }
 
         if (!hookedClassLoaders.add(cl)) return
         module = xposedModule
@@ -49,10 +75,6 @@ object SystemUIHookRegistry {
         try {
             IslandTextHooker.hook(module, cl)
             MediaIslandMiniWindowCompatHooker.hookPlugin(module, cl)
-            if (installMediaCardHooks) {
-                IslandMediaCardSwitcherHooker.hook(module, cl)
-                IslandMediaSwipeHooker.hookCardSwitcher(module, cl)
-            }
             IslandMediaSwipeHooker.hook(module, cl)
             HookIslandGlow.init(module, cl)
             IslandProgressGlowHooker.hook(module, cl)

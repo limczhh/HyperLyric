@@ -99,6 +99,10 @@
     <string name="title_lyric_settings">歌词设置</string>
     <string name="title_lyric_source">歌词源</string>
     <string name="disable_builtin_lyricon_central_title">禁用内置 Lyricon Central</string>
+    <string name="hot_reload_succeeded">系统界面已热重载</string>
+    <string name="hot_reload_unsupported">当前框架不支持热重载，请重启系统界面生效</string>
+    <string name="hot_reload_no_target">未检测到运行中的系统界面，请重启系统界面生效</string>
+    <string name="hot_reload_failed">系统界面热重载失败，请重启系统界面生效</string>
     <string name="title_status_bar">状态栏</string>
     <string name="title_status_bar_lyric_layout">布局</string>
     <string name="title_status_bar_lyric_insertion_order">插入位置</string>

@@ -99,6 +99,10 @@
     <string name="title_lyric_settings">Lyric Settings</string>
     <string name="title_lyric_source">Lyric Source</string>
     <string name="disable_builtin_lyricon_central_title">Disable Built-in Lyricon Central</string>
+    <string name="hot_reload_succeeded">SystemUI hot-reloaded</string>
+    <string name="hot_reload_unsupported">Hot reload not supported, restart SystemUI to apply</string>
+    <string name="hot_reload_no_target">SystemUI target not found, restart SystemUI to apply</string>
+    <string name="hot_reload_failed">SystemUI hot reload failed, restart SystemUI to apply</string>
     <string name="title_status_bar">Status bar</string>
     <string name="title_status_bar_lyric_layout">Layout</string>
     <string name="title_status_bar_lyric_insertion_order">Insertion position</string>

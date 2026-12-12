@@ -1,7 +1,7 @@
 package com.lidesheng.hyperlyric.root.island.renderer
 
 import android.view.ViewGroup
-import com.lidesheng.hyperlyric.root.HookEntry
+import com.lidesheng.hyperlyric.hook.HookEntry
 import com.lidesheng.hyperlyric.root.LyriconDataBridge
 import com.lidesheng.hyperlyric.root.island.config.IslandSlotRuntimeConfig
 import com.lidesheng.hyperlyric.root.island.effects.color.IslandMusicWaveColorHooker

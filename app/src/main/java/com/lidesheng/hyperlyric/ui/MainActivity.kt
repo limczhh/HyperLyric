@@ -7,11 +7,26 @@ import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.padding
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.remember
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.dp
+import com.lidesheng.hyperlyric.R
 import com.lidesheng.hyperlyric.common.UIConstants
+import com.lidesheng.hyperlyric.hook.HotReloadOutcome
+import com.lidesheng.hyperlyric.root.RootApplication
 import com.lidesheng.hyperlyric.ui.navigation.AppNavigation
 import com.lidesheng.hyperlyric.ui.navigation.Route
 import com.lidesheng.hyperlyric.ui.utils.LocaleUtils
 import com.lidesheng.hyperlyric.ui.utils.ThemeUtils
+import top.yukonga.miuix.kmp.basic.SnackbarDuration
+import top.yukonga.miuix.kmp.basic.SnackbarHost
+import top.yukonga.miuix.kmp.basic.SnackbarHostState
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -49,7 +64,32 @@ class MainActivity : ComponentActivity() {
         setContent {
             LocaleUtils.ProvideAppLocale {
                 ThemeUtils.MiuixThemeWrapper {
-                    AppNavigation(startRoute = if (setupCompleted) Route.Main else Route.Setup)
+                    val globalSnackbarHostState = remember { SnackbarHostState() }
+                    LaunchedEffect(Unit) {
+                        RootApplication.hotReloadOutcomes.collect { outcome ->
+                            val msgRes = when (outcome) {
+                                HotReloadOutcome.Succeeded -> R.string.hot_reload_succeeded
+                                HotReloadOutcome.Unsupported -> R.string.hot_reload_unsupported
+                                HotReloadOutcome.NoTarget -> R.string.hot_reload_no_target
+                                is HotReloadOutcome.Failed -> R.string.hot_reload_failed
+                                HotReloadOutcome.Dispatched -> return@collect
+                            }
+                            globalSnackbarHostState.showSnackbar(
+                                message = getString(msgRes),
+                                duration = SnackbarDuration.Custom(2500L)
+                            )
+                        }
+                    }
+                    Box(modifier = Modifier.fillMaxSize()) {
+                        AppNavigation(startRoute = if (setupCompleted) Route.Main else Route.Setup)
+                        SnackbarHost(
+                            state = globalSnackbarHostState,
+                            modifier = Modifier
+                                .align(Alignment.BottomCenter)
+                                .navigationBarsPadding()
+                                .padding(bottom = 12.dp)
+                        )
+                    }
                 }
             }
         }

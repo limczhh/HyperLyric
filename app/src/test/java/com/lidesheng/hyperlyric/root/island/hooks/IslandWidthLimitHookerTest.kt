@@ -217,7 +217,7 @@ class IslandWidthLimitHookerTest {
      * requiring the module runtime. Passing null removes the test instance again.
      */
     private fun installTestHookEntry(prefs: android.content.SharedPreferences?) {
-        val hookEntryClass = Class.forName("com.lidesheng.hyperlyric.root.HookEntry")
+        val hookEntryClass = Class.forName("com.lidesheng.hyperlyric.hook.HookEntry")
         val instanceField = hookEntryClass.getDeclaredField("instance")
             .apply { isAccessible = true }
         if (prefs == null) {

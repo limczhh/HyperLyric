@@ -10,7 +10,7 @@ import android.graphics.RectF
 import android.graphics.Shader
 import android.view.View
 import com.lidesheng.hyperlyric.common.RootConstants
-import com.lidesheng.hyperlyric.root.SystemUiEnhancementGate
+import com.lidesheng.hyperlyric.hook.SystemUiEnhancementGate
 import com.lidesheng.hyperlyric.root.managedHook
 import com.lidesheng.hyperlyric.root.utils.HookLogger
 import io.github.libxposed.api.XposedInterface.Chain

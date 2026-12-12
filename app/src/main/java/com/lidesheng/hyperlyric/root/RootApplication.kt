@@ -6,6 +6,8 @@ import com.lidesheng.hyperlyric.common.FloatPreferencePolicy
 import com.lidesheng.hyperlyric.common.PrefsBridge
 import com.lidesheng.hyperlyric.common.SyllablePreferencePolicy
 import com.lidesheng.hyperlyric.common.UIConstants
+import com.lidesheng.hyperlyric.hook.HotReloadOutcome
+import com.lidesheng.hyperlyric.hook.SystemUiHotReloadTrigger
 import com.lidesheng.hyperlyric.ui.utils.AppUtils
 import com.lidesheng.hyperlyric.ui.utils.LocaleUtils
 import com.lidesheng.hyperlyric.utils.LogManager
@@ -44,6 +46,15 @@ class RootApplication : Application() {
         @JvmStatic
         var xposedService: XposedService? = null
             private set
+
+        @JvmStatic
+        val hotReloadOutcomes
+            get() = SystemUiHotReloadTrigger.outcomes
+
+        @JvmStatic
+        fun requestSystemUiHotReload(reason: String): Boolean {
+            return SystemUiHotReloadTrigger.requestSystemUiHotReload(xposedService, reason)
+        }
 
         @JvmStatic
         fun syncPreference(group: String, key: String, value: Any?) {
