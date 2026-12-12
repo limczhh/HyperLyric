@@ -39,6 +39,8 @@ internal object IslandWidthLimitHooker {
         "miui.systemui.dynamicisland.window.content.DynamicIslandContentView"
     private const val PHONE_HELPER_CLASS =
         "miui.systemui.dynamicisland.window.content.helpers.DynamicIslandContentViewPhoneHelper"
+    private const val PAD_HELPER_CLASS =
+        "miui.systemui.dynamicisland.window.content.helpers.DynamicIslandContentViewPadHelper"
     private const val DYNAMIC_ISLAND_UTILS_CLASS =
         "miui.systemui.dynamicisland.DynamicIslandUtils"
     private const val FOLD_UTILS_CLASS = "miui.systemui.util.FoldUtils"
@@ -56,10 +58,12 @@ internal object IslandWidthLimitHooker {
      * calculation, so it cannot accidentally alter Pad or large-fold layout calculations.
      */
     private val activePhoneCalculation = ThreadLocal<View>()
+    private val activePadCalculation = ThreadLocal<View>()
 
     fun prepareForHotReload() {
         hookedClassLoaders.clear()
         activePhoneCalculation.remove()
+        activePadCalculation.remove()
     }
 
     fun hook(module: XposedModule, cl: ClassLoader) {
@@ -81,11 +85,11 @@ internal object IslandWidthLimitHooker {
                 calculateBigIslandWidth.isAccessible = true
                 module.managedHook(
                     executable = calculateBigIslandWidth,
-                    capability = "island.width.phone_scope",
-                    hooker = PhoneCalculationScopeHook(variantDetector),
+                    capability = "island.width.calculation_scope",
+                    hooker = CalculationScopeHook(variantDetector),
                 )
                 installed++
-                installedCapabilities += "phone-scope"
+                installedCapabilities += "calculation-scope"
             } else {
                 HookLogger.w(TAG, "未找到 DynamicIslandContentView.calculateBigIslandWidth()")
             }
@@ -171,10 +175,53 @@ internal object IslandWidthLimitHooker {
                 )
             }
 
+            val padHelperClass = cl.loadClassOrNull(PAD_HELPER_CLASS)
+            val getBigIslandMaxWidth = padHelperClass?.declaredMethods?.firstOrNull {
+                it.name == "getBigIslandMaxWidth" &&
+                        it.parameterTypes.isEmpty() &&
+                        (it.returnType == Int::class.javaPrimitiveType ||
+                                it.returnType == Int::class.java)
+            }
+            if (calculateBigIslandWidth != null && getBigIslandMaxWidth != null) {
+                // ART may inline this single-line final getter into its callers on precompiled SystemUI plugins.
+                padHelperClass.declaredMethods.filter {
+                    (it.name == "calculateBigIslandWidth" && it.parameterTypes.size == 1) ||
+                            (it.name == "calculateLargeContentWidth" &&
+                                    it.parameterTypes.contentEquals(
+                                        arrayOf(
+                                            Int::class.javaPrimitiveType,
+                                            Int::class.javaPrimitiveType
+                                        )
+                                    ))
+                }.forEach { caller ->
+                    try {
+                        module.deoptimize(caller)
+                    } catch (e: Throwable) {
+                        HookLogger.w(TAG, "反优化 ${caller.name} 失败", e)
+                    }
+                }
+                getBigIslandMaxWidth.isAccessible = true
+                module.managedHook(
+                    executable = getBigIslandMaxWidth,
+                    capability = "island.width.pad_max_width",
+                    hooker = PadBigIslandMaxWidthHook(
+                        widthProvider = widthProvider,
+                        variantDetector = variantDetector
+                    ),
+                )
+                installed++
+                installedCapabilities += "pad-max-width"
+            } else if (padHelperClass != null && getBigIslandMaxWidth == null) {
+                HookLogger.w(
+                    TAG,
+                    "未找到 DynamicIslandContentViewPadHelper.getBigIslandMaxWidth()"
+                )
+            }
+
             if (installed > 0) {
                 HookLogger.d(
                     TAG,
-                    "解除超级岛长度限制 Hook 已初始化: branch=phone, " +
+                    "解除超级岛长度限制 Hook 已初始化: branch=phone+pad, " +
                             "hooks=$installed, capabilities=${installedCapabilities.joinToString(",")}"
                 )
             } else {
@@ -290,7 +337,7 @@ internal object IslandWidthLimitHooker {
                     tag = TAG,
                     state = "$contextWidthPx/$systemWidthPx/$viewWidthPx/${width.toInt()}"
                 ) {
-                    "手机分支使用显示宽度: context=$contextWidthPx, system=$systemWidthPx, " +
+                    "超级岛使用显示宽度: context=$contextWidthPx, system=$systemWidthPx, " +
                             "view=$viewWidthPx, selected=${width.toInt()}"
                 }
             }
@@ -328,11 +375,20 @@ internal object IslandWidthLimitHooker {
             foldUtilsOwner = singletonOwner(foldUtilsClass, foldLayoutLargeMethod)
         }
 
-        fun isPhoneContentView(view: View): Boolean {
-            val helper = helperOf(view) ?: return false
-            val name = helper.javaClass.name
+        fun isPhoneContentView(view: View): Boolean = isPhoneHelper(helperOf(view))
+
+        fun isPhoneHelper(helper: Any?): Boolean {
+            val name = helper?.javaClass?.name ?: return false
             return name == PHONE_HELPER_CLASS ||
                     name.endsWith(".DynamicIslandContentViewPhoneHelper")
+        }
+
+        fun isPadContentView(view: View): Boolean = isPadHelper(helperOf(view))
+
+        fun isPadHelper(helper: Any?): Boolean {
+            val name = helper?.javaClass?.name ?: return false
+            return name == PAD_HELPER_CLASS ||
+                    name.endsWith(".DynamicIslandContentViewPadHelper")
         }
 
         fun isLargeFold(view: View): Boolean? {
@@ -356,7 +412,7 @@ internal object IslandWidthLimitHooker {
             return fromParams ?: fallbackView?.let(::isLargeFold)
         }
 
-        private fun helperOf(view: View): Any? {
+        fun helperOf(view: View): Any? {
             val method = synchronized(helperMethods) {
                 if (helperMethods.containsKey(view.javaClass)) {
                     helperMethods[view.javaClass]
@@ -383,27 +439,28 @@ internal object IslandWidthLimitHooker {
         }
     }
 
-    private class PhoneCalculationScopeHook(
+    private class CalculationScopeHook(
         private val variantDetector: HostVariantDetector
     ) : Hooker {
         override fun intercept(chain: Chain): Any? {
-            val view = chain.thisObject as? View
-            if (view == null ||
-                !variantDetector.isPhoneContentView(view) ||
-                variantDetector.isLargeFold(view) == true
-            ) {
-                return chain.proceed()
+            val view = chain.thisObject as? View ?: return chain.proceed()
+            val helper = variantDetector.helperOf(view)
+            val scope = when {
+                variantDetector.isPadHelper(helper) -> activePadCalculation
+                variantDetector.isPhoneHelper(helper) &&
+                        variantDetector.isLargeFold(view) != true -> activePhoneCalculation
+                else -> return chain.proceed()
             }
 
-            val previous = activePhoneCalculation.get()
-            activePhoneCalculation.set(view)
+            val previous = scope.get()
+            scope.set(view)
             return try {
                 chain.proceed()
             } finally {
                 if (previous == null) {
-                    activePhoneCalculation.remove()
+                    scope.remove()
                 } else {
-                    activePhoneCalculation.set(previous)
+                    scope.set(previous)
                 }
             }
         }
@@ -496,6 +553,36 @@ internal object IslandWidthLimitHooker {
                     calculationScreenWidthMethod?.invoke(params) as? Number
                 }.getOrNull()?.toFloat()
             return width?.takeIf { it > 0f } ?: chain.proceed()
+        }
+    }
+
+    private class PadBigIslandMaxWidthHook(
+        private val widthProvider: DisplayWidthProvider,
+        private val variantDetector: HostVariantDetector
+    ) : Hooker {
+        override fun intercept(chain: Chain): Any? {
+            val rawResult = chain.proceed()
+            val nativeWidth = (rawResult as? Number)?.toInt() ?: return rawResult
+            if (!isEnabled()) return rawResult
+            val activeView = activePadCalculation.get() ?: return rawResult
+            if (!variantDetector.isPadContentView(activeView) ||
+                !isInjectedLyricWidthTarget(activeView)
+            ) {
+                return rawResult
+            }
+            val displayWidth = widthProvider.width(activeView.context, activeView.width)
+                ?.toInt()
+                ?.takeIf { it > 0 }
+                ?: return rawResult
+            val effectiveWidth = maxOf(nativeWidth, displayWidth)
+            HookLogger.dState(
+                stateId = "$TAG:pad-max-width",
+                tag = TAG,
+                state = "$nativeWidth/$effectiveWidth"
+            ) {
+                "平板歌词岛最大宽度: native=${nativeWidth}px, effective=${effectiveWidth}px"
+            }
+            return effectiveWidth
         }
     }
 
