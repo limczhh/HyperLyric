@@ -62,6 +62,12 @@ data class WordModel(
     var inkEndOffset: Float = 0f
         private set
 
+    /** 整词与所有单字符墨迹的保守绝对并集区间，供绘制期快速剔除离屏词。 */
+    var animatedInkStart: Float = 0f
+        private set
+    var animatedInkEnd: Float = 0f
+        private set
+
     /** Strength of the optional sustain-aware highlight curve, in the range 0..1. */
     var sustainStrength: Float = 0f
         internal set
@@ -100,22 +106,35 @@ data class WordModel(
         inkStartOffset = textBounds.left - GLYPH_CLIP_PADDING
         inkEndOffset = textBounds.right + GLYPH_CLIP_PADDING
 
-        for (i in chars.indices) {
-            paint.getTextBounds(chars, i, 1, charBounds)
-            charInkStartOffsets[i] = charBounds.left - GLYPH_CLIP_PADDING
-            charInkEndOffsets[i] = charBounds.right + GLYPH_CLIP_PADDING
+        if (chars.size == 1) {
+            charInkStartOffsets[0] = inkStartOffset
+            charInkEndOffsets[0] = inkEndOffset
+        } else {
+            for (i in chars.indices) {
+                paint.getTextBounds(chars, i, 1, charBounds)
+                charInkStartOffsets[i] = charBounds.left - GLYPH_CLIP_PADDING
+                charInkEndOffsets[i] = charBounds.right + GLYPH_CLIP_PADDING
+            }
         }
 
         textWidth = charWidths.sum()
         startPosition = previous?.endPosition ?: 0f
         endPosition = startPosition + textWidth
 
+        var unionStart = startPosition + inkStartOffset
+        var unionEnd = startPosition + inkEndOffset
         var currentPosition = startPosition
         for (i in chars.indices) {
             charStartPositions[i] = currentPosition
+            val charInkStart = currentPosition + charInkStartOffsets[i]
+            val charInkEnd = currentPosition + charInkEndOffsets[i]
+            if (charInkStart < unionStart) unionStart = charInkStart
+            if (charInkEnd > unionEnd) unionEnd = charInkEnd
             currentPosition += charWidths[i]
             charEndPositions[i] = currentPosition
         }
+        animatedInkStart = unionStart
+        animatedInkEnd = unionEnd
     }
 
     private companion object {

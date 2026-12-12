@@ -58,8 +58,16 @@ internal object StatusBarLyricHostRegistry {
     }
 
     fun liveHosts(): List<StatusBarLyricHost> {
-        val live = hosts.mapNotNull { it.get() }
-        hosts.removeAll { it.get() == null }
+        val live = ArrayList<StatusBarLyricHost>(hosts.size)
+        val iterator = hosts.iterator()
+        while (iterator.hasNext()) {
+            val host = iterator.next().get()
+            if (host == null) {
+                iterator.remove()
+            } else {
+                live.add(host)
+            }
+        }
         return live
     }
 

@@ -659,6 +659,7 @@ class HookEntry : XposedModule() {
 
             prefListener =
                 android.content.SharedPreferences.OnSharedPreferenceChangeListener { _, key ->
+                    com.lidesheng.hyperlyric.root.island.config.IslandSlotRuntimeConfigReader.invalidateCache()
                     if (key == UIConstants.KEY_LOG_LEVEL) {
                         HookLogger.refreshLogLevel()
                         HookLogger.d(TAG, "日志配置已刷新: level=${prefs.getInt(key, UIConstants.DEFAULT_LOG_LEVEL)}")

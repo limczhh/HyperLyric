@@ -38,7 +38,7 @@ class LyricInfoSource(private val context: Context) : LyricSource {
     override fun start(sink: LyricSink) {
         // Parse/revoke the response atomically with the track change. The arbiter's earlier
         // metadata callback must not release ownership before this callback parses an empty response.
-        val owner = LyricSessionArbiter(context, sink, 33L, sourceTracksMediaChanges = true)
+        val owner = LyricSessionArbiter(context, sink, 100L, sourceTracksMediaChanges = true)
         val run = Run(owner)
         activeRun = run
         owner.start()

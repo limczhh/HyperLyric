@@ -10,6 +10,7 @@ import android.graphics.Canvas
 import android.graphics.Color
 import android.graphics.ComposeShader
 import android.graphics.LinearGradient
+import android.graphics.Matrix
 import android.graphics.Paint
 import android.graphics.PorterDuff
 import android.graphics.Shader
@@ -118,18 +119,31 @@ internal class TextDrawer {
 
     private val bgRainbowCache = RainbowShaderCache()
     private val hlRainbowCache = RainbowShaderCache()
-    private var cachedSolidHighlightShader: LinearGradient? = null
-    private var lastSolidHighlightWidth = -1f
-    private var lastSolidHighlightColor = 0
     private var cachedAlphaMaskShader: LinearGradient? = null
     private var lastAlphaMaskFeatherWidth = -1f
     private var lastHighlightWidth = -1f
+    private val alphaMaskMatrix = Matrix()
+    private var cachedFeatherShader: ComposeShader? = null
+    private var featherBaseShader: Shader? = null
+    private var featherMaskShader: Shader? = null
+    private var cachedSolidFeatherShader: LinearGradient? = null
+    private var lastSolidFeatherWidth = -1f
+    private var lastSolidFeatherColor = 0
+    private var lastSolidFeatherHighlightWidth = -1f
+    private val solidFeatherMatrix = Matrix()
+    private var cachedSinglePassShader: LinearGradient? = null
+    private var lastSinglePassFeatherWidth = -1f
+    private var lastSinglePassBgColor = 0
+    private var lastSinglePassHlColor = 0
+    private var lastSinglePassHighlightWidth = -1f
+    private val singlePassMatrix = Matrix()
 
     fun setColors(background: IntArray, highlight: IntArray) {
-        if (background.isNotEmpty()) bgColors = background
-        if (highlight.isNotEmpty()) hlColors = highlight
+        if (background.isNotEmpty()) bgColors = background.copyOf()
+        if (highlight.isNotEmpty()) hlColors = highlight.copyOf()
         rebuildBackgroundColors()
         rebuildHighlightColors()
+        clearShaderCache()
     }
 
     /** 把 [unsungOpacity] 烘进背景色；只在配置变化时调用，结果供每帧绘制直接复用。 */
@@ -150,12 +164,21 @@ internal class TextDrawer {
     fun clearShaderCache() {
         bgRainbowCache.clear()
         hlRainbowCache.clear()
-        cachedSolidHighlightShader = null
-        lastSolidHighlightWidth = -1f
-        lastSolidHighlightColor = 0
         cachedAlphaMaskShader = null
         lastAlphaMaskFeatherWidth = -1f
         lastHighlightWidth = -1f
+        cachedFeatherShader = null
+        featherBaseShader = null
+        featherMaskShader = null
+        cachedSolidFeatherShader = null
+        lastSolidFeatherWidth = -1f
+        lastSolidFeatherColor = 0
+        lastSolidFeatherHighlightWidth = -1f
+        cachedSinglePassShader = null
+        lastSinglePassFeatherWidth = -1f
+        lastSinglePassBgColor = 0
+        lastSinglePassHlColor = 0
+        lastSinglePassHighlightWidth = -1f
     }
 
     fun motionBottomPadding(model: LyricModel, textSize: Float): Float {
@@ -233,6 +256,29 @@ internal class TextDrawer {
                 return@withSave
             }
 
+            if (!charMotionEnabled && !isRainbowBg && !isRainbowHl && highlightWidth > 0f) {
+                if (highlightWidth >= model.width) {
+                    hlPaint.shader = null
+                    hlPaint.color = blendSrcOver(effectiveHlColors[0], effectiveBgColors[0])
+                    canvas.drawText(model.wordText, 0f, y, hlPaint)
+                    return@withSave
+                }
+                if (useGradient) {
+                    val featherWidth = hlPaint.textSize * HIGHLIGHT_FEATHER_WIDTH_FACTOR
+                    if (featherWidth > 0f) {
+                        hlPaint.shader = getOrCreateSinglePassFeatherShader(
+                            highlightWidth = highlightWidth,
+                            featherWidth = featherWidth,
+                            bgColor = effectiveBgColors[0],
+                            hlColor = effectiveHlColors[0]
+                        )
+                        hlPaint.alpha = 255
+                        canvas.drawText(model.wordText, 0f, y, hlPaint)
+                        return@withSave
+                    }
+                }
+            }
+
             // 未演唱部分按 unsungOpacity 的绝对值绘制：透明度已烘进 effectiveBgColors。
             // 单色由画笔颜色承载 alpha；彩虹渐变由 shader 颜色承载 alpha，此时画笔 alpha 必须保持
             // 255，否则绘制时画笔 alpha 会与 shader 输出 alpha 再相乘一次（0.5 会变成 0.25）。
@@ -295,22 +341,25 @@ internal class TextDrawer {
                     // 与未演唱侧同一规则——用 shader 时 alpha 由 shader 颜色承载、画笔 alpha
                     // 保持 255；纯色时 alpha 写进画笔颜色，避免绘制时再相乘一次。
                     if (hasFeather) {
-                        val baseShader = if (isRainbowHl) {
-                            getOrCreateRainbowShader(
+                        if (isRainbowHl) {
+                            val baseShader = getOrCreateRainbowShader(
                                 gradientStartX,
                                 gradientEndX,
                                 effectiveHlColors,
                                 hlRainbowCache
                             )
+                            val maskShader = getOrCreateAlphaMaskShader(
+                                highlightWidth,
+                                featherWidth
+                            )
+                            hlPaint.shader = getOrCreateFeatherShader(baseShader, maskShader)
                         } else {
-                            getOrCreateSolidHighlightShader(model.width, effectiveHlColors[0])
+                            hlPaint.shader = getOrCreateSolidFeatherShader(
+                                highlightWidth = highlightWidth,
+                                featherWidth = featherWidth,
+                                color = effectiveHlColors[0]
+                            )
                         }
-                        val maskShader = getOrCreateAlphaMaskShader(
-                            highlightWidth,
-                            featherWidth
-                        )
-                        hlPaint.shader =
-                            ComposeShader(baseShader, maskShader, PorterDuff.Mode.DST_IN)
                         hlPaint.alpha = 255
                     } else if (isRainbowHl) {
                         hlPaint.shader =
@@ -354,7 +403,9 @@ internal class TextDrawer {
         baselineY: Float,
         paint: TextPaint
     ) {
+        if (clipEnd <= clipStart) return
         model.words.forEach { word ->
+            if (word.animatedInkEnd <= clipStart || word.animatedInkStart >= clipEnd) return@forEach
             val motionSpec = word.motionSpec()
             if (!motionSpec.animateByChar) {
                 drawAnimatedTextUnit(
@@ -494,72 +545,157 @@ internal class TextDrawer {
         colors: IntArray,
         cache: RainbowShaderCache
     ): Shader {
-        val colorsHash = colors.contentHashCode()
-        if (cache.shader == null || cache.startX != startX ||
-            cache.endX != endX ||
-            cache.colorsHash != colorsHash
-        ) {
+        if (cache.shader == null || cache.startX != startX || cache.endX != endX) {
             cache.shader = LyricGradientShader.create(startX, endX, colors)
             cache.startX = startX
             cache.endX = endX
-            cache.colorsHash = colorsHash
         }
         return cache.shader!!
     }
 
-    private fun getOrCreateSolidHighlightShader(totalWidth: Float, color: Int): Shader {
-        if (cachedSolidHighlightShader == null || lastSolidHighlightWidth != totalWidth ||
-            lastSolidHighlightColor != color
-        ) {
-            cachedSolidHighlightShader = LinearGradient(
-                0f, 0f, totalWidth, 0f,
-                color, color, Shader.TileMode.CLAMP
+    private fun getOrCreateSolidFeatherShader(
+        highlightWidth: Float,
+        featherWidth: Float,
+        color: Int
+    ): Shader {
+        val rebuild = cachedSolidFeatherShader == null ||
+            lastSolidFeatherWidth != featherWidth ||
+            lastSolidFeatherColor != color
+        if (rebuild) {
+            val baseAlpha = Color.alpha(color)
+            val rgb = color and 0x00FFFFFF
+            val colors = IntArray(HIGHLIGHT_FEATHER_ALPHAS.size) { index ->
+                val a = (baseAlpha * HIGHLIGHT_FEATHER_ALPHAS[index] + 127) / 255
+                (a shl 24) or rgb
+            }
+            cachedSolidFeatherShader = LinearGradient(
+                0f,
+                0f,
+                featherWidth,
+                0f,
+                colors,
+                HIGHLIGHT_FEATHER_STOPS,
+                Shader.TileMode.CLAMP
             )
-            lastSolidHighlightWidth = totalWidth
-            lastSolidHighlightColor = color
+            lastSolidFeatherWidth = featherWidth
+            lastSolidFeatherColor = color
         }
-        return cachedSolidHighlightShader!!
+        if (rebuild || abs(lastSolidFeatherHighlightWidth - highlightWidth) >= 0.5f) {
+            solidFeatherMatrix.setTranslate(highlightWidth, 0f)
+            cachedSolidFeatherShader!!.setLocalMatrix(solidFeatherMatrix)
+            lastSolidFeatherHighlightWidth = highlightWidth
+        }
+        return cachedSolidFeatherShader!!
+    }
+
+    private fun getOrCreateSinglePassFeatherShader(
+        highlightWidth: Float,
+        featherWidth: Float,
+        bgColor: Int,
+        hlColor: Int
+    ): Shader {
+        val rebuild = cachedSinglePassShader == null ||
+            lastSinglePassFeatherWidth != featherWidth ||
+            lastSinglePassBgColor != bgColor ||
+            lastSinglePassHlColor != hlColor
+        if (rebuild) {
+            val hlBaseAlpha = Color.alpha(hlColor)
+            val hlRgb = hlColor and 0x00FFFFFF
+            val colors = IntArray(HIGHLIGHT_FEATHER_ALPHAS.size) { index ->
+                val srcAlpha = (hlBaseAlpha * HIGHLIGHT_FEATHER_ALPHAS[index] + 127) / 255
+                blendSrcOver((srcAlpha shl 24) or hlRgb, bgColor)
+            }
+            cachedSinglePassShader = LinearGradient(
+                0f,
+                0f,
+                featherWidth,
+                0f,
+                colors,
+                HIGHLIGHT_FEATHER_STOPS,
+                Shader.TileMode.CLAMP
+            )
+            lastSinglePassFeatherWidth = featherWidth
+            lastSinglePassBgColor = bgColor
+            lastSinglePassHlColor = hlColor
+        }
+        if (rebuild || abs(lastSinglePassHighlightWidth - highlightWidth) >= 0.5f) {
+            singlePassMatrix.setTranslate(highlightWidth, 0f)
+            cachedSinglePassShader!!.setLocalMatrix(singlePassMatrix)
+            lastSinglePassHighlightWidth = highlightWidth
+        }
+        return cachedSinglePassShader!!
+    }
+
+    private fun blendSrcOver(src: Int, dst: Int): Int {
+        val sa = Color.alpha(src)
+        if (sa == 0) return dst
+        if (sa == 255) return src
+        val da = Color.alpha(dst)
+        if (da == 0) return src
+        val invSa = 255 - sa
+        val outA = sa + (da * invSa + 127) / 255
+        if (outA <= 0) return Color.TRANSPARENT
+        val sr = Color.red(src)
+        val sg = Color.green(src)
+        val sb = Color.blue(src)
+        val dr = Color.red(dst)
+        val dg = Color.green(dst)
+        val db = Color.blue(dst)
+        val outR = ((sr * sa * 255 + dr * da * invSa) / (outA * 255)).coerceIn(0, 255)
+        val outG = ((sg * sa * 255 + dg * da * invSa) / (outA * 255)).coerceIn(0, 255)
+        val outB = ((sb * sa * 255 + db * da * invSa) / (outA * 255)).coerceIn(0, 255)
+        return Color.argb(outA, outR, outG, outB)
     }
 
     private fun getOrCreateAlphaMaskShader(
         highlightWidth: Float,
         featherWidth: Float
     ): Shader {
-        if (cachedAlphaMaskShader == null ||
-            lastAlphaMaskFeatherWidth != featherWidth ||
-            abs(lastHighlightWidth - highlightWidth) > 0.1f
-        ) {
+        val rebuild = cachedAlphaMaskShader == null || lastAlphaMaskFeatherWidth != featherWidth
+        if (rebuild) {
             cachedAlphaMaskShader = LinearGradient(
-                highlightWidth,
                 0f,
-                highlightWidth + featherWidth,
+                0f,
+                featherWidth,
                 0f,
                 HIGHLIGHT_FEATHER_COLORS,
                 HIGHLIGHT_FEATHER_STOPS,
                 Shader.TileMode.CLAMP
             )
             lastAlphaMaskFeatherWidth = featherWidth
+        }
+        if (rebuild || abs(lastHighlightWidth - highlightWidth) >= 0.5f) {
+            alphaMaskMatrix.setTranslate(highlightWidth, 0f)
+            cachedAlphaMaskShader!!.setLocalMatrix(alphaMaskMatrix)
             lastHighlightWidth = highlightWidth
         }
         return cachedAlphaMaskShader!!
+    }
+
+    private fun getOrCreateFeatherShader(base: Shader, mask: Shader): Shader {
+        if (cachedFeatherShader == null || featherBaseShader !== base || featherMaskShader !== mask) {
+            cachedFeatherShader = ComposeShader(base, mask, PorterDuff.Mode.DST_IN)
+            featherBaseShader = base
+            featherMaskShader = mask
+        }
+        return cachedFeatherShader!!
     }
 
     private class RainbowShaderCache {
         var shader: LinearGradient? = null
         var startX = Float.NaN
         var endX = Float.NaN
-        var colorsHash = 0
 
         fun clear() {
             shader = null
             startX = Float.NaN
             endX = Float.NaN
-            colorsHash = 0
         }
     }
 
     private companion object {
         const val HIGHLIGHT_FEATHER_WIDTH_FACTOR = 0.45f
+        val HIGHLIGHT_FEATHER_ALPHAS = intArrayOf(255, 244, 184, 92, 24, 0)
         val HIGHLIGHT_FEATHER_COLORS = intArrayOf(
             Color.BLACK,
             Color.argb(244, 0, 0, 0),

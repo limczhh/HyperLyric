@@ -14,6 +14,14 @@ import com.lidesheng.hyperlyric.lyric.model.LyricWord
 import com.lidesheng.hyperlyric.lyric.model.extensions.TimingNavigator
 import kotlin.math.min
 
+/** 获取文字绘制所需的实际宽度，复用调用方提供的 [bounds] 以避免预检构造完整词模型。 */
+internal fun measureLyricTextWidth(paint: Paint, text: String, bounds: Rect = Rect()): Float {
+    if (text.isEmpty()) return 0f
+    val measureWidth = paint.measureText(text)
+    paint.getTextBounds(text, 0, text.length, bounds)
+    return if (bounds.right > measureWidth) bounds.right.toFloat() else measureWidth
+}
+
 data class LyricModel(
     val begin: Long = 0,
     val end: Long = 0,
@@ -30,30 +38,16 @@ data class LyricModel(
     val wordTimingNavigator: TimingNavigator<WordModel> by lazy { TimingNavigator(words.toTypedArray()) }
     val isPlainText: Boolean = words.isEmpty()
 
+    private val lineBounds = Rect()
+
     fun updateSizes(paint: Paint) {
-        width = getTextFullWidth(paint, text)
+        width = measureLyricTextWidth(paint, text, lineBounds)
         var previous: WordModel? = null
         words.forEach { word ->
             word.updateSizes(previous, paint)
             previous = word
         }
         updateSustainStrengths(paint.textSize)
-    }
-
-    /**
-     * 获取文字绘制所需的实际宽度
-     */
-    private fun getTextFullWidth(paint: Paint, text: String): Float {
-        val measureWidth = paint.measureText(text)
-        val bounds = Rect()
-        paint.getTextBounds(text, 0, text.length, bounds)
-
-        // 如果 bounds.right 大于 measureWidth，说明文字向右侧溢出了
-        return if (bounds.right > measureWidth) {
-            bounds.right.toFloat()
-        } else {
-            measureWidth
-        }
     }
 
     private fun updateSustainStrengths(textSize: Float) {

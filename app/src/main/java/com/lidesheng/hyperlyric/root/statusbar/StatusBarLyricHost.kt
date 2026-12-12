@@ -483,7 +483,6 @@ internal class StatusBarLyricHost(
             }
             lyrics = RichLyricLineView(root.context).apply {
                 importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO
-                IslandLyricViewController.configureProjection(this)
                 gestureController = StatusBarLyricGestureController(
                     touchView = this,
                     nativeTouchHost = root,

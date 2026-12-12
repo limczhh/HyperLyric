@@ -3,6 +3,7 @@ package com.lidesheng.hyperlyric.root.island.config
 import android.content.SharedPreferences
 import com.lidesheng.hyperlyric.common.LyricTextColorStylePolicy
 import com.lidesheng.hyperlyric.common.RootConstants
+import com.lidesheng.hyperlyric.common.StatusBarLyricPreferences
 import com.lidesheng.hyperlyric.common.SuperIslandContentStylePolicy
 import com.lidesheng.hyperlyric.common.SuperIslandWidthPolicy
 import com.lidesheng.hyperlyric.common.SyllablePreferencePolicy
@@ -11,6 +12,7 @@ import com.lidesheng.hyperlyric.common.lyric.LyricContentDisplayPolicy
 import com.lidesheng.hyperlyric.root.presentation.LyricPresentationScheduler
 import com.lidesheng.hyperlyric.root.island.sizing.IslandSlotGeometryConfig
 import com.lidesheng.hyperlyric.root.utils.HookLogger
+import java.util.concurrent.atomic.AtomicLong
 
 /**
  * Reads one immutable Super Island slot configuration snapshot from preferences.
@@ -19,7 +21,49 @@ import com.lidesheng.hyperlyric.root.utils.HookLogger
  * one coherent snapshot instead of reading individual preferences at different times.
  */
 internal object IslandSlotRuntimeConfigReader {
+    private data class CachedSnapshot(
+        val generation: Long,
+        val config: IslandSlotRuntimeConfig
+    )
+
+    private val preferenceGeneration = AtomicLong(0L)
+    @Volatile
+    private var defaultCached: CachedSnapshot? = null
+    @Volatile
+    private var statusBarScopedCached: CachedSnapshot? = null
+
+    fun invalidateCache() {
+        preferenceGeneration.incrementAndGet()
+        defaultCached = null
+        statusBarScopedCached = null
+    }
+
     fun read(prefs: SharedPreferences): IslandSlotRuntimeConfig {
+        val generation = preferenceGeneration.get()
+        val isScoped = StatusBarLyricPreferences.resolveStoredKey(
+            prefs,
+            RootConstants.KEY_HOOK_TEXT_SIZE
+        ) != RootConstants.KEY_HOOK_TEXT_SIZE
+        val cached = if (isScoped) statusBarScopedCached else defaultCached
+        if (cached != null && cached.generation == generation) {
+            val presentation = LyricPresentationScheduler.snapshot(prefs)
+            return if (cached.config.presentation == presentation) {
+                cached.config
+            } else {
+                cached.config.copy(presentation = presentation)
+            }
+        }
+        val fresh = readUncached(prefs)
+        val snapshot = CachedSnapshot(generation, fresh)
+        if (isScoped) {
+            statusBarScopedCached = snapshot
+        } else {
+            defaultCached = snapshot
+        }
+        return fresh
+    }
+
+    private fun readUncached(prefs: SharedPreferences): IslandSlotRuntimeConfig {
         val syllableSettings = SyllablePreferencePolicy.read(prefs)
         val lyricContentDisplay = LyricContentDisplayPolicy.read(prefs)
         val activeMode = prefs.getInt(

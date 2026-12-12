@@ -140,7 +140,7 @@ object MediaMetadataHelper {
     fun getPlaybackPosition(context: Context, packageName: String): Long {
         if (packageName.isEmpty()) return -1
         return try {
-            estimatePlaybackPosition(findController(context, packageName)?.playbackState)
+            estimatePlaybackPosition(findControllerSelection(context, packageName)?.state)
         } catch (_: Exception) {
             -1
         }
@@ -155,10 +155,10 @@ object MediaMetadataHelper {
     fun getPlaybackProgress(context: Context, packageName: String): PlaybackProgress {
         if (packageName.isEmpty()) return PlaybackProgress()
         return try {
-            val controller = findController(context, packageName)
+            val selection = findControllerSelection(context, packageName)
                 ?: return PlaybackProgress()
-            val state = controller.playbackState
-            val duration = controller.metadata?.extractDuration() ?: -1L
+            val state = selection.state
+            val duration = selection.controller.metadata?.extractDuration() ?: -1L
             PlaybackProgress(
                 position = estimatePlaybackPosition(state),
                 duration = duration,
@@ -220,11 +220,19 @@ object MediaMetadataHelper {
         return (basePosition + elapsed * state.playbackSpeed).toLong().coerceAtLeast(0L)
     }
 
+    private data class ControllerSelection(val controller: MediaController, val state: PlaybackState?)
+
     private fun findController(
         context: Context,
         packageName: String,
         preferredSessionToken: MediaSession.Token? = null
-    ): MediaController? {
+    ): MediaController? = findControllerSelection(context, packageName, preferredSessionToken)?.controller
+
+    private fun findControllerSelection(
+        context: Context,
+        packageName: String,
+        preferredSessionToken: MediaSession.Token? = null
+    ): ControllerSelection? {
         ensureSessionSnapshot(context)
         selectController(activeControllers, packageName, preferredSessionToken)?.let { return it }
         refreshSessionSnapshot()
@@ -235,25 +243,27 @@ object MediaMetadataHelper {
         controllers: List<MediaController>,
         packageName: String,
         preferredSessionToken: MediaSession.Token? = null
-    ): MediaController? {
+    ): ControllerSelection? {
         if (preferredSessionToken != null) {
             return controllers.firstOrNull {
                 it.packageName == packageName && it.sessionToken == preferredSessionToken
-            }
+            }?.let { ControllerSelection(it, null) }
         }
         var latestController: MediaController? = null
+        var latestState: PlaybackState? = null
         var latestUpdateTime = Long.MIN_VALUE
         controllers.forEach { controller ->
             if (controller.packageName != packageName) return@forEach
             val state = controller.playbackState
-            if (state?.state == PlaybackState.STATE_PLAYING) return controller
+            if (state?.state == PlaybackState.STATE_PLAYING) return ControllerSelection(controller, state)
             val updateTime = state?.lastPositionUpdateTime ?: 0L
             if (latestController == null || updateTime > latestUpdateTime) {
                 latestController = controller
+                latestState = state
                 latestUpdateTime = updateTime
             }
         }
-        return latestController
+        return latestController?.let { ControllerSelection(it, latestState) }
     }
 
     private fun ensureSessionSnapshot(context: Context) {

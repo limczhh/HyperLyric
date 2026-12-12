@@ -60,7 +60,7 @@ class LyriconSource : LyricSource {
             HookLogger.w(TAG, "数据源启动延后: reason=application_unavailable")
             return
         }
-        val owner = LyricSessionArbiter(application, sink, 33L)
+        val owner = LyricSessionArbiter(application, sink, 100L)
         arbiter = owner
         owner.start()
         initializeSubscriber(application, owner)

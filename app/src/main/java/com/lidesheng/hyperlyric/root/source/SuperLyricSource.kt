@@ -84,7 +84,7 @@ class SuperLyricSource : LyricSource {
         private val arbiter = LyricSessionArbiter(
             context = application,
             downstream = sink,
-            sampleIntervalMs = 50L,
+            sampleIntervalMs = 100L,
             onOwnerRemoved = { key -> lastLyrics.remove(key) }
         )
 

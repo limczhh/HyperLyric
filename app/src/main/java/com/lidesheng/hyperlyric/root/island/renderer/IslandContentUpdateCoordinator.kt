@@ -144,8 +144,11 @@ internal object IslandContentUpdateCoordinator {
         config: IslandSlotRuntimeConfig,
         playbackActive: Boolean
     ) {
-        val mediaInfo = CurrentMediaInfoResolver.getMediaInfo(
-            view.context, LyriconDataBridge.currentLyricPackageName.orEmpty(), HookLogger
+        val currentPackage = LyriconDataBridge.currentLyricPackageName.orEmpty()
+        val mediaInfo = LyriconDataBridge.currentResolvedMediaInfo?.takeIf {
+            currentPackage.isEmpty() || it.identity.packageName == currentPackage
+        } ?: CurrentMediaInfoResolver.getMediaInfo(
+            view.context, currentPackage, HookLogger
         )
         updateLyricSlot(
             view,

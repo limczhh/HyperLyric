@@ -45,6 +45,9 @@ fun IRichLyricLine?.isCountdownLine(): Boolean =
 internal fun LyricLine?.isCountdownLine(): Boolean =
     this?.metadata?.getBoolean(METADATA_COUNTDOWN_LINE, false) == true
 
+internal fun LyricLine?.isAmllCountdownLine(): Boolean =
+    isCountdownLine() && this?.metadata?.get(METADATA_COUNTDOWN_STYLE) == CountdownDotStyle.AMLL.name
+
 internal fun LyricModel.isCountdownLine(): Boolean =
     metadata?.getBoolean(METADATA_COUNTDOWN_LINE, false) == true
 

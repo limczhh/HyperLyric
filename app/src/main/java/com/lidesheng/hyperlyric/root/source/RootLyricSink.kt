@@ -86,7 +86,7 @@ internal class RootLyricSink(
 
     private companion object {
         const val TAG = "RootLyricSink"
-        const val MIN_POSITION_DISPATCH_INTERVAL_MS = 33L
+        const val MIN_POSITION_DISPATCH_INTERVAL_MS = 100L
         const val MIN_VALID_PLAYBACK_SPEED = 0.1f
         const val MAX_VALID_PLAYBACK_SPEED = 4f
         const val SPEED_CHANGE_EPSILON = 0.01f

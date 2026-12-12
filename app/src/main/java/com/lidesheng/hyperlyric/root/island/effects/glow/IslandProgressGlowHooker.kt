@@ -20,6 +20,7 @@ import java.lang.ref.WeakReference
 import java.lang.reflect.Method
 import java.util.Collections
 import java.util.WeakHashMap
+import kotlin.math.abs
 
 internal object IslandProgressGlowHooker {
     private const val TAG = "IslandProgressGlowHooker"
@@ -84,12 +85,16 @@ internal object IslandProgressGlowHooker {
             IntArray(progressColors.size) { index -> opaque(progressColors[index]) }
         }
         val changed = synchronized(state) {
-            if (
+            val appearanceUnchanged =
                 state.initialized &&
-                state.fraction == normalizedFraction &&
                 state.progressColors.contentEquals(normalizedColors) &&
                 state.trackColor == trackColor &&
                 state.progressStyle == progressStyle
+            val pixelDelta = abs(normalizedFraction - state.fraction) *
+                state.effectiveTrackLength()
+            if (appearanceUnchanged &&
+                (state.fraction == normalizedFraction ||
+                    (normalizedFraction > 0f && normalizedFraction < 1f && pixelDelta < 0.5f))
             ) {
                 false
             } else {
@@ -170,7 +175,10 @@ internal object IslandProgressGlowHooker {
         private var trackRight = Float.NaN
         private var trackBottom = Float.NaN
         private var trackRadius = Float.NaN
+        @Volatile
         private var trackLength = 0f
+
+        fun effectiveTrackLength(): Float = if (trackLength > 0f) trackLength else 800f
         private var trackVersion = 0
         private var progressPathTrackVersion = -1
         private var progressPathFraction = Float.NaN

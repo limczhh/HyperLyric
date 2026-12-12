@@ -18,6 +18,7 @@ internal interface LineRenderer {
     var rightIfPossible: Boolean
 
     fun step(deltaNanos: Long, model: LyricModel, state: LineState, viewWidth: Int): Boolean
+    fun pendingDelayNanos(): Long = 0L
     fun draw(
         canvas: Canvas,
         model: LyricModel,

@@ -52,6 +52,9 @@ internal class SpaceGateScrollTextRenderer : LineRenderer {
     private var cachedBaseline = 0f
     private var cachedViewHeight = -1
 
+    override fun pendingDelayNanos(): Long =
+        if (isPendingDelay && delayRemainingNanos > 0L) delayRemainingNanos else 0L
+
     override fun step(
         deltaNanos: Long,
         model: LyricModel,
@@ -68,13 +71,17 @@ internal class SpaceGateScrollTextRenderer : LineRenderer {
             return false
         }
 
+        var stepNanos = deltaNanos
         if (isPendingDelay) {
             delayRemainingNanos -= deltaNanos
             if (delayRemainingNanos <= 0) {
+                val overflowNanos = -delayRemainingNanos
+                delayRemainingNanos = 0L
                 isPendingDelay = false
                 isRunning = true
                 if (_isAtTail) {
-                    // 尾部延时到期：立即 fall through 处理本帧移动，避免丢一帧
+                    // 尾部延时到期：只消耗超出等待期的余量，避免把休眠时长算成位移
+                    stepNanos = overflowNanos
                 } else {
                     return false
                 }
@@ -86,7 +93,7 @@ internal class SpaceGateScrollTextRenderer : LineRenderer {
         if (!isRunning) return false
 
         val unit = model.width + ghostSpacing
-        val deltaPx = scrollSpeed * (deltaNanos / 1_000_000f)
+        val deltaPx = scrollSpeed * (stepNanos / 1_000_000f)
         currentUnitOffset += deltaPx
 
         // 无限循环 + stopAtEnd + 有对端行: 在尾部暂停，等待对端行也到达尾部
