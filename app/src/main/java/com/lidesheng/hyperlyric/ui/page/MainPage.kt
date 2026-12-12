@@ -84,10 +84,14 @@ import top.yukonga.miuix.kmp.basic.BasicComponent
 import top.yukonga.miuix.kmp.basic.ButtonDefaults
 import top.yukonga.miuix.kmp.basic.Card
 import top.yukonga.miuix.kmp.basic.CardDefaults
+import top.yukonga.miuix.kmp.glass.GlassCardDefaults
 import top.yukonga.miuix.kmp.glass.GlassNavigationBar
 import top.yukonga.miuix.kmp.glass.GlassNavigationBarDefaults
 import top.yukonga.miuix.kmp.glass.GlassNavigationItem
+import com.lidesheng.hyperlyric.ui.utils.LocalAppBackdrop
+import com.lidesheng.hyperlyric.ui.utils.LocalBlurEnabled
 import com.lidesheng.hyperlyric.ui.utils.LocalGlassStyle
+import top.yukonga.miuix.kmp.material.isRuntimeShaderSupported
 import com.lidesheng.hyperlyric.ui.utils.rememberAdaptiveBottomBarBandBrush
 import top.yukonga.miuix.kmp.basic.FloatingNavigationBar
 import top.yukonga.miuix.kmp.basic.FloatingNavigationBarItem
@@ -317,6 +321,7 @@ fun MainPage() {
     // --- migration dialog ---
     val migrationSnackbarHostState = remember { SnackbarHostState() }
     val onOpenMigrationLink = rememberExternalLinkOpener(migrationSnackbarHostState)
+    val migrationDialogBlurActive = LocalBlurEnabled.current && isRuntimeShaderSupported() && LocalAppBackdrop.current != null
     AdaptiveDialog(
             title = migrationTitle,
             show = showMigrationDialog,
@@ -327,10 +332,14 @@ fun MainPage() {
                 Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                     Card(
                         modifier = Modifier.fillMaxWidth(),
-                        colors = CardDefaults.defaultColors(
-                            color = if (glassStyle) Color.Transparent else MiuixTheme.colorScheme.surface,
-                            contentColor = MiuixTheme.colorScheme.onSurface
-                        )
+                        colors = when {
+                            glassStyle && migrationDialogBlurActive -> GlassCardDefaults.colors()
+                            glassStyle -> GlassCardDefaults.colors(color = MiuixTheme.colorScheme.surfaceContainer)
+                            else -> CardDefaults.defaultColors(
+                                color = MiuixTheme.colorScheme.surfaceContainer,
+                                contentColor = MiuixTheme.colorScheme.onSurface
+                            )
+                        }
                     ) {
                         Column {
                             migrationNotes.flatMap { it.items }.forEach { item ->

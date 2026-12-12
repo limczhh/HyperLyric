@@ -22,6 +22,9 @@ import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.staticCompositionLocalOf
+import androidx.compose.animation.core.LinearEasing
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.tween
 import androidx.compose.animation.core.updateTransition
 import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.EaseInOut
@@ -40,8 +43,10 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.RectangleShape
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -116,7 +121,9 @@ import top.yukonga.miuix.kmp.blur.Backdrop
 import top.yukonga.miuix.kmp.blur.BlendColorEntry
 import top.yukonga.miuix.kmp.blur.BlurColors
 import top.yukonga.miuix.kmp.blur.LayerBackdrop
+import top.yukonga.miuix.kmp.blur.ProgressiveBlur
 import top.yukonga.miuix.kmp.material.isRuntimeShaderSupported
+import top.yukonga.miuix.kmp.blur.progressiveTextureBlur
 import top.yukonga.miuix.kmp.blur.rememberLayerBackdrop
 import top.yukonga.miuix.kmp.blur.textureBlur
 import top.yukonga.miuix.kmp.theme.MiuixTheme
@@ -328,29 +335,75 @@ fun AdaptiveTopAppBar(
         } else {
             { 0f }
         }
-        GlassTopAppBar(
-            title = title,
-            contentScrolled,
-            modifier = modifier,
-            contentModifier = contentModifier,
-            expandable = !wide,
-            progressiveBlur = isBlurActive,
-            backdrop = backdrop,
-            scrollBehavior = scrollBehavior,
-            backgroundAlpha = resolvedBackgroundAlpha,
-            bandBrush = bandBrush,
-            bandOverhang = GlassTopAppBarDefaults.BandOverhang,
-            navigationIcon = { CompositionLocalProvider(LocalInGlassBar provides true) { navigationIcon() } },
-            actions = { CompositionLocalProvider(LocalInGlassBar provides true) { actions() } },
-            bottomContent = {
-                CompositionLocalProvider(
-                    LocalBarBackdrop provides backdrop,
-                    LocalInGlassBottomContent provides true,
-                    LocalBarScrollBehavior provides scrollBehavior,
-                    LocalBarContentScrolled provides contentScrolled,
-                ) { bottomContent() }
-            },
+        val scrolledProgress by animateFloatAsState(
+            targetValue = if (contentScrolled) 1f else 0f,
+            animationSpec = tween(durationMillis = 100, easing = LinearEasing),
+            label = "glassTopBarFallbackMask",
         )
+        val fallbackGradient = remember { ProgressiveBlur.Top.copy(curve = 0.6f) }
+        val fallbackScrimBrush = remember(surfaceColor) {
+            Brush.verticalGradient(
+                0f to surfaceColor.copy(alpha = 0.56f),
+                0.25f to surfaceColor.copy(alpha = 0.48f),
+                0.5f to surfaceColor.copy(alpha = 0.34f),
+                0.75f to surfaceColor.copy(alpha = 0.16f),
+                0.9f to surfaceColor.copy(alpha = 0.05f),
+                1f to Color.Transparent,
+            )
+        }
+        val fallbackBandAlpha by remember(backdrop, wide, scrollBehavior) {
+            derivedStateOf {
+                if (backdrop == null || wide || scrollBehavior == null) {
+                    0f
+                } else {
+                    val collapsed = scrollBehavior.state.collapsedFraction.coerceIn(0f, 1f)
+                    scrolledProgress * (1f - collapsed)
+                }
+            }
+        }
+        Box {
+            if (backdrop != null && fallbackBandAlpha > 0.001f) {
+                Box(
+                    modifier = Modifier
+                        .matchParentSize()
+                        .graphicsLayer { alpha = fallbackBandAlpha }
+                        .progressiveTextureBlur(
+                            backdrop = backdrop,
+                            shape = RectangleShape,
+                            gradient = fallbackGradient,
+                            blurRadius = GlassTopAppBarDefaults.ProgressiveBlurRadius.value,
+                            enabled = true,
+                        )
+                        .drawWithContent {
+                            drawContent()
+                            drawRect(brush = fallbackScrimBrush)
+                        },
+                )
+            }
+            GlassTopAppBar(
+                title = title,
+                contentScrolled,
+                modifier = modifier,
+                contentModifier = contentModifier,
+                expandable = !wide,
+                progressiveBlur = isBlurActive,
+                backdrop = backdrop,
+                scrollBehavior = scrollBehavior,
+                backgroundAlpha = resolvedBackgroundAlpha,
+                bandBrush = bandBrush,
+                bandOverhang = GlassTopAppBarDefaults.BandOverhang,
+                navigationIcon = { CompositionLocalProvider(LocalInGlassBar provides true) { navigationIcon() } },
+                actions = { CompositionLocalProvider(LocalInGlassBar provides true) { actions() } },
+                bottomContent = {
+                    CompositionLocalProvider(
+                        LocalBarBackdrop provides backdrop,
+                        LocalInGlassBottomContent provides true,
+                        LocalBarScrollBehavior provides scrollBehavior,
+                        LocalBarContentScrolled provides contentScrolled,
+                    ) { bottomContent() }
+                },
+            )
+        }
     } else {
         val resolvedColor = if (color != Color.Unspecified && color != Color.Transparent) {
             color

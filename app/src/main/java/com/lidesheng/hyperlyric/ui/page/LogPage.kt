@@ -112,7 +112,7 @@ fun LogPage() {
     val exportSuccessMsg = stringResource(R.string.export_success)
     val exportFailedMsg = stringResource(R.string.format_export_failed)
 
-    val reloadAppLogs = remember {
+    val reloadAppLogs: () -> Unit = remember {
         {
             coroutineScope.launch {
                 appIsLoading = true
@@ -128,7 +128,7 @@ fun LogPage() {
         }
     }
 
-    val reloadModuleLogs = remember {
+    val reloadModuleLogs: () -> Unit = remember {
         {
             coroutineScope.launch {
                 moduleIsLoading = true
