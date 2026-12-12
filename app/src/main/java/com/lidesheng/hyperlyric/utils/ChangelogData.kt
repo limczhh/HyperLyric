@@ -10,6 +10,23 @@ object ChangelogData {
     fun getChangelog(): List<ChangelogItem> {
         return listOf(
             ChangelogItem(
+                version = "8.1-1946",
+                title = "优化了一些体验",
+                summary = "- 状态栏歌词手势新增“隐藏歌词”选项\n" +
+                        "- AMLL TTML 设置新增显示歌词作者开关（默认开启）\n" +
+                        "- 歌词增强新增缓存总览和搜索功能\n" +
+                        "- 恢复内置 lyricon central 功能\n" +
+                        "- 修复解除超级岛最大长度限制在平板上不生效的问题\n" +
+                        "- 修复预测性返回手势关闭但不生效的问题\n" +
+                        "- 修复 SystemUI 冷启动去优化并按 SuperLyricApi 4.0 重构注册链路\n" +
+                        "- 优化多处 UI 显示并给诗词卡片加上展开过渡\n" +
+                        "- 为歌词总开关接入主动热重载功能\n" +
+                        "- 优化系统界面性能损耗\n" +
+                        "- 增强移除超级岛媒体卡片下拉小窗白名单功能\n" +
+                        "- AMLL TTML 搜索未命中时去括号重搜\n" +
+                        "- 移除音频律动实时采样功能"
+            ),
+            ChangelogItem(
                 version = "8.0-1945",
                 title = "优化了一些体验",
                 summary = "- 占位符格式新增 AMLL 样式倒计时圆点\n" +

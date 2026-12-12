@@ -1,5 +1,5 @@
 [versions]
-agp = "9.2.1"
+agp = "9.3.0"
 coreKtx = "1.17.0"
 appcompat = "1.7.1"
 activity = "1.12.4"
