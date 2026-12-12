@@ -26,6 +26,7 @@ import com.lidesheng.hyperlyric.ui.page.LogPage
 import com.lidesheng.hyperlyric.ui.page.MainPage
 import com.lidesheng.hyperlyric.ui.page.PoetryPage
 import com.lidesheng.hyperlyric.ui.page.SettingsPage
+import com.lidesheng.hyperlyric.ui.page.ThemeSettingsPage
 import com.lidesheng.hyperlyric.ui.page.SetupPage
 import com.lidesheng.hyperlyric.ui.page.hooksettings.LyricAnimationPage
 import com.lidesheng.hyperlyric.ui.page.hooksettings.LyricSettingsPage
@@ -84,6 +85,7 @@ fun AppNavigation(startRoute: Route) {
                     entry<Route.Main> { MainPage() }
 
                     entry<Route.Settings> { SettingsPage() }
+                    entry<Route.ThemeSettings> { ThemeSettingsPage() }
                     entry<Route.LyricEnhancement> { LyricEnhancementPage() }
                     entry<Route.LyricEnhancementSettings> {
                         LyricEnhancementSettingsPage(it.featureId)

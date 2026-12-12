@@ -119,45 +119,9 @@ private fun LazyListScope.settingsSections(
     }
     item(key = "personalization_content") {
         val context = LocalContext.current
-        val activity = androidx.activity.compose.LocalActivity.current
+        val navigator = com.lidesheng.hyperlyric.ui.navigation.LocalNavigator.current
         val prefs =
             remember { context.getSharedPreferences(UIConstants.PREF_NAME, Context.MODE_PRIVATE) }
-        var themeMode by remember {
-            mutableIntStateOf(
-                prefs.getInt(
-                    UIConstants.KEY_THEME_MODE,
-                    UIConstants.DEFAULT_THEME_MODE
-                )
-            )
-        }
-        val themeOptions = listOf(
-            stringResource(R.string.theme_system),
-            stringResource(R.string.theme_light),
-            stringResource(R.string.theme_dark),
-            stringResource(R.string.theme_system_monet),
-            stringResource(R.string.theme_light_monet),
-            stringResource(R.string.theme_dark_monet)
-        )
-        var appLanguage by remember {
-            mutableIntStateOf(
-                prefs.getInt(
-                    UIConstants.KEY_APP_LANGUAGE,
-                    UIConstants.DEFAULT_APP_LANGUAGE
-                )
-            )
-        }
-        val uiStyle = com.lidesheng.hyperlyric.ui.utils.LocalUiStyle.current
-        val uiStyleOptions = listOf(
-            stringResource(R.string.ui_style_follow_system),
-            stringResource(R.string.ui_style_os3),
-            stringResource(R.string.ui_style_os4),
-        )
-        val languageOptions = listOf(
-            stringResource(R.string.language_system),
-            stringResource(R.string.language_simplified_chinese),
-            stringResource(R.string.language_english),
-            stringResource(R.string.language_arabic)
-        )
 
         Card(
             modifier = Modifier
@@ -166,119 +130,10 @@ private fun LazyListScope.settingsSections(
                 .fillMaxWidth()
         ) {
             Column {
-                AdaptiveOverlayDropdownPreference(
-                    title = stringResource(R.string.title_theme),
-                    items = themeOptions,
-                    selectedIndex = themeMode,
-                    onSelectedIndexChange = {
-                        themeMode = it; prefs.edit { putInt(UIConstants.KEY_THEME_MODE, it) }
-                    })
-                AdaptiveOverlayDropdownPreference(
-                    title = stringResource(R.string.title_app_language),
-                    items = languageOptions,
-                    selectedIndex = appLanguage,
-                    onSelectedIndexChange = {
-                        if (appLanguage == it) return@AdaptiveOverlayDropdownPreference
-                        appLanguage = it
-                        prefs.edit { putInt(UIConstants.KEY_APP_LANGUAGE, it) }
-                    }
+                ArrowPreference(
+                    title = stringResource(R.string.title_theme_settings),
+                    onClick = { navigator.navigate(Route.ThemeSettings) }
                 )
-                AdaptiveOverlayDropdownPreference(
-                    title = stringResource(R.string.title_ui_style),
-                    items = uiStyleOptions,
-                    selectedIndex = uiStyle,
-                    onSelectedIndexChange = { prefs.edit { putInt(UIConstants.KEY_UI_STYLE, it) } },
-                )
-                var floatingNavBarEnabled by remember {
-                    mutableStateOf(
-                        prefs.getBoolean(
-                            UIConstants.KEY_FLOATING_NAV_BAR,
-                            UIConstants.DEFAULT_FLOATING_NAV_BAR
-                        )
-                    )
-                }
-                if (!LocalGlassStyle.current) {
-                    SwitchPreference(
-                        title = stringResource(R.string.title_floating_nav),
-                        checked = floatingNavBarEnabled,
-                        onCheckedChange = {
-                            floatingNavBarEnabled = it; prefs.edit {
-                            putBoolean(
-                                UIConstants.KEY_FLOATING_NAV_BAR,
-                                it
-                            )
-                        }
-                        })
-                }
-                AnimatedVisibility(visible = themeMode >= 3) {
-                    var monetColorIndex by remember {
-                        mutableIntStateOf(
-                            prefs.getInt(
-                                UIConstants.KEY_MONET_COLOR,
-                                UIConstants.DEFAULT_MONET_COLOR
-                            )
-                        )
-                    }
-                    val monetOptions = listOf(
-                        stringResource(R.string.monet_default),
-                        stringResource(R.string.monet_blue),
-                        stringResource(R.string.monet_green),
-                        stringResource(R.string.monet_red),
-                        stringResource(R.string.monet_yellow),
-                        stringResource(R.string.monet_orange),
-                        stringResource(R.string.monet_purple),
-                        stringResource(R.string.monet_pink)
-                    )
-                    AdaptiveOverlayDropdownPreference(
-                        title = stringResource(R.string.title_monet),
-                        items = monetOptions,
-                        selectedIndex = monetColorIndex,
-                        onSelectedIndexChange = {
-                            monetColorIndex = it; prefs.edit {
-                            putInt(
-                                UIConstants.KEY_MONET_COLOR,
-                                it
-                            )
-                        }
-                        })
-                }
-                var enableBlur by remember {
-                    mutableStateOf(
-                        prefs.getBoolean(
-                            UIConstants.KEY_ENABLE_BLUR,
-                            UIConstants.DEFAULT_ENABLE_BLUR
-                        )
-                    )
-                }
-                SwitchPreference(
-                    title = stringResource(R.string.title_enable_blur),
-                    checked = enableBlur,
-                    onCheckedChange = {
-                        enableBlur = it; prefs.edit { putBoolean(UIConstants.KEY_ENABLE_BLUR, it) }
-                    }
-                )
-                var predictiveBackGestureEnabled by remember {
-                    mutableStateOf(
-                        prefs.getBoolean(
-                            UIConstants.KEY_PREDICTIVE_BACK_GESTURE,
-                            UIConstants.DEFAULT_PREDICTIVE_BACK_GESTURE
-                        )
-                    )
-                }
-                SwitchPreference(
-                    title = stringResource(R.string.title_predictive_back),
-                    checked = predictiveBackGestureEnabled,
-                    onCheckedChange = {
-                        predictiveBackGestureEnabled = it
-                        prefs.edit {
-                            putBoolean(
-                                UIConstants.KEY_PREDICTIVE_BACK_GESTURE,
-                                it
-                            )
-                        }
-                        com.lidesheng.hyperlyric.ui.utils.AppUtils.applyPredictiveBackGesture(context, it)
-                        activity?.recreate()
-                    })
                 var excludeFromRecents by remember {
                     mutableStateOf(
                         prefs.getBoolean(
@@ -321,24 +176,6 @@ private fun LazyListScope.settingsSections(
                             if (isHidden) PackageManager.COMPONENT_ENABLED_STATE_DISABLED else PackageManager.COMPONENT_ENABLED_STATE_ENABLED,
                             PackageManager.DONT_KILL_APP
                         )
-                    }
-                )
-                var hideHomePoetryCard by remember {
-                    mutableStateOf(
-                        prefs.getBoolean(
-                            UIConstants.KEY_HIDE_HOME_POETRY_CARD,
-                            UIConstants.DEFAULT_HIDE_HOME_POETRY_CARD
-                        )
-                    )
-                }
-                SwitchPreference(
-                    title = stringResource(R.string.title_hide_home_poetry_card),
-                    checked = hideHomePoetryCard,
-                    onCheckedChange = {
-                        hideHomePoetryCard = it
-                        prefs.edit {
-                            putBoolean(UIConstants.KEY_HIDE_HOME_POETRY_CARD, it)
-                        }
                     }
                 )
                 var disableBuiltinCentral by remember {

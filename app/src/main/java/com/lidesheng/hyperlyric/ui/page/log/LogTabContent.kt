@@ -2,8 +2,15 @@
 
 package com.lidesheng.hyperlyric.ui.page.log
 
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.size
+import top.yukonga.miuix.kmp.basic.Icon
+import top.yukonga.miuix.kmp.icon.MiuixIcons
+import top.yukonga.miuix.kmp.icon.symbol.NoContent
+import top.yukonga.miuix.kmp.symbol.rememberSymbolPainter
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
@@ -15,6 +22,7 @@ import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.lidesheng.hyperlyric.R
@@ -85,10 +93,27 @@ fun LogTabContent(
                                 modifier = Modifier.fillParentMaxSize(),
                                 contentAlignment = Alignment.Center
                             ) {
-                                Text(
-                                    stringResource(R.string.no_logs_found),
-                                    color = MiuixTheme.colorScheme.onSurfaceSecondary
-                                )
+                                val emptyColor = MiuixTheme.colorScheme.onSurfaceSecondary
+                                Column(
+                                    modifier = Modifier.alpha(0.55f),
+                                    horizontalAlignment = Alignment.CenterHorizontally,
+                                    verticalArrangement = Arrangement.spacedBy(8.dp)
+                                ) {
+                                    Icon(
+                                        painter = rememberSymbolPainter(
+                                            symbol = MiuixIcons.Symbol.NoContent,
+                                            defaultSize = 64.dp,
+                                        ),
+                                        contentDescription = null,
+                                        tint = emptyColor,
+                                        modifier = Modifier.size(64.dp)
+                                    )
+                                    Text(
+                                        text = stringResource(R.string.no_logs_found),
+                                        style = MiuixTheme.textStyles.headline1,
+                                        color = emptyColor
+                                    )
+                                }
                             }
                         }
                     } else {

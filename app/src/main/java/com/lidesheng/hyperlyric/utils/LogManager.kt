@@ -157,8 +157,6 @@ object LogManager : HyperLogger {
             checkProcess.waitFor()
 
             if (foundDir == null) {
-                val msg = context.getString(R.string.lsposed_not_found)
-                entries.add(LogEntry("NOW", "W", context.getString(R.string.tag_logger), msg, rawLog = msg))
                 return@withContext entries
             }
 
@@ -175,8 +173,6 @@ object LogManager : HyperLogger {
             listProcess.waitFor()
 
             if (logFiles.isEmpty()) {
-                val msg = context.getString(R.string.format_log_files_not_found, dirsArg)
-                entries.add(LogEntry("NOW", "W", context.getString(R.string.tag_logger), msg, rawLog = msg))
                 return@withContext entries
             }
 
@@ -241,11 +237,6 @@ object LogManager : HyperLogger {
                 }
             }
             process.waitFor()
-
-            if (entries.isEmpty()) {
-                val msg = context.getString(R.string.format_logs_scanned_no_match, logFiles.size, dirsArg)
-                entries.add(LogEntry("NOW", "I", context.getString(R.string.tag_logger), msg, rawLog = msg))
-            }
         } catch (e: Exception) {
             val msg = if (e.message?.contains("Permission denied") == true ||
                           e.message?.contains("su:") == true ||

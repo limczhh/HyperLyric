@@ -57,6 +57,9 @@
     <string name="title_settings_page">应用设置</string>
     <string name="back">返回</string>
     <string name="title_personalization">个性化设置</string>
+<string name="title_theme_settings">主题设置</string>
+<string name="title_theme_follow_system">跟随系统</string>
+<string name="title_theme_enable_monet">莫奈色</string>
     <string name="theme_system">跟随系统</string>
     <string name="theme_light">浅色</string>
     <string name="theme_dark">深色</string>

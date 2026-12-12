@@ -57,6 +57,9 @@
     <string name="title_settings_page">App Settings</string>
     <string name="back">Back</string>
     <string name="title_personalization">Personalization</string>
+<string name="title_theme_settings">Theme Settings</string>
+<string name="title_theme_follow_system">Follow System</string>
+<string name="title_theme_enable_monet">Monet</string>
     <string name="theme_system">Follow System</string>
     <string name="theme_light">Light</string>
     <string name="theme_dark">Dark</string>

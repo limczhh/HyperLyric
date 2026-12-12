@@ -19,6 +19,8 @@ import androidx.compose.ui.platform.LocalView
 import androidx.core.view.WindowCompat
 import com.lidesheng.hyperlyric.common.UIConstants
 import top.yukonga.miuix.kmp.theme.ColorSchemeMode
+import top.yukonga.miuix.kmp.theme.ThemeColorSpec
+import top.yukonga.miuix.kmp.theme.ThemePaletteStyle
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 import top.yukonga.miuix.kmp.theme.ThemeController
 
@@ -111,7 +113,12 @@ object ThemeUtils {
                 7 -> androidx.compose.ui.graphics.Color(0xFFE91E63) // 粉色
                 else -> null
             }
-            ThemeController(colorSchemeMode = mode, keyColor = keyColor)
+            ThemeController(
+            colorSchemeMode = mode,
+            keyColor = keyColor,
+            paletteStyle = ThemePaletteStyle.Cmf,
+            colorSpec = ThemeColorSpec.Spec2025
+        )
         }
 
         val view = LocalView.current
