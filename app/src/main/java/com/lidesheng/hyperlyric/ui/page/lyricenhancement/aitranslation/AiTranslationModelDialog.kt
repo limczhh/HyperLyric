@@ -1,4 +1,4 @@
-package com.lidesheng.hyperlyric.ui.page.lyricenhancement
+﻿package com.lidesheng.hyperlyric.ui.page.lyricenhancement.aitranslation
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -299,3 +299,5 @@ internal fun AiTranslationModelDialog(
         }
     }
 }
+
+

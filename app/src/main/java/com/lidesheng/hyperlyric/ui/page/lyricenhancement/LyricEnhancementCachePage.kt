@@ -1,0 +1,525 @@
+package com.lidesheng.hyperlyric.ui.page.lyricenhancement
+
+import android.text.format.Formatter
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.WindowInsetsSides
+import androidx.compose.foundation.layout.asPaddingValues
+import androidx.compose.foundation.layout.captionBar
+import androidx.compose.foundation.layout.displayCutout
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.only
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.systemBars
+import androidx.compose.foundation.layout.union
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyItemScope
+import androidx.compose.foundation.lazy.LazyListScope
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import com.lidesheng.hyperlyric.R
+import com.lidesheng.hyperlyric.common.LyricEnhancementCacheDetailLabels
+import com.lidesheng.hyperlyric.common.LyricEnhancementCacheEntry
+import com.lidesheng.hyperlyric.common.LyricEnhancementConstants
+import com.lidesheng.hyperlyric.ui.component.SimpleDialog
+import com.lidesheng.hyperlyric.ui.navigation.LocalNavigator
+import com.lidesheng.hyperlyric.ui.navigation.Route
+import com.lidesheng.hyperlyric.ui.page.hooksettings.lyrics.common.XposedLyricSettingPage
+import com.lidesheng.hyperlyric.ui.utils.AdaptiveIconButton
+import com.lidesheng.hyperlyric.ui.utils.AdaptiveTopBarIcon
+import com.lidesheng.hyperlyric.ui.utils.rememberBlurBackdrop
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import top.yukonga.miuix.kmp.basic.BasicComponent
+import top.yukonga.miuix.kmp.basic.Card
+import top.yukonga.miuix.kmp.basic.InfiniteProgressIndicator
+import top.yukonga.miuix.kmp.basic.SnackbarDuration
+import top.yukonga.miuix.kmp.basic.SnackbarHostState
+import top.yukonga.miuix.kmp.basic.Text
+import top.yukonga.miuix.kmp.glass.GlassSearchOverlay
+import top.yukonga.miuix.kmp.glass.GlassSearchOverlayDefaults
+import top.yukonga.miuix.kmp.icon.MiuixIcons
+import top.yukonga.miuix.kmp.icon.symbol.Delete
+import top.yukonga.miuix.kmp.icon.symbol.Search
+import top.yukonga.miuix.kmp.preference.ArrowPreference
+import top.yukonga.miuix.kmp.theme.MiuixTheme
+
+internal object AiTranslationCacheEntriesVersion {
+    var version by mutableIntStateOf(0)
+}
+
+internal object AmllTtmlCacheEntriesVersion {
+    var version by mutableIntStateOf(0)
+}
+
+private sealed interface CachePageState {
+    data object Loading : CachePageState
+    data object Empty : CachePageState
+    data class Failure(val message: String) : CachePageState
+    data class Entries(val entries: List<LyricEnhancementCacheEntry>) : CachePageState
+}
+
+@Composable
+internal fun AiTranslationCachePage() {
+    val navigator = LocalNavigator.current
+    val unknownValue = stringResource(R.string.lyric_enhancement_cache_unknown_value)
+    val languageLabel = stringResource(R.string.label_ai_translation_cache_language)
+    val modelLabel = stringResource(R.string.label_ai_translation_cache_model)
+
+    LyricEnhancementCachePageContent(
+        title = stringResource(R.string.title_ai_translation_cache),
+        featureId = LyricEnhancementConstants.AI_TRANSLATION_FEATURE_ID,
+        entriesVersion = AiTranslationCacheEntriesVersion.version,
+        onNavigateDetail = { entry ->
+            val details = entry.details.associate { it.label to it.value }
+            navigator.navigate(
+                Route.AiTranslationCacheDetail(
+                    entryId = entry.id,
+                    title = entry.title,
+                    sizeBytes = entry.sizeBytes,
+                    updatedAtEpochMs = entry.updatedAtEpochMs,
+                    details = listOf(
+                        Route.CacheDetailLine(
+                            languageLabel,
+                            details[LyricEnhancementCacheDetailLabels.AI_TRANSLATION_LANGUAGE]
+                                ?.takeIf(String::isNotBlank)
+                                ?: unknownValue
+                        ),
+                        Route.CacheDetailLine(
+                            modelLabel,
+                            details[LyricEnhancementCacheDetailLabels.AI_TRANSLATION_MODEL]
+                                ?.takeIf(String::isNotBlank)
+                                ?: unknownValue
+                        )
+                    )
+                )
+            )
+        }
+    )
+}
+
+@Composable
+internal fun AmllTtmlCachePage() {
+    val navigator = LocalNavigator.current
+
+    LyricEnhancementCachePageContent(
+        title = stringResource(R.string.title_amll_ttml_cache),
+        featureId = LyricEnhancementConstants.AMLL_TTML_FEATURE_ID,
+        entriesVersion = AmllTtmlCacheEntriesVersion.version,
+        onNavigateDetail = { entry ->
+            navigator.navigate(
+                Route.AmllTtmlCacheDetail(
+                    entryId = entry.id,
+                    title = entry.title,
+                    artist = entry.artist,
+                    sizeBytes = entry.sizeBytes,
+                    updatedAtEpochMs = entry.updatedAtEpochMs,
+                    details = entry.details.map {
+                        Route.CacheDetailLine(it.label, it.value)
+                    }
+                )
+            )
+        }
+    )
+}
+
+@Composable
+private fun LyricEnhancementCachePageContent(
+    title: String,
+    featureId: String,
+    entriesVersion: Int,
+    onNavigateDetail: (LyricEnhancementCacheEntry) -> Unit,
+) {
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+    val snackbarHostState = remember { SnackbarHostState() }
+    val sender = remember(context) { LyricEnhancementCacheCommandSender(context) }
+
+    val loadingText = stringResource(R.string.lyric_enhancement_cache_loading)
+    val emptyText = stringResource(R.string.lyric_enhancement_cache_empty)
+    val unavailableText = stringResource(R.string.toast_lyric_enhancement_cache_unavailable)
+    val failedText = stringResource(R.string.toast_lyric_enhancement_cache_failed)
+    val retryText = stringResource(R.string.lyric_enhancement_cache_retry)
+    val deleteAllText = stringResource(R.string.title_lyric_enhancement_cache_clear_all)
+    val deleteSuccessText = stringResource(R.string.toast_lyric_enhancement_cache_entry_cleared)
+    val deleteAllSuccessText = stringResource(
+        R.string.toast_lyric_enhancement_cache_all_cleared
+    )
+
+    var state by remember { mutableStateOf<CachePageState>(CachePageState.Loading) }
+    var busy by remember { mutableStateOf(false) }
+    var initialLoadCompleted by remember { mutableStateOf(false) }
+    var isRefreshing by remember { mutableStateOf(false) }
+    var showClearAllDialog by remember { mutableStateOf(false) }
+    var searchExpanded by rememberSaveable { mutableStateOf(false) }
+    var seenEntriesVersion by remember { mutableStateOf(entriesVersion) }
+
+    fun loadEntries(refresh: Boolean = false) {
+        if (busy) return
+        busy = true
+        if (refresh) {
+            isRefreshing = true
+        } else {
+            state = CachePageState.Loading
+        }
+        scope.launch {
+            try {
+                val outcome = withContext(Dispatchers.IO) {
+                    sender.listEntries(featureId)
+                }
+                state = when (outcome) {
+                    is LyricEnhancementCacheOperationOutcome.Completed -> {
+                        if (outcome.response.success) {
+                            outcome.response.entries.takeIf { it.isNotEmpty() }
+                                ?.let(CachePageState::Entries)
+                                ?: CachePageState.Empty
+                        } else {
+                            CachePageState.Failure(unavailableText)
+                        }
+                    }
+
+                    is LyricEnhancementCacheOperationOutcome.Unavailable ->
+                        CachePageState.Failure(unavailableText)
+
+                    is LyricEnhancementCacheOperationOutcome.Failed ->
+                        CachePageState.Failure(failedText)
+                }
+                initialLoadCompleted = true
+            } finally {
+                busy = false
+                isRefreshing = false
+            }
+        }
+    }
+
+    fun clearAll() {
+        if (busy) return
+        busy = true
+        scope.launch {
+            try {
+                val outcome = withContext(Dispatchers.IO) {
+                    sender.clearAll(featureId)
+                }
+                when (outcome) {
+                    is LyricEnhancementCacheOperationOutcome.Completed -> {
+                        if (outcome.response.success) {
+                            state = CachePageState.Empty
+                            snackbarHostState.showSnackbar(
+                                deleteAllSuccessText,
+                                duration = SnackbarDuration.Custom(2500L)
+                            )
+                        } else {
+                            snackbarHostState.showSnackbar(
+                                unavailableText,
+                                duration = SnackbarDuration.Custom(2500L)
+                            )
+                        }
+                    }
+
+                    is LyricEnhancementCacheOperationOutcome.Unavailable ->
+                        snackbarHostState.showSnackbar(
+                            unavailableText,
+                            duration = SnackbarDuration.Custom(2500L)
+                        )
+
+                    is LyricEnhancementCacheOperationOutcome.Failed ->
+                        snackbarHostState.showSnackbar(
+                            failedText,
+                            duration = SnackbarDuration.Custom(2500L)
+                        )
+                }
+            } finally {
+                busy = false
+            }
+        }
+    }
+
+    LaunchedEffect(entriesVersion) {
+        val deletedSinceLastLoad = entriesVersion != seenEntriesVersion
+        seenEntriesVersion = entriesVersion
+        loadEntries(refresh = deletedSinceLastLoad)
+        if (deletedSinceLastLoad) {
+            snackbarHostState.showSnackbar(
+                deleteSuccessText,
+                duration = SnackbarDuration.Custom(2500L)
+            )
+        }
+    }
+
+    val blurActive = rememberBlurBackdrop() != null
+    val searchSafeInsets = WindowInsets.systemBars
+        .union(WindowInsets.captionBar)
+        .union(WindowInsets.displayCutout)
+    val searchTopInsets = searchSafeInsets.only(WindowInsetsSides.Top)
+    val searchHorizontalInsets = searchSafeInsets.only(WindowInsetsSides.Horizontal)
+    val searchListState = rememberLazyListState()
+    val searchBarSpace = GlassSearchOverlayDefaults.BarHeight +
+        GlassSearchOverlayDefaults.VerticalPadding * 2
+
+    Box(modifier = Modifier.fillMaxSize()) {
+        XposedLyricSettingPage(
+            title = title,
+            snackbarHostState = snackbarHostState,
+            isInitialLoading = !initialLoadCompleted && state is CachePageState.Loading,
+            isRefreshing = isRefreshing,
+            onRefresh = { loadEntries(refresh = true) },
+            topBarActions = {
+                AdaptiveIconButton(
+                    onClick = { searchExpanded = true },
+                    enabled = state is CachePageState.Entries
+                ) {
+                    AdaptiveTopBarIcon(
+                        symbol = MiuixIcons.Symbol.Search,
+                        contentDescription = stringResource(R.string.search)
+                    )
+                }
+                Spacer(modifier = Modifier.width(8.dp))
+                AdaptiveIconButton(
+                    onClick = { showClearAllDialog = true },
+                    enabled = !busy
+                ) {
+                    AdaptiveTopBarIcon(
+                        symbol = MiuixIcons.Symbol.Delete,
+                        contentDescription = stringResource(R.string.delete)
+                    )
+                }
+            }
+        ) {
+            when (val current = state) {
+                CachePageState.Loading -> cacheStatusItem("loading", loadingText, true)
+                CachePageState.Empty -> cacheStatusItem("empty", emptyText)
+                is CachePageState.Failure -> {
+                    cacheStatusItem("failure", current.message)
+                    item(key = "retry") {
+                        Card(
+                            modifier = Modifier
+                                .padding(horizontal = 12.dp)
+                                .padding(bottom = 12.dp)
+                                .fillMaxWidth()
+                        ) {
+                            ArrowPreference(
+                                title = retryText,
+                                enabled = !busy,
+                                onClick = { loadEntries() }
+                            )
+                        }
+                    }
+                }
+
+                is CachePageState.Entries -> {
+                    items(current.entries, key = { it.id }) { entry ->
+                        CacheEntryCard(entry, busy) {
+                            onNavigateDetail(entry)
+                        }
+                    }
+                }
+            }
+        }
+
+        GlassSearchOverlay(
+            expanded = searchExpanded,
+            onDismissRequest = { searchExpanded = false },
+            scrollMaterialThreshold = GlassSearchOverlayDefaults.VerticalPadding + 4.dp,
+            label = stringResource(R.string.search),
+            scrollOffset = {
+                when {
+                    searchListState.layoutInfo.totalItemsCount == 0 -> 0f
+                    searchListState.firstVisibleItemIndex > 0 -> Float.MAX_VALUE
+                    else -> searchListState.firstVisibleItemScrollOffset.toFloat()
+                }
+            },
+            topInsets = searchTopInsets,
+            blurEnabled = blurActive,
+            horizontalInsetsModifier = Modifier.windowInsetsPadding(searchHorizontalInsets),
+        ) { query ->
+            val allEntries = (state as? CachePageState.Entries)?.entries.orEmpty()
+            val filtered = remember(query, allEntries) {
+                if (query.isBlank()) {
+                    emptyList()
+                } else {
+                    allEntries.filter { entry ->
+                        entry.title.contains(query, ignoreCase = true) ||
+                            (entry.artist?.contains(query, ignoreCase = true) == true)
+                    }
+                }
+            }
+            LazyColumn(
+                state = searchListState,
+                modifier = Modifier
+                    .fillMaxSize()
+                    .windowInsetsPadding(searchHorizontalInsets),
+                contentPadding = PaddingValues(
+                    top = searchTopInsets.asPaddingValues().calculateTopPadding() + searchBarSpace,
+                    bottom = 16.dp,
+                ),
+            ) {
+                items(filtered, key = { it.id }) { entry ->
+                    CacheEntryCard(entry, busy) {
+                        onNavigateDetail(entry)
+                    }
+                }
+            }
+        }
+    }
+
+    SimpleDialog(
+        show = showClearAllDialog,
+        title = deleteAllText,
+        summary = stringResource(R.string.dialog_lyric_enhancement_cache_clear_all_summary),
+        onDismiss = { showClearAllDialog = false },
+        onConfirm = ::clearAll
+    )
+}
+
+@Composable
+private fun LazyItemScope.CacheEntryCard(
+    entry: LyricEnhancementCacheEntry,
+    busy: Boolean,
+    onClick: () -> Unit,
+) {
+    Card(
+        modifier = Modifier
+            .padding(horizontal = 12.dp)
+            .padding(bottom = 12.dp)
+            .fillMaxWidth()
+    ) {
+        ArrowPreference(
+            title = entry.title,
+            summary = entry.artist ?: stringResource(R.string.lyric_enhancement_cache_unknown_artist),
+            enabled = !busy,
+            holdDownState = false,
+            onClick = onClick
+        )
+    }
+}
+
+@Composable
+internal fun LyricEnhancementCacheSummaryCard(
+    featureId: String,
+    refreshTrigger: Int
+) {
+    val context = LocalContext.current
+    val sender = remember(context) { LyricEnhancementCacheCommandSender(context) }
+    var entries by remember(featureId) { mutableStateOf<List<LyricEnhancementCacheEntry>?>(null) }
+    var isLoading by remember(featureId) { mutableStateOf(true) }
+
+    LaunchedEffect(featureId, refreshTrigger) {
+        isLoading = true
+        val outcome = withContext(Dispatchers.IO) {
+            sender.listEntries(featureId)
+        }
+        entries = when (outcome) {
+            is LyricEnhancementCacheOperationOutcome.Completed -> outcome.response.entries
+            else -> null
+        }
+        isLoading = false
+    }
+
+    val countText = when {
+        isLoading && entries == null -> "..."
+        entries == null -> "--"
+        else -> stringResource(R.string.unit_lyric_enhancement_cache_songs, entries!!.size)
+    }
+    val sizeText = when {
+        isLoading && entries == null -> "..."
+        entries == null -> "--"
+        else -> Formatter.formatShortFileSize(
+            context,
+            entries!!.sumOf { (it.sizeBytes ?: 0L).coerceAtLeast(0L) }
+        )
+    }
+
+    Card(
+        modifier = Modifier
+            .padding(horizontal = 12.dp)
+            .padding(bottom = 12.dp)
+            .fillMaxWidth()
+    ) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 16.dp, vertical = 14.dp),
+            horizontalArrangement = Arrangement.spacedBy(12.dp)
+        ) {
+            Column(
+                modifier = Modifier.weight(1f),
+                verticalArrangement = Arrangement.spacedBy(4.dp)
+            ) {
+                Text(
+                    text = countText,
+                    style = MiuixTheme.textStyles.title4,
+                    fontWeight = FontWeight.SemiBold,
+                    color = MiuixTheme.colorScheme.onSurface
+                )
+                Text(
+                    text = stringResource(R.string.label_lyric_enhancement_cache_count),
+                    style = MiuixTheme.textStyles.body2,
+                    color = MiuixTheme.colorScheme.onSurfaceVariantSummary
+                )
+            }
+            Column(
+                modifier = Modifier.weight(1f),
+                verticalArrangement = Arrangement.spacedBy(4.dp)
+            ) {
+                Text(
+                    text = sizeText,
+                    style = MiuixTheme.textStyles.title4,
+                    fontWeight = FontWeight.SemiBold,
+                    color = MiuixTheme.colorScheme.onSurface
+                )
+                Text(
+                    text = stringResource(R.string.label_lyric_enhancement_cache_size),
+                    style = MiuixTheme.textStyles.body2,
+                    color = MiuixTheme.colorScheme.onSurfaceVariantSummary
+                )
+            }
+        }
+    }
+}
+
+private fun LazyListScope.cacheStatusItem(
+    key: String,
+    text: String,
+    loading: Boolean = false,
+) {
+    item(key = key) {
+        Card(
+            modifier = Modifier
+                .padding(horizontal = 12.dp)
+                .padding(bottom = 12.dp)
+                .fillMaxWidth()
+        ) {
+            BasicComponent(
+                title = text,
+                startAction = if (loading) {
+                    { InfiniteProgressIndicator() }
+                } else {
+                    null
+                }
+            )
+        }
+    }
+}

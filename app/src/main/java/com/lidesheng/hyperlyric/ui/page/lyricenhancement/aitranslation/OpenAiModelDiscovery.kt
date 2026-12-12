@@ -1,4 +1,4 @@
-package com.lidesheng.hyperlyric.ui.page.lyricenhancement
+﻿package com.lidesheng.hyperlyric.ui.page.lyricenhancement.aitranslation
 
 import com.lidesheng.hyperlyric.common.RootConstants
 import kotlinx.coroutines.Dispatchers
@@ -132,3 +132,5 @@ internal object OpenAiModelDiscovery {
         return candidates.distinct()
     }
 }
+
+

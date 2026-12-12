@@ -1,4 +1,4 @@
-package com.lidesheng.hyperlyric.ui.page.lyricenhancement
+﻿package com.lidesheng.hyperlyric.ui.page.lyricenhancement
 
 import com.lidesheng.hyperlyric.ui.utils.pageContentPadding
 import androidx.compose.foundation.layout.Arrangement
@@ -59,7 +59,44 @@ import java.text.DateFormat
 import java.util.Date
 
 @Composable
+internal fun AiTranslationCacheDetailPage(route: Route.AiTranslationCacheDetail) {
+    LyricEnhancementCacheDetailPageContent(
+        featureId = LyricEnhancementConstants.AI_TRANSLATION_FEATURE_ID,
+        fallbackTitle = stringResource(R.string.title_ai_translation_cache_detail),
+        entryId = route.entryId,
+        title = route.title,
+        sizeBytes = route.sizeBytes,
+        updatedAtEpochMs = route.updatedAtEpochMs,
+        details = route.details,
+        onDeleted = { AiTranslationCacheEntriesVersion.version++ }
+    )
+}
+
+@Composable
 internal fun AmllTtmlCacheDetailPage(route: Route.AmllTtmlCacheDetail) {
+    LyricEnhancementCacheDetailPageContent(
+        featureId = LyricEnhancementConstants.AMLL_TTML_FEATURE_ID,
+        fallbackTitle = stringResource(R.string.title_amll_ttml_cache_detail),
+        entryId = route.entryId,
+        title = route.title,
+        sizeBytes = route.sizeBytes,
+        updatedAtEpochMs = route.updatedAtEpochMs,
+        details = route.details,
+        onDeleted = { AmllTtmlCacheEntriesVersion.version++ }
+    )
+}
+
+@Composable
+private fun LyricEnhancementCacheDetailPageContent(
+    featureId: String,
+    fallbackTitle: String,
+    entryId: String,
+    title: String,
+    sizeBytes: Long?,
+    updatedAtEpochMs: Long?,
+    details: List<Route.CacheDetailLine>,
+    onDeleted: () -> Unit,
+) {
     val context = LocalContext.current
     val navigator = LocalNavigator.current
     val sender = remember(context) { LyricEnhancementCacheCommandSender(context) }
@@ -79,16 +116,15 @@ internal fun AmllTtmlCacheDetailPage(route: Route.AmllTtmlCacheDetail) {
         scope.launch {
             val outcome = withContext(Dispatchers.IO) {
                 sender.clearEntry(
-                    featureId = LyricEnhancementConstants.AMLL_TTML_FEATURE_ID,
-                    entryId = route.entryId
+                    featureId = featureId,
+                    entryId = entryId
                 )
             }
             requestInFlight = false
             if (outcome is LyricEnhancementCacheOperationOutcome.Completed &&
                 outcome.response.success
             ) {
-                // The list page owns the snackbar because this page is popped immediately.
-                AmllTtmlCacheEntriesVersion.version++
+                onDeleted()
                 navigator.pop()
             } else {
                 snackbarHostState.showSnackbar(
@@ -108,10 +144,10 @@ internal fun AmllTtmlCacheDetailPage(route: Route.AmllTtmlCacheDetail) {
         show = showDeleteDialog,
         onDismissRequest = { showDeleteDialog = false }
     ) {
-        CacheConfirmContent(
+        AiTranslationCacheConfirmContent(
             message = stringResource(
                 R.string.dialog_lyric_enhancement_cache_clear_entry_summary,
-                route.title
+                title
             ),
             confirmText = stringResource(R.string.confirm),
             cancelText = stringResource(R.string.cancel),
@@ -131,9 +167,7 @@ internal fun AmllTtmlCacheDetailPage(route: Route.AmllTtmlCacheDetail) {
             BlurredBar(backdrop, blurActive) {
                 AdaptiveTopAppBar(
                     color = barColor,
-                    title = route.title.ifBlank {
-                        stringResource(R.string.title_amll_ttml_cache_detail)
-                    },
+                    title = title.ifBlank { fallbackTitle },
                     scrollBehavior = topAppBarScrollBehavior,
                     isContentScrolled = lazyListState.canScrollBackward,
                     navigationIcon = {
@@ -170,7 +204,10 @@ internal fun AmllTtmlCacheDetailPage(route: Route.AmllTtmlCacheDetail) {
                 ),
                 contentPadding = contentPadding
             ) {
-                val metaSummary = formatCacheEntryMeta(route.sizeBytes, route.updatedAtEpochMs)
+                val metaSummary = formatAiTranslationCacheEntryMeta(
+                    sizeBytes,
+                    updatedAtEpochMs
+                )
                 if (metaSummary != null) {
                     item(key = "cache_meta") {
                         Card(
@@ -190,11 +227,11 @@ internal fun AmllTtmlCacheDetailPage(route: Route.AmllTtmlCacheDetail) {
                             .padding(bottom = 12.dp)
                             .fillMaxWidth()
                     ) {
-                        if (route.details.isEmpty()) {
+                        if (details.isEmpty()) {
                             BasicComponent(title = emptyDetailText)
                         } else {
-                            route.details.forEachIndexed { index, line ->
-                                DetailLine(
+                            details.forEachIndexed { index, line ->
+                                AiTranslationCacheDetailLine(
                                     label = line.label,
                                     value = line.value,
                                     showDivider = index > 0
@@ -209,7 +246,11 @@ internal fun AmllTtmlCacheDetailPage(route: Route.AmllTtmlCacheDetail) {
 }
 
 @Composable
-private fun DetailLine(label: String, value: String, showDivider: Boolean) {
+private fun AiTranslationCacheDetailLine(
+    label: String,
+    value: String,
+    showDivider: Boolean,
+) {
     Column(modifier = Modifier.fillMaxWidth()) {
         if (showDivider) {
             HorizontalDivider(modifier = Modifier.padding(horizontal = 16.dp))
@@ -230,7 +271,7 @@ private fun DetailLine(label: String, value: String, showDivider: Boolean) {
     }
 }
 
-internal fun formatCacheEntryMeta(
+private fun formatAiTranslationCacheEntryMeta(
     sizeBytes: Long?,
     updatedAtEpochMs: Long?,
 ): String? {
@@ -251,7 +292,7 @@ internal fun formatCacheEntryMeta(
 }
 
 @Composable
-internal fun CacheConfirmContent(
+private fun AiTranslationCacheConfirmContent(
     message: String,
     confirmText: String,
     cancelText: String,
@@ -283,3 +324,4 @@ internal fun CacheConfirmContent(
         }
     }
 }
+

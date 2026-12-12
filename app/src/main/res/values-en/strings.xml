@@ -98,6 +98,7 @@
     <string name="option_lyric_type_status_bar">Status bar lyrics</string>
     <string name="title_lyric_settings">Lyric Settings</string>
     <string name="title_lyric_source">Lyric Source</string>
+    <string name="disable_builtin_lyricon_central_title">Disable Built-in Lyricon Central</string>
     <string name="title_status_bar">Status bar</string>
     <string name="title_status_bar_lyric_layout">Layout</string>
     <string name="title_status_bar_lyric_insertion_order">Insertion position</string>
@@ -723,6 +724,9 @@
     <string name="title_lyric_enhancement_basic_settings">Basic Settings</string>
     <string name="title_lyric_enhancement_advanced_settings">Advanced Settings</string>
     <string name="title_lyric_enhancement_cache">Cache</string>
+<string name="label_lyric_enhancement_cache_count">Cached Songs</string>
+<string name="label_lyric_enhancement_cache_size">Storage Used</string>
+<string name="unit_lyric_enhancement_cache_songs">%1$d</string>
     <string name="title_lyric_enhancement_cache_manage">Manage Cache</string>
     <string name="summary_lyric_enhancement_cache_manage">View and delete the cache for individual songs</string>
     <string name="toast_lyric_enhancement_cache_failed">Failed to clear cache</string>

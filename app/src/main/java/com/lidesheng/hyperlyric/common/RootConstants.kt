@@ -244,6 +244,8 @@ object RootConstants {
     const val KEY_HOOK_LYRIC_PREVIEW = "key_hook_lyric_preview"
     const val KEY_HOOK_LYRIC_LONG_INTERLUDE_COUNTDOWN =
         "key_hook_lyric_long_interlude_countdown"
+    const val KEY_HOOK_DISABLE_BUILTIN_LYRICON_CENTRAL =
+        "key_hook_disable_builtin_lyricon_central"
     const val KEY_HOOK_NO_LYRICS_LYRIC_BEHAVIOR = "key_hook_no_lyrics_lyric_behavior"
     const val KEY_HOOK_TAIL_TIMEOUT_BEHAVIOR = "key_hook_tail_timeout_behavior"
     const val KEY_HOOK_TAIL_TIMEOUT_DELAY_SECONDS = "key_hook_tail_timeout_delay_seconds"
@@ -648,6 +650,7 @@ object RootConstants {
     const val DEFAULT_HOOK_PLACEHOLDER_FORMAT = PLACEHOLDER_FORMAT_COUNTDOWN
     const val DEFAULT_HOOK_LYRIC_PREVIEW = false
     const val DEFAULT_HOOK_LYRIC_LONG_INTERLUDE_COUNTDOWN = true
+    const val DEFAULT_HOOK_DISABLE_BUILTIN_LYRICON_CENTRAL = false
 
     const val NO_LYRICS_LYRIC_BEHAVIOR_KEEP = 0
     const val NO_LYRICS_LYRIC_BEHAVIOR_MUSIC_INFO = 1

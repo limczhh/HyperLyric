@@ -341,6 +341,25 @@ private fun LazyListScope.settingsSections(
                         }
                     }
                 )
+                var disableBuiltinCentral by remember {
+                    mutableStateOf(
+                        com.lidesheng.hyperlyric.common.PrefsBridge.getBoolean(
+                            com.lidesheng.hyperlyric.common.RootConstants.KEY_HOOK_DISABLE_BUILTIN_LYRICON_CENTRAL,
+                            com.lidesheng.hyperlyric.common.RootConstants.DEFAULT_HOOK_DISABLE_BUILTIN_LYRICON_CENTRAL
+                        )
+                    )
+                }
+                SwitchPreference(
+                    title = stringResource(R.string.disable_builtin_lyricon_central_title),
+                    checked = disableBuiltinCentral,
+                    onCheckedChange = {
+                        disableBuiltinCentral = it
+                        com.lidesheng.hyperlyric.common.PrefsBridge.putBoolean(
+                            com.lidesheng.hyperlyric.common.RootConstants.KEY_HOOK_DISABLE_BUILTIN_LYRICON_CENTRAL,
+                            it
+                        )
+                    }
+                )
             }
         }
     }

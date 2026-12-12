@@ -98,6 +98,7 @@
     <string name="option_lyric_type_status_bar">状态栏歌词</string>
     <string name="title_lyric_settings">歌词设置</string>
     <string name="title_lyric_source">歌词源</string>
+    <string name="disable_builtin_lyricon_central_title">禁用内置 Lyricon Central</string>
     <string name="title_status_bar">状态栏</string>
     <string name="title_status_bar_lyric_layout">布局</string>
     <string name="title_status_bar_lyric_insertion_order">插入位置</string>
@@ -732,6 +733,9 @@
     <string name="title_lyric_enhancement_basic_settings">基础设置</string>
     <string name="title_lyric_enhancement_advanced_settings">高级设置</string>
     <string name="title_lyric_enhancement_cache">缓存</string>
+<string name="label_lyric_enhancement_cache_count">已缓存歌曲</string>
+<string name="label_lyric_enhancement_cache_size">占用空间</string>
+<string name="unit_lyric_enhancement_cache_songs">%1$d 首</string>
     <string name="title_lyric_enhancement_cache_manage">管理缓存</string>
     <string name="summary_lyric_enhancement_cache_manage">查看并删除单首歌曲的缓存</string>
     <string name="toast_lyric_enhancement_cache_failed">缓存清除失败</string>
