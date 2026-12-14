@@ -22,7 +22,7 @@ import android.util.AttributeSet
 import android.view.MotionEvent
 import android.view.animation.Interpolator
 import android.view.animation.PathInterpolator
-import androidx.appcompat.widget.AppCompatSeekBar
+import android.widget.SeekBar
 import androidx.core.graphics.withClip
 import kotlin.math.abs
 import kotlin.math.cos
@@ -31,7 +31,7 @@ class SquigglySeekBar @JvmOverloads constructor(
     context: Context,
     attrs: AttributeSet? = null,
     defStyleAttr: Int = 0
-) : AppCompatSeekBar(context, attrs, defStyleAttr) {
+) : SeekBar(context, attrs, defStyleAttr) {
     companion object {
         val EMPHASIZED_DECELERATE: Interpolator =
             PathInterpolator(0.05f, 0.7f, 0.1f, 1f)

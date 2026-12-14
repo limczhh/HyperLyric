@@ -52,6 +52,12 @@ android {
         aidl = true
     }
 
+    packaging {
+        dex {
+            useLegacyPackaging = true
+        }
+    }
+
     testOptions {
         unitTests.isIncludeAndroidResources = true
     }
@@ -64,9 +70,7 @@ dependencies {
 
     // --- 基本依赖 ---
     implementation(libs.androidx.core.ktx)
-    implementation(libs.androidx.appcompat)
     implementation(libs.androidx.activity)
-    implementation(libs.androidx.palette.ktx)
     implementation(libs.hiddenapibypass)
 
     // Shizuku
@@ -93,7 +97,6 @@ dependencies {
     implementation(composeBom)
     implementation(libs.androidx.compose.ui)
     implementation(libs.androidx.compose.ui.graphics)
-    implementation(libs.androidx.compose.ui.tooling.preview)
     implementation(libs.reorderable)
 
     // Activity Compose
@@ -106,7 +109,6 @@ dependencies {
     implementation(libs.miuix.glass.android)
     implementation(libs.miuix.icons.symbol.android)
     implementation(libs.miuix.nav.android)
-    implementation(libs.androidx.compose.animation.graphics)
 
     // --- 调试工具 ---
     debugImplementation(libs.androidx.compose.ui.tooling)
