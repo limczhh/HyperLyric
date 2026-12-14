@@ -190,6 +190,7 @@ internal class SystemUiRuntimeController(
                     } else {
                         updateSystemUiEnhancements(true)
                     }
+                    StatusBarLyricRenderer.discoverAndAdoptExistingRootsIfEmpty()
                 }
             }
         }

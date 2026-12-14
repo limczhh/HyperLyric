@@ -12,6 +12,8 @@ import java.lang.ref.WeakReference
 internal object StatusBarLyricHostRegistry {
     private const val TAG = "StatusBarLyricHostRegistry"
     private const val SYSTEM_UI_PACKAGE = "com.android.systemui"
+    private const val STATUS_BAR_VIEW_CLASS =
+        "com.android.systemui.statusbar.phone.MiuiPhoneStatusBarView"
     private const val STATUS_BAR_ROOT_ID = "status_bar"
     private const val CLOCK_ID = "clock"
 
@@ -136,10 +138,43 @@ internal object StatusBarLyricHostRegistry {
         check(Looper.myLooper() == Looper.getMainLooper()) {
             "StatusBarLyricHostRegistry.adoptHotReloadRoots must run on the main thread"
         }
-        roots.forEach(::registerInflatedRoot)
-        return roots.count { root ->
+        val uniqueAttachedRoots = ArrayList<ViewGroup>(roots.size)
+        roots.forEach { root ->
+            if (root.isAttachedToWindow && uniqueAttachedRoots.none { it === root }) {
+                uniqueAttachedRoots += root
+            }
+        }
+        uniqueAttachedRoots.forEach(::registerInflatedRoot)
+        return uniqueAttachedRoots.count { root ->
             root.getTag(R.id.hyperlyric_status_bar_lyric_host) is StatusBarLyricHost
         }
+    }
+
+    fun discoverExistingRoots(): List<ViewGroup> {
+        check(Looper.myLooper() == Looper.getMainLooper()) {
+            "StatusBarLyricHostRegistry.discoverExistingRoots must run on the main thread"
+        }
+        val windowRoots = collectWindowManagerRootViews()
+        if (windowRoots.isEmpty()) return emptyList()
+
+        val discovered = mutableListOf<ViewGroup>()
+        val queue = ArrayDeque<View>()
+        windowRoots.forEach(queue::addLast)
+        while (queue.isNotEmpty()) {
+            val current = queue.removeFirst()
+            if (current is ViewGroup) {
+                if (isStatusBarView(current) && current.isAttachedToWindow) {
+                    if (discovered.none { it === current }) {
+                        discovered += current
+                    }
+                    continue
+                }
+                for (index in 0 until current.childCount) {
+                    current.getChildAt(index)?.let(queue::addLast)
+                }
+            }
+        }
+        return discovered
     }
 
     fun cleanupForHotReload() {
@@ -153,5 +188,47 @@ internal object StatusBarLyricHostRegistry {
     private fun addIfMissing(host: StatusBarLyricHost) {
         if (hosts.any { it.get() === host }) return
         hosts += WeakReference(host)
+    }
+
+    private fun isStatusBarView(view: View): Boolean {
+        var clazz: Class<*>? = view.javaClass
+        while (clazz != null) {
+            if (clazz.name == STATUS_BAR_VIEW_CLASS) return true
+            clazz = clazz.superclass
+        }
+        return false
+    }
+
+    private fun collectWindowManagerRootViews(): List<View> {
+        return runCatching {
+            val wmgClass = Class.forName("android.view.WindowManagerGlobal")
+            val instance = wmgClass.getDeclaredMethod("getInstance").invoke(null)
+                ?: return emptyList()
+
+            val fromField = runCatching {
+                val viewsField = wmgClass.getDeclaredField("mViews").apply { isAccessible = true }
+                val lock = runCatching {
+                    wmgClass.getDeclaredField("mLock").apply { isAccessible = true }.get(instance)
+                }.getOrNull()
+                val snapshot = if (lock != null) {
+                    synchronized(lock) { (viewsField.get(instance) as? List<*>)?.toList().orEmpty() }
+                } else {
+                    (viewsField.get(instance) as? List<*>)?.toList().orEmpty()
+                }
+                snapshot.filterIsInstance<View>()
+            }.getOrNull()
+            if (!fromField.isNullOrEmpty()) return fromField
+
+            val getNames = wmgClass.getDeclaredMethod("getViewRootNames").apply { isAccessible = true }
+            val getRoot = wmgClass.getDeclaredMethod("getRootView", String::class.java).apply {
+                isAccessible = true
+            }
+            val names = getNames.invoke(instance) as? Array<*> ?: return emptyList()
+            names.mapNotNull { name ->
+                (name as? String)?.let { getRoot.invoke(instance, it) as? View }
+            }
+        }.onFailure { error ->
+            HookLogger.w(TAG, "扫描 WindowManagerGlobal 状态栏宿主失败: reason=${error.message}")
+        }.getOrDefault(emptyList())
     }
 }

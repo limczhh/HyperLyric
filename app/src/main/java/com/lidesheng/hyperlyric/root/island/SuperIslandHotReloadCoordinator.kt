@@ -84,6 +84,10 @@ internal class SuperIslandHotReloadCoordinator(
         StatusBarLyricRenderer.adoptHotReloadRoots(roots)
     }
 
+    fun discoverAndAdoptStatusBarRoots(): Int = mainThread.execute {
+        StatusBarLyricRenderer.discoverAndAdoptExistingRoots()
+    }
+
     fun refreshRestoredPresentation() {
         mainThread.execute {
             SystemUiLyricRenderer.updateLyricLine()

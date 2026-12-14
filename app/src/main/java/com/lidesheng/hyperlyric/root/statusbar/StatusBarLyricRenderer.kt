@@ -326,6 +326,31 @@ internal object StatusBarLyricRenderer {
         return adopted
     }
 
+    fun discoverAndAdoptExistingRoots(): Int {
+        check(Looper.myLooper() == Looper.getMainLooper()) {
+            "StatusBarLyricRenderer.discoverAndAdoptExistingRoots must run on the main thread"
+        }
+        val discovered = StatusBarLyricHostRegistry.discoverExistingRoots()
+        if (discovered.isEmpty()) {
+            HookLogger.w("StatusBarLyricRenderer", "兜底扫描未发现已存在的状态栏歌词宿主")
+            return 0
+        }
+        val adopted = adoptHotReloadRoots(discovered)
+        HookLogger.d(
+            "StatusBarLyricRenderer",
+            "兜底扫描状态栏歌词宿主完成: discovered=${discovered.size}, adopted=$adopted"
+        )
+        return adopted
+    }
+
+    fun discoverAndAdoptExistingRootsIfEmpty(): Int {
+        check(Looper.myLooper() == Looper.getMainLooper()) {
+            "StatusBarLyricRenderer.discoverAndAdoptExistingRootsIfEmpty must run on the main thread"
+        }
+        if (StatusBarLyricHostRegistry.liveHosts().isNotEmpty()) return 0
+        return discoverAndAdoptExistingRoots()
+    }
+
     fun cleanupForHotReload() {
         check(Looper.myLooper() == Looper.getMainLooper()) {
             "StatusBarLyricRenderer.cleanupForHotReload must run on the main thread"

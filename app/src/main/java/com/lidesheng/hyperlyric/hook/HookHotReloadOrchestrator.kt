@@ -2,6 +2,7 @@ package com.lidesheng.hyperlyric.hook
 
 import android.app.Application
 import android.content.SharedPreferences
+import android.view.ViewGroup
 import com.lidesheng.hyperlyric.root.HookRuntimeRegistry
 import com.lidesheng.hyperlyric.root.UnlockFocusWhitelist
 import com.lidesheng.hyperlyric.root.UnlockIslandWhitelist
@@ -13,6 +14,7 @@ import com.lidesheng.hyperlyric.root.utils.HookLogger
 import io.github.libxposed.api.XposedModule
 import io.github.libxposed.api.XposedModuleInterface.HotReloadedParam
 import io.github.libxposed.api.XposedModuleInterface.HotReloadingParam
+import java.lang.ref.WeakReference
 import java.lang.reflect.Method
 import java.util.concurrent.TimeUnit
 
@@ -37,14 +39,20 @@ internal class HookHotReloadOrchestrator(
                 SystemUiRuntimeController.runOnMainAndWait(block)
         }
     )
+    private val disabledStateLock = Any()
+    private val stashedStatusBarRoots = mutableListOf<WeakReference<ViewGroup>>()
+    private var stashedStatusBarTextColor: Int? = null
+    private var stashedDispatcher: WeakReference<Any>? = null
 
     fun onHotReloading(param: HotReloadingParam): Boolean {
         HookLogger.d(TAG, "开始热重载")
         val runtimeReady = runtimeController.runtimeApp != null
         val systemUiWasLoaded = isSystemUiLoaded()
         val snapshot = LyriconDataBridge.exportHotReloadSnapshot()
-        val statusBarTextColor = StatusBarTextColorHooker.currentTextColor()
+        val statusBarTextColor = synchronized(disabledStateLock) { stashedStatusBarTextColor }
+            ?: StatusBarTextColorHooker.currentTextColor()
         val dispatcher = StatusBarTextColorHooker.dispatcherForHotReload()
+            ?: synchronized(disabledStateLock) { stashedDispatcher?.get() }
 
         if (runtimeReady || systemUiWasLoaded) {
             runCatching { SystemUiRuntimeController.runOnMainAndWait { Unit } }.onFailure { error ->
@@ -98,6 +106,9 @@ internal class HookHotReloadOrchestrator(
             return false
         }
 
+        val mergedTransfers = transfers.copy(
+            statusBarRoots = mergeStatusBarRoots(transfers.statusBarRoots)
+        )
         val knownPlugins = getKnownPluginClassLoaders()
         param.setSavedInstanceState(
             HotReloadStateCodec.encode(
@@ -106,10 +117,11 @@ internal class HookHotReloadOrchestrator(
                 snapshot = snapshot,
                 statusBarTextColor = statusBarTextColor,
                 dispatcher = dispatcher,
-                transfers = transfers,
+                transfers = mergedTransfers,
                 knownPluginClassLoaders = knownPlugins,
             )
         )
+        clearStashedDisabledState()
         HookLogger.d(TAG, "热重载准备完成")
         HookLogger.module = null
         HookRuntimeRegistry.release(module)
@@ -146,7 +158,13 @@ internal class HookHotReloadOrchestrator(
                 }
                 runtimeController.cleanup()
                 runtimeController.ensureGatePrefListener()
-                HookLogger.i(TAG, "歌词总开关已关闭，跳过歌词功能注入")
+                val stashedSummary = stashDisabledGenerationState(state)
+                HookLogger.i(
+                    TAG,
+                    "歌词总开关已关闭，跳过歌词功能注入" +
+                            " (stashedStatusBar=${stashedSummary.statusBarRoots}, " +
+                            "hasDispatcher=${stashedSummary.hasDispatcher})"
+                )
                 return
             }
 
@@ -233,9 +251,14 @@ internal class HookHotReloadOrchestrator(
                 val adopted = state?.let {
                     superIslandCoordinator.adoptHotReloadHosts(it.islandTransfers)
                 } ?: 0
-                val adoptedStatusBarRoots = state?.let {
+                val adoptedFromTransfer = state?.let {
                     superIslandCoordinator.adoptStatusBarRoots(it.statusBarRoots)
                 } ?: 0
+                val adoptedStatusBarRoots = if (adoptedFromTransfer > 0) {
+                    adoptedFromTransfer
+                } else {
+                    superIslandCoordinator.discoverAndAdoptStatusBarRoots()
+                }
                 if (state?.islandTransfers?.isNotEmpty() == true || adoptedStatusBarRoots > 0 || restoredSnapshot) {
                     superIslandCoordinator.refreshRestoredPresentation()
                 }
@@ -276,6 +299,62 @@ internal class HookHotReloadOrchestrator(
             )
         }
     }
+
+    private fun stashDisabledGenerationState(state: HotReloadState?): StashedDisabledStateSummary {
+        synchronized(disabledStateLock) {
+            stashedStatusBarRoots.clear()
+            stashedStatusBarTextColor = null
+            stashedDispatcher = null
+            if (state == null) {
+                return StashedDisabledStateSummary(statusBarRoots = 0, hasDispatcher = false)
+            }
+            state.statusBarRoots.forEach { root ->
+                if (stashedStatusBarRoots.none { it.get() === root }) {
+                    stashedStatusBarRoots += WeakReference(root)
+                }
+            }
+            stashedStatusBarTextColor = state.statusBarTextColor
+            stashedDispatcher = state.dispatcher?.let(::WeakReference)
+            return StashedDisabledStateSummary(
+                statusBarRoots = stashedStatusBarRoots.size,
+                hasDispatcher = state.dispatcher != null,
+            )
+        }
+    }
+
+    private fun clearStashedDisabledState() {
+        synchronized(disabledStateLock) {
+            stashedStatusBarRoots.clear()
+            stashedStatusBarTextColor = null
+            stashedDispatcher = null
+        }
+    }
+
+    private fun mergeStatusBarRoots(activeRoots: List<ViewGroup>): List<ViewGroup> {
+        val merged = ArrayList<ViewGroup>(activeRoots.size + stashedStatusBarRoots.size)
+        activeRoots.forEach { root ->
+            if (merged.none { it === root }) {
+                merged += root
+            }
+        }
+        synchronized(disabledStateLock) {
+            val iterator = stashedStatusBarRoots.iterator()
+            while (iterator.hasNext()) {
+                val root = iterator.next().get()
+                if (root == null) {
+                    iterator.remove()
+                } else if (merged.none { it === root }) {
+                    merged += root
+                }
+            }
+        }
+        return merged
+    }
+
+    private data class StashedDisabledStateSummary(
+        val statusBarRoots: Int,
+        val hasDispatcher: Boolean,
+    )
 
     companion object {
         private const val TAG = "HookHotReloadOrchestrator"
