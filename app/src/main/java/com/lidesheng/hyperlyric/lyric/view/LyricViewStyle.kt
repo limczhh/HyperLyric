@@ -85,10 +85,10 @@ data class Marquee(
 data class WordMotion(
     val enabled: Boolean = true,
     val cjkLiftFactor: Float = 0.12f,
-    val cjkWaveFactor: Float = 0.9f,
+    val cjkWaveFactor: Float = 1.35f,
     val latinByCharacter: Boolean = false,
     val latinLiftFactor: Float = 0.12f,
-    val latinWaveFactor: Float = 0.8f,
+    val latinWaveFactor: Float = 1.25f,
 )
 
 data class WordHighlight(

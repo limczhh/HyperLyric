@@ -40,9 +40,11 @@ import kotlin.math.ceil
 open class SpaceGateLyricLineView(context: Context, attrs: AttributeSet? = null) :
     View(context, attrs), UpdatableColor {
 
+    private var configuredFadingEdgeLength: Int = 10.dp
+
     init {
-        isHorizontalFadingEdgeEnabled = true
-        setFadingEdgeLength(10.dp)
+        isHorizontalFadingEdgeEnabled = false
+        setFadingEdgeLength(configuredFadingEdgeLength)
     }
 
     // Space Gate synchronization settings
@@ -265,6 +267,7 @@ open class SpaceGateLyricLineView(context: Context, attrs: AttributeSet? = null)
         }
 
     private var hiddenSinceNanos: Long = 0L
+    private val positionSyncClock = PositionSyncClock()
 
     internal fun useSharedMarqueeClock(enabled: Boolean, originActiveTimeMs: Long = 0L) {
         val resolvedOrigin = if (enabled) originActiveTimeMs.coerceAtLeast(0L) else 0L
@@ -424,13 +427,9 @@ open class SpaceGateLyricLineView(context: Context, attrs: AttributeSet? = null)
         }
         ghostSpacing = marquee.spacing
 
-        if (spaceGateEnabled || fadingEdge <= 0) {
-            setFadingEdgeLength(0)
-            isHorizontalFadingEdgeEnabled = false
-        } else {
-            setFadingEdgeLength(fadingEdge)
-            isHorizontalFadingEdgeEnabled = true
-        }
+        configuredFadingEdgeLength = if (spaceGateEnabled) 0 else fadingEdge.coerceAtLeast(0)
+        setFadingEdgeLength(configuredFadingEdgeLength)
+        updateFadingEdgeEnabled()
 
         refreshSizes()
         requestLayout()
@@ -461,6 +460,7 @@ open class SpaceGateLyricLineView(context: Context, attrs: AttributeSet? = null)
                 getSpaceGateVirtualWidth(),
                 measuredHeight
             )
+            positionSyncClock.record(posMs, System.nanoTime())
             animator.rebaseFrameClock()
             if (activeRenderer.isCountdownDotsRenderer || activeRenderer === lineTimelineRenderer) {
                 invalidate()
@@ -483,6 +483,9 @@ open class SpaceGateLyricLineView(context: Context, attrs: AttributeSet? = null)
             if (activeRenderer === syncRenderer && syncRenderer.isScrollOnly && !isOverflow) return
             if (activeRenderer === lineTimelineRenderer && !isOverflow) return
             if (playbackActive) {
+                val nowNanos = System.nanoTime()
+                val shouldRebase = activeRenderer !== syncRenderer ||
+                    positionSyncClock.shouldHardRebase(posMs, nowNanos)
                 activeRenderer.update(
                     _model,
                     lineState,
@@ -491,7 +494,10 @@ open class SpaceGateLyricLineView(context: Context, attrs: AttributeSet? = null)
                     measuredHeight,
                     playbackSpeed
                 )
-                animator.rebaseFrameClock()
+                positionSyncClock.record(posMs, nowNanos, playbackSpeed)
+                if (shouldRebase) {
+                    animator.rebaseFrameClock()
+                }
                 if (activeRenderer.isCountdownDotsRenderer || activeRenderer === lineTimelineRenderer) {
                     invalidate()
                     siblingView?.invalidate()
@@ -562,6 +568,14 @@ open class SpaceGateLyricLineView(context: Context, attrs: AttributeSet? = null)
     fun refreshSizes() {
         _model.updateSizes(textPaint)
         splitGradientPeer?.onSplitGradientGeometryChanged()
+        updateFadingEdgeEnabled()
+    }
+
+    private fun updateFadingEdgeEnabled() {
+        val enabled = !spaceGateEnabled && configuredFadingEdgeLength > 0 && isOverflow
+        if (isHorizontalFadingEdgeEnabled != enabled) {
+            isHorizontalFadingEdgeEnabled = enabled
+        }
     }
 
     fun relayout() {
@@ -595,6 +609,7 @@ open class SpaceGateLyricLineView(context: Context, attrs: AttributeSet? = null)
 
     fun reset() {
         hiddenSinceNanos = 0L
+        positionSyncClock.reset()
         animator.stop()
         lineState.reset()
         scrollRenderer.reset(lineState)
@@ -610,7 +625,10 @@ open class SpaceGateLyricLineView(context: Context, attrs: AttributeSet? = null)
 
     override fun onLayout(changed: Boolean, left: Int, top: Int, right: Int, bottom: Int) {
         super.onLayout(changed, left, top, right, bottom)
-        if (changed) relayout()
+        if (changed) {
+            relayout()
+            updateFadingEdgeEnabled()
+        }
     }
 
     override fun onSizeChanged(w: Int, h: Int, oldw: Int, oldh: Int) {
@@ -725,8 +743,17 @@ open class SpaceGateLyricLineView(context: Context, attrs: AttributeSet? = null)
         if (activeRenderer === syncRenderer && syncRenderer.isScrollOnly && !isOverflow) return
         if (activeRenderer === lineTimelineRenderer && !isOverflow) return
 
+        val nowNanos = System.nanoTime()
+        if (playbackActive &&
+            animator.isRunning &&
+            positionSyncClock.isWithinDeadband(posMs, nowNanos, playbackSpeed)
+        ) {
+            return
+        }
+
         val virtualWidth = getSpaceGateVirtualWidth()
         activeRenderer.seek(_model, lineState, posMs, virtualWidth, measuredHeight)
+        positionSyncClock.record(posMs, nowNanos, playbackSpeed)
         if (playbackActive) {
             activeRenderer.update(
                 _model,
@@ -955,7 +982,7 @@ open class SpaceGateLyricLineView(context: Context, attrs: AttributeSet? = null)
             if (playbackActive && !running && canAdvancePlaybackClock()) {
                 running = true
                 frameClock.reset()
-                postNextFrame(0L)
+                postNextFrame()
             }
         }
 
@@ -971,20 +998,12 @@ open class SpaceGateLyricLineView(context: Context, attrs: AttributeSet? = null)
             frameClock.rebase(System.nanoTime())
         }
 
-        private fun postNextFrame(referenceFrameNanos: Long) {
+        private fun postNextFrame() {
             val pendingDelay = activeRenderer.pendingDelayNanos()
             if (pendingDelay > 0L) {
                 val delayMs = ((pendingDelay + 999_999L) / 1_000_000L).coerceAtLeast(1L)
                 Choreographer.getInstance().postFrameCallbackDelayed(this, delayMs)
                 return
-            }
-            if (referenceFrameNanos > 0L) {
-                val dueNanos = referenceFrameNanos + TARGET_FRAME_INTERVAL_NANOS
-                val remainMs = (dueNanos - System.nanoTime()) / 1_000_000L
-                if (remainMs > 0L) {
-                    Choreographer.getInstance().postFrameCallbackDelayed(this, remainMs)
-                    return
-                }
             }
             Choreographer.getInstance().postFrameCallback(this)
         }
@@ -1006,7 +1025,7 @@ open class SpaceGateLyricLineView(context: Context, attrs: AttributeSet? = null)
             }
 
             if (running && renderer.isPlaying) {
-                postNextFrame(frameTimeNanos)
+                postNextFrame()
             } else {
                 running = false
                 frameClock.reset()
@@ -1014,9 +1033,6 @@ open class SpaceGateLyricLineView(context: Context, attrs: AttributeSet? = null)
         }
     }
 
-    private companion object {
-        const val TARGET_FRAME_INTERVAL_NANOS = 12_000_000L
-    }
 }
 
 

@@ -79,12 +79,8 @@ internal class ScrollTextRenderer : LineRenderer {
                 delayRemainingNanos = 0L
                 isPendingDelay = false
                 isRunning = true
-                if (_isAtTail) {
-                    // 尾部延时到期：只消耗超出等待期的余量，避免把休眠时长算成位移
-                    stepNanos = overflowNanos
-                } else {
-                    return false
-                }
+                // 延时到期：只消耗超出等待期的余量，避免把休眠时长算成位移，也不空转一帧
+                stepNanos = overflowNanos
             } else {
                 return false
             }

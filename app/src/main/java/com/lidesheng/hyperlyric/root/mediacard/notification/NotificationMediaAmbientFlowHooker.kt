@@ -16,6 +16,7 @@ import com.lidesheng.hyperlyric.root.mediacard.background.MediaFlowArtwork
 import com.lidesheng.hyperlyric.root.mediacard.background.MediaFlowBackgroundView
 import com.lidesheng.hyperlyric.root.mediacard.background.MediaFlowOverlayLayout
 import com.lidesheng.hyperlyric.root.mediacard.background.MediaFlowTone
+import com.lidesheng.hyperlyric.root.mediacard.background.animateAmbientFlowVisibility
 import com.lidesheng.hyperlyric.root.mediacard.notification.background.NotificationMediaBackgroundController
 import com.lidesheng.hyperlyric.root.mediacard.notification.style.NotificationMediaForegroundStyler
 import com.lidesheng.hyperlyric.root.utils.HookLogger
@@ -520,21 +521,30 @@ object NotificationMediaAmbientFlowHooker {
         }
         val nativeApi = state.nativeApi ?: return
         if (!nativeApi.accepts(view)) return
+        val hideForPause = removeOnPause() && !state.isPlaying
         if (state.isPlaying && state.hasColors) {
+            view.animateAmbientFlowVisibility(visible = true)
             nativeApi.start(view)
             nativeApi.resume(view)
         } else {
             nativeApi.pause(view)
+            view.animateAmbientFlowVisibility(visible = !hideForPause && state.hasColors)
         }
     }
 
     private fun configureCustomView(state: ControllerState) {
         val view = state.view as? MediaFlowBackgroundView ?: return
-        view.visibility = if (state.hasColors) View.VISIBLE else View.INVISIBLE
+        val shouldShow = state.hasColors && !(removeOnPause() && !state.isPlaying)
+        view.animateAmbientFlowVisibility(visible = shouldShow)
         view.update(
             tone = currentFlowTone(view.context),
             playing = state.isPlaying && state.hasColors
         )
+    }
+
+    private fun removeOnPause(): Boolean {
+        if (!MediaCardRuntimeConfig.current.enabled) return false
+        return MediaCardRuntimeConfig.current.notification.removeAmbientFlowOnPause
     }
 
     private fun refreshCustomFlowTone(controller: Any) {

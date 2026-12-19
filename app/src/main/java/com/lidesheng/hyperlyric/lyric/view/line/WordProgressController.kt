@@ -76,10 +76,55 @@ internal class WordProgressController {
         return animator.currentWidth != previousWidth
     }
 
-    fun step(deltaNanos: Long): Boolean {
-        val changed = animator.step(deltaNanos)
+    fun step(deltaNanos: Long, model: LyricModel): Boolean {
+        val currentWord = activeWord
+        if (currentWord == null || !animator.isAnimating) {
+            val changed = animator.step(deltaNanos)
+            settledPositionMs = currentPositionMs
+            return changed
+        }
+
+        val previousWidth = animator.currentWidth
+        val speed = animator.currentWordPlaybackSpeed
+        var remainingMs = (deltaNanos.toDouble() / 1_000_000.0 * speed.toDouble()).toFloat()
+        var word: WordModel = currentWord
+
+        while (true) {
+            val overflowMs = animator.advanceWordMs(remainingMs)
+            if (overflowMs < 0f) break
+
+            val next = word.next ?: break
+            if (model.end > 0L && next.begin >= model.end) break
+
+            val gapMs = (next.begin - word.end).coerceAtLeast(0L).toFloat()
+            if (gapMs > 0f && overflowMs < gapMs) break
+
+            remainingMs = (overflowMs - gapMs).coerceAtLeast(0f)
+            word = next
+            activeWord = word
+
+            val nextDuration = durationOf(word)
+            if (nextDuration <= 0L) {
+                animator.jumpTo(word.endPosition)
+                if (word.next == null) break
+                continue
+            }
+
+            animator.animateWord(
+                rangeStart = word.startPosition,
+                rangeEnd = word.endPosition,
+                durationMs = nextDuration,
+                positionMs = 0L,
+                playbackSpeed = speed,
+                sustainStrength = if (sustainAware) word.sustainStrength else 0f,
+                forceAnchor = true
+            )
+            if (remainingMs <= 0f || !animator.isAnimating) break
+        }
+
         settledPositionMs = currentPositionMs
-        return changed
+        reconcileLifecycleFlags(model)
+        return animator.currentWidth != previousWidth
     }
 
     fun freeze() {

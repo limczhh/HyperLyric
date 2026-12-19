@@ -173,11 +173,6 @@ internal object IslandExpandedMediaBackgroundController {
         val blurAmount = currentBlurAmount()
         val autoInvert = currentAutoInvert()
         val softCoverTone = currentSoftCoverTone(context)
-        val artworkSize = runCatching {
-            artwork?.loadDrawable(context)?.let { drawable ->
-                positiveSize(drawable.intrinsicWidth, drawable.intrinsicHeight)
-            }
-        }.getOrNull()
         val preparedTargets = hosts
             .groupBy { it.target.customBackgroundView }
             .values
@@ -192,7 +187,7 @@ internal object IslandExpandedMediaBackgroundController {
                     blurAmount = blurAmount,
                     autoInvert = autoInvert,
                     softCoverTone = softCoverTone,
-                    fallbackSize = artworkSize,
+                    fallbackSize = null,
                     api = api
                 )
             }

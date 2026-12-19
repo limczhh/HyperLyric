@@ -197,7 +197,9 @@ fun LazyListScope.islandExpandedMediaBackgroundSection(
     softCoverTone: Int,
     onSoftCoverToneChange: (Int) -> Unit,
     ambientFlowMode: Int,
-    onAmbientFlowModeChange: (Int) -> Unit
+    onAmbientFlowModeChange: (Int) -> Unit,
+    removeAmbientFlowOnPause: Boolean,
+    onRemoveAmbientFlowOnPauseChange: (Boolean) -> Unit
 ) {
     item(key = "island_expanded_media_card_background") {
         Card(
@@ -269,6 +271,18 @@ fun LazyListScope.islandExpandedMediaBackgroundSection(
                             onAmbientFlowModeChange(modeValues[index])
                         }
                     )
+                    AnimatedVisibility(
+                        visible = ambientFlowMode !=
+                                RootConstants.ISLAND_EXPANDED_MEDIA_AMBIENT_FLOW_MODE_DISABLED
+                    ) {
+                        SwitchPreference(
+                            title = stringResource(
+                                R.string.title_media_remove_ambient_flow_on_pause
+                            ),
+                            checked = removeAmbientFlowOnPause,
+                            onCheckedChange = onRemoveAmbientFlowOnPauseChange
+                        )
+                    }
                 }
             }
             AnimatedVisibility(visible = customBackground) {

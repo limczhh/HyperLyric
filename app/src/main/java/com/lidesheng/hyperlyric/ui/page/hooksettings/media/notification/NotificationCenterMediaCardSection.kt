@@ -206,7 +206,9 @@ fun LazyListScope.notificationCenterMediaBackgroundSection(
     softCoverTone: Int,
     onSoftCoverToneChange: (Int) -> Unit,
     ambientFlowMode: Int,
-    onAmbientFlowModeChange: (Int) -> Unit
+    onAmbientFlowModeChange: (Int) -> Unit,
+    removeAmbientFlowOnPause: Boolean,
+    onRemoveAmbientFlowOnPauseChange: (Boolean) -> Unit
 ) {
     item(key = "notification_center_media_card_background") {
         Card(
@@ -281,6 +283,18 @@ fun LazyListScope.notificationCenterMediaBackgroundSection(
                                 onAmbientFlowModeChange(modeValues[index])
                             }
                         )
+                        AnimatedVisibility(
+                            visible = ambientFlowMode !=
+                                    RootConstants.NOTIFICATION_MEDIA_AMBIENT_FLOW_MODE_DISABLED
+                        ) {
+                            SwitchPreference(
+                                title = stringResource(
+                                    R.string.title_media_remove_ambient_flow_on_pause
+                                ),
+                                checked = removeAmbientFlowOnPause,
+                                onCheckedChange = onRemoveAmbientFlowOnPauseChange
+                            )
+                        }
                     }
                 }
                 AnimatedVisibility(

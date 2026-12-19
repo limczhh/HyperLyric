@@ -1,119 +1,128 @@
 package com.lidesheng.hyperlyric.root.island.effects.album
 
-import android.animation.ObjectAnimator
-import android.animation.ValueAnimator
+import android.media.session.MediaController
+import android.media.session.MediaSession
+import android.media.session.PlaybackState
 import android.os.Handler
 import android.os.Looper
-import android.view.View
-import android.view.animation.LinearInterpolator
 import android.widget.ImageView
-import java.util.WeakHashMap
+import com.lidesheng.hyperlyric.root.LyriconDataBridge
+import com.lidesheng.hyperlyric.root.source.LyricPlaybackState
+import com.lidesheng.hyperlyric.root.utils.CoverRotationController
+import com.lidesheng.hyperlyric.root.utils.HookLogger
 
 internal object IslandAlbumCoverRotationController {
-    private const val ROTATION_DURATION_MS = 20_000L
-
+    private const val TAG = "IslandAlbumCoverRotation"
     private val mainHandler = Handler(Looper.getMainLooper())
-    private val states = WeakHashMap<ImageView, RotationState>()
+    private val delegate = CoverRotationController()
+    private val sharedGroupKey = Any()
 
     @Volatile
     private var playbackActive = true
 
-    private val attachStateListener = object : View.OnAttachStateChangeListener {
-        override fun onViewAttachedToWindow(view: View) {
-            val imageView = view as? ImageView ?: return
-            states[imageView]?.let { startIfNeeded(imageView, it) }
-        }
+    private var boundController: MediaController? = null
+    private var boundToken: MediaSession.Token? = null
+    private var controllerCallback: MediaController.Callback? = null
 
-        override fun onViewDetachedFromWindow(view: View) {
-            val imageView = view as? ImageView ?: return
-            states[imageView]?.let { stopAnimator(imageView, it, resetRotation = true) }
-        }
-    }
-
-    fun attach(view: ImageView) {
+    fun attach(view: ImageView, controller: MediaController? = null) {
         runOnMain {
-            val state = states.getOrPut(view) {
-                view.addOnAttachStateChangeListener(attachStateListener)
-                RotationState()
+            if (controller != null) {
+                bindControllerOnMain(controller)
+            } else if (boundController == null) {
+                applyPlaybackActiveOnMain(LyriconDataBridge.isPlaybackActive())
             }
-            startIfNeeded(view, state)
+            delegate.attach(view, playbackActive, groupKey = sharedGroupKey)
         }
     }
 
     fun detach(view: ImageView) {
         runOnMain {
-            val state = states.remove(view) ?: return@runOnMain
-            view.removeOnAttachStateChangeListener(attachStateListener)
-            stopAnimator(view, state, resetRotation = true)
+            delegate.detach(view)
+            if (delegate.isEmpty()) {
+                unbindControllerOnMain()
+            }
         }
     }
 
     fun setPlaybackActive(active: Boolean) {
-        if (playbackActive == active) return
-        playbackActive = active
         runOnMain {
-            states.toList().forEach { (view, state) ->
-                if (active) {
-                    startIfNeeded(view, state)
-                } else {
-                    state.animator?.takeIf { it.isStarted && !it.isPaused }?.pause()
-                }
-            }
+            // 当已直接绑定 MediaController 时，以 MediaController 的真实 PlaybackState 为准
+            if (boundController != null) return@runOnMain
+            applyPlaybackActiveOnMain(active)
         }
     }
 
     fun cleanup() {
         runOnMain {
-            states.toList().forEach { (view, state) ->
-                view.removeOnAttachStateChangeListener(attachStateListener)
-                stopAnimator(view, state, resetRotation = true)
-            }
-            states.clear()
+            unbindControllerOnMain()
+            playbackActive = true
+            delegate.cleanup()
         }
     }
 
-    private fun startIfNeeded(view: ImageView, state: RotationState) {
-        if (!playbackActive || !view.isAttachedToWindow) return
-
-        val existing = state.animator
-        if (existing != null) {
-            if (existing.isPaused) existing.resume()
+    private fun bindControllerOnMain(controller: MediaController) {
+        val token = controller.sessionToken
+        val state = controller.playbackState
+        val resolvedActive = if (state != null) {
+            LyricPlaybackState.isActive(state)
+        } else {
+            LyriconDataBridge.isPlaybackActive()
+        }
+        if (boundToken == token && boundController != null) {
+            applyPlaybackActiveOnMain(resolvedActive)
             return
         }
+        unbindControllerOnMain()
 
-        state.animator = ObjectAnimator.ofFloat(
-            view,
-            View.ROTATION,
-            view.rotation,
-            view.rotation + 360f
-        ).apply {
-            duration = ROTATION_DURATION_MS
-            interpolator = LinearInterpolator()
-            repeatCount = ValueAnimator.INFINITE
-            repeatMode = ValueAnimator.RESTART
-            start()
+        val callback = object : MediaController.Callback() {
+            override fun onPlaybackStateChanged(state: PlaybackState?) {
+                runOnMain {
+                    if (boundToken != token) return@runOnMain
+                    applyPlaybackActiveOnMain(LyricPlaybackState.isActive(state))
+                }
+            }
+
+            override fun onSessionDestroyed() {
+                runOnMain {
+                    if (boundToken != token) return@runOnMain
+                    unbindControllerOnMain()
+                    applyPlaybackActiveOnMain(false)
+                }
+            }
+        }
+        boundController = controller
+        boundToken = token
+        controllerCallback = callback
+        runCatching {
+            controller.registerCallback(callback, mainHandler)
+        }.onFailure { error ->
+            HookLogger.w(TAG, "registerCallback 失败", error)
+            boundController = null
+            boundToken = null
+            controllerCallback = null
+        }
+        applyPlaybackActiveOnMain(resolvedActive)
+    }
+
+    private fun unbindControllerOnMain() {
+        val controller = boundController
+        val callback = controllerCallback
+        boundController = null
+        boundToken = null
+        controllerCallback = null
+        if (controller != null && callback != null) {
+            runCatching { controller.unregisterCallback(callback) }
         }
     }
 
-    private fun stopAnimator(
-        view: ImageView,
-        state: RotationState,
-        resetRotation: Boolean
-    ) {
-        state.animator?.cancel()
-        state.animator = null
-        if (resetRotation) view.rotation = 0f
+    private fun applyPlaybackActiveOnMain(active: Boolean) {
+        if (playbackActive == active) return
+        playbackActive = active
+        delegate.setAllPlaybackActive(active)
     }
 
     private fun runOnMain(block: () -> Unit) {
-        if (Looper.myLooper() == Looper.getMainLooper()) {
-            block()
-        } else {
-            mainHandler.post(block)
-        }
+        if (Looper.myLooper() == Looper.getMainLooper()) block()
+        else mainHandler.post(block)
     }
-
-    private data class RotationState(
-        var animator: ObjectAnimator? = null
-    )
 }

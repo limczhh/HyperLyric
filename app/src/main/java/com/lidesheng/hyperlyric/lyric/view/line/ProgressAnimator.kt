@@ -33,6 +33,9 @@ internal class ProgressAnimator {
     val currentWordPositionMs: Float?
         get() = wordPositionMs.takeIf { mode == Mode.WORD }
 
+    val currentWordPlaybackSpeed: Float
+        get() = wordPlaybackSpeed
+
     fun jumpTo(width: Float) {
         currentWidth = width
         targetWidth = width
@@ -150,14 +153,8 @@ internal class ProgressAnimator {
 
         if (mode == Mode.WORD) {
             val previousWidth = currentWidth
-            val deltaMs = deltaNanos.toDouble() / 1_000_000.0
-            wordPositionMs = (wordPositionMs + deltaMs.toFloat() * wordPlaybackSpeed)
-                .coerceAtMost(wordDurationMs)
-            updateWordWidth()
-            if (wordPositionMs >= wordDurationMs || currentWidth >= targetWidth) {
-                currentWidth = targetWidth
-                isAnimating = false
-            }
+            val deltaMs = (deltaNanos.toDouble() / 1_000_000.0).toFloat() * wordPlaybackSpeed
+            advanceWordMs(deltaMs)
             return currentWidth != previousWidth
         }
 
@@ -170,6 +167,30 @@ internal class ProgressAnimator {
         currentWidth =
             startWidth + (targetWidth - startWidth) * (elapsedNanos.toFloat() / durationNano)
         return true
+    }
+
+    /**
+     * Advances the active word by [advanceMs] (in media time).
+     * Returns overflow media ms (>= 0f) if the word completed on this step, or -1f otherwise.
+     */
+    fun advanceWordMs(advanceMs: Float): Float {
+        if (!isAnimating || mode != Mode.WORD) return -1f
+        val nextPosition = wordPositionMs + advanceMs.coerceAtLeast(0f)
+        if (nextPosition >= wordDurationMs) {
+            val overflowMs = nextPosition - wordDurationMs
+            wordPositionMs = wordDurationMs
+            currentWidth = targetWidth
+            isAnimating = false
+            return overflowMs
+        }
+        wordPositionMs = nextPosition
+        updateWordWidth()
+        if (currentWidth >= targetWidth) {
+            currentWidth = targetWidth
+            isAnimating = false
+            return 0f
+        }
+        return -1f
     }
 
     fun reset() {

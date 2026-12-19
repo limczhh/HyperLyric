@@ -685,9 +685,15 @@ internal class MediaFlowBackgroundView(
     private var animationTime = 0f
     private var frameScheduled = false
     private var playing = false
+    private var aggregatedVisible = false
+    private var animationDeferred = false
     private var tone = MediaFlowTone.DARK
     private var transitionViewport: Rect? = null
     private val visibleRect = Rect()
+    private val resumeDeferredRunnable = Runnable {
+        animationDeferred = false
+        scheduleFrame()
+    }
 
     init {
         isClickable = false
@@ -703,21 +709,27 @@ internal class MediaFlowBackgroundView(
         playing: Boolean
     ) {
         animationTime = timeline.currentTimeSeconds()
-        if (artwork != null && artwork != targetArtwork) {
-            updateArtwork(artwork)
-        }
+        val artworkChanged = artwork != null && artwork != targetArtwork
+        val toneChanged = this.tone != tone
         this.tone = tone
-        if (this.playing != playing) {
+        val playingChanged = this.playing != playing
+        if (playingChanged) {
             this.playing = playing
             timeline.setPlaying(playing)
             if (!playing) {
                 finishArtworkTransition()
                 stopFrames()
-            } else {
-                scheduleFrame()
             }
         }
-        invalidate()
+        if (artworkChanged) {
+            updateArtwork(requireNotNull(artwork))
+        }
+        if (this.playing) {
+            scheduleFrame()
+        }
+        if (artworkChanged || playingChanged || toneChanged) {
+            invalidate()
+        }
     }
 
     fun setTransitionViewport(viewport: Rect?) {
@@ -729,7 +741,8 @@ internal class MediaFlowBackgroundView(
 
     private fun updateArtwork(artwork: MediaFlowArtwork) {
         val nextTexture = createTexture(artwork)
-        if (!playing) {
+        val canAnimateTransition = shouldScheduleFrames() && isEffectivelyVisible()
+        if (!canAnimateTransition) {
             targetArtwork = artwork
             fromTexture = nextTexture
             targetTexture = nextTexture
@@ -743,34 +756,44 @@ internal class MediaFlowBackgroundView(
         updateShaderArtwork()
     }
 
+    fun deferAnimation(delayMs: Long) {
+        removeCallbacks(resumeDeferredRunnable)
+        if (delayMs <= 0L) {
+            animationDeferred = false
+            scheduleFrame()
+            return
+        }
+        animationDeferred = true
+        stopFrames()
+        postDelayed(resumeDeferredRunnable, delayMs)
+    }
+
     override fun onAttachedToWindow() {
         super.onAttachedToWindow()
+        aggregatedVisible = isShown
         scheduleFrame()
     }
 
     override fun onDetachedFromWindow() {
+        removeCallbacks(resumeDeferredRunnable)
+        animationDeferred = false
+        aggregatedVisible = false
         stopFrames()
         super.onDetachedFromWindow()
     }
 
-    override fun onVisibilityChanged(changedView: View, visibility: Int) {
-        super.onVisibilityChanged(changedView, visibility)
-        if (visibility == VISIBLE) scheduleFrame() else stopFrames()
-    }
-
-    override fun onWindowVisibilityChanged(visibility: Int) {
-        super.onWindowVisibilityChanged(visibility)
-        if (visibility == VISIBLE) scheduleFrame() else stopFrames()
+    override fun onVisibilityAggregated(isVisible: Boolean) {
+        super.onVisibilityAggregated(isVisible)
+        aggregatedVisible = isVisible
+        if (isVisible) scheduleFrame() else stopFrames()
     }
 
     override fun doFrame(frameTimeNanos: Long) {
         frameScheduled = false
         if (!shouldScheduleFrames()) return
-        val visible = isEffectivelyVisible()
-        if (visible) {
-            animationTime = timeline.currentTimeSeconds()
-            invalidate()
-        }
+        if (!isEffectivelyVisible()) return
+        animationTime = timeline.currentTimeSeconds()
+        invalidate()
         Choreographer.getInstance().postFrameCallback(this)
         frameScheduled = true
     }
@@ -778,6 +801,11 @@ internal class MediaFlowBackgroundView(
     override fun onDraw(canvas: Canvas) {
         super.onDraw(canvas)
         if (width <= 0 || height <= 0) return
+
+        if (playing && !frameScheduled && shouldScheduleFrames()) {
+            animationTime = timeline.currentTimeSeconds()
+            scheduleFrame()
+        }
 
         val viewport = transitionViewport
         val shaderWidth = viewport?.width()?.coerceAtLeast(1) ?: width
@@ -836,7 +864,12 @@ internal class MediaFlowBackgroundView(
     }
 
     private fun shouldScheduleFrames(): Boolean =
-        playing && isAttachedToWindow && windowVisibility == VISIBLE
+        playing &&
+            !animationDeferred &&
+            isAttachedToWindow &&
+            windowVisibility == VISIBLE &&
+            isShown &&
+            aggregatedVisible
 
     private fun isEffectivelyVisible(): Boolean {
         if (!isShown || !getGlobalVisibleRect(visibleRect) || visibleRect.isEmpty) return false
@@ -868,6 +901,44 @@ internal class MediaFlowBackgroundView(
             Canvas(bmp).drawColor(0xff2d3142.toInt())
             return requireNotNull(MediaFlowArtwork.prepare(bmp))
         }
+    }
+}
+
+internal fun View.animateAmbientFlowVisibility(
+    visible: Boolean,
+    targetAlpha: Float = 1f,
+    onEnd: (() -> Unit)? = null
+) {
+    animate().cancel()
+    if (visible) {
+        if (visibility == View.VISIBLE && alpha >= targetAlpha - 0.01f) {
+            alpha = targetAlpha
+            onEnd?.invoke()
+            return
+        }
+        if (visibility != View.VISIBLE) {
+            alpha = 0f
+            visibility = View.VISIBLE
+        }
+        animate()
+            .alpha(targetAlpha)
+            .setDuration(220L)
+            .withEndAction(onEnd)
+            .start()
+    } else {
+        if (visibility != View.VISIBLE) {
+            alpha = 0f
+            onEnd?.invoke()
+            return
+        }
+        animate()
+            .alpha(0f)
+            .setDuration(180L)
+            .withEndAction {
+                visibility = View.INVISIBLE
+                onEnd?.invoke()
+            }
+            .start()
     }
 }
 

@@ -83,6 +83,7 @@ internal object MediaCardRuntimeConfig {
         val cardSwitcherMaxCount: Int,
         val layoutStyle: Int,
         val ambientFlowMode: Int,
+        val removeAmbientFlowOnPause: Boolean,
         val cardTheme: Int,
         val coverStyle: Int,
         val progressStyle: Int,
@@ -112,6 +113,8 @@ internal object MediaCardRuntimeConfig {
                     RootConstants.DEFAULT_HOOK_NOTIFICATION_MEDIA_CARD_SWITCHER_MAX_COUNT,
                 layoutStyle = RootConstants.DEFAULT_HOOK_NOTIFICATION_MEDIA_LAYOUT_STYLE,
                 ambientFlowMode = RootConstants.DEFAULT_HOOK_NOTIFICATION_MEDIA_AMBIENT_FLOW_MODE,
+                removeAmbientFlowOnPause =
+                    RootConstants.DEFAULT_HOOK_NOTIFICATION_MEDIA_REMOVE_AMBIENT_FLOW_ON_PAUSE,
                 cardTheme = RootConstants.DEFAULT_HOOK_NOTIFICATION_MEDIA_CARD_THEME,
                 coverStyle = RootConstants.DEFAULT_HOOK_NOTIFICATION_MEDIA_COVER_STYLE,
                 progressStyle = RootConstants.DEFAULT_HOOK_NOTIFICATION_MEDIA_PROGRESS_STYLE,
@@ -178,6 +181,10 @@ internal object MediaCardRuntimeConfig {
                 ).coerceIn(
                     RootConstants.NOTIFICATION_MEDIA_AMBIENT_FLOW_MODE_DISABLED,
                     RootConstants.NOTIFICATION_MEDIA_AMBIENT_FLOW_MODE_CUSTOM_FULL
+                ),
+                removeAmbientFlowOnPause = prefs.getBoolean(
+                    RootConstants.KEY_HOOK_NOTIFICATION_MEDIA_REMOVE_AMBIENT_FLOW_ON_PAUSE,
+                    RootConstants.DEFAULT_HOOK_NOTIFICATION_MEDIA_REMOVE_AMBIENT_FLOW_ON_PAUSE
                 ),
                 cardTheme = prefs.getInt(
                     RootConstants.KEY_HOOK_NOTIFICATION_MEDIA_CARD_THEME,
@@ -288,6 +295,7 @@ internal object MediaCardRuntimeConfig {
         val cardSwitcherMaxCount: Int,
         val layoutStyle: Int,
         val ambientFlowMode: Int,
+        val removeAmbientFlowOnPause: Boolean,
         val cardTheme: Int,
         val coverStyle: Int,
         val progressStyle: Int,
@@ -317,6 +325,8 @@ internal object MediaCardRuntimeConfig {
                 layoutStyle = RootConstants.DEFAULT_HOOK_ISLAND_EXPANDED_MEDIA_LAYOUT_STYLE,
                 ambientFlowMode =
                     RootConstants.DEFAULT_HOOK_ISLAND_EXPANDED_MEDIA_AMBIENT_FLOW_MODE,
+                removeAmbientFlowOnPause =
+                    RootConstants.DEFAULT_HOOK_ISLAND_EXPANDED_MEDIA_REMOVE_AMBIENT_FLOW_ON_PAUSE,
                 cardTheme = RootConstants.DEFAULT_HOOK_ISLAND_EXPANDED_MEDIA_CARD_THEME,
                 coverStyle = RootConstants.DEFAULT_HOOK_ISLAND_EXPANDED_MEDIA_COVER_STYLE,
                 progressStyle = RootConstants.DEFAULT_HOOK_ISLAND_EXPANDED_MEDIA_PROGRESS_STYLE,
@@ -384,6 +394,10 @@ internal object MediaCardRuntimeConfig {
                 ).coerceIn(
                     RootConstants.ISLAND_EXPANDED_MEDIA_AMBIENT_FLOW_MODE_DEFAULT,
                     RootConstants.ISLAND_EXPANDED_MEDIA_AMBIENT_FLOW_MODE_CUSTOM_FULL
+                ),
+                removeAmbientFlowOnPause = prefs.getBoolean(
+                    RootConstants.KEY_HOOK_ISLAND_EXPANDED_MEDIA_REMOVE_AMBIENT_FLOW_ON_PAUSE,
+                    RootConstants.DEFAULT_HOOK_ISLAND_EXPANDED_MEDIA_REMOVE_AMBIENT_FLOW_ON_PAUSE
                 ),
                 cardTheme = prefs.getInt(
                     RootConstants.KEY_HOOK_ISLAND_EXPANDED_MEDIA_CARD_THEME,

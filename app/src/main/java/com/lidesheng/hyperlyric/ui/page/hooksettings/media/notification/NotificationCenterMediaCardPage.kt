@@ -80,6 +80,14 @@ fun NotificationCenterMediaCardPage() {
             )
         )
     }
+    var notificationRemoveAmbientFlowOnPause by remember {
+        mutableStateOf(
+            prefs.getBoolean(
+                RootConstants.KEY_HOOK_NOTIFICATION_MEDIA_REMOVE_AMBIENT_FLOW_ON_PAUSE,
+                RootConstants.DEFAULT_HOOK_NOTIFICATION_MEDIA_REMOVE_AMBIENT_FLOW_ON_PAUSE
+            )
+        )
+    }
     var notificationBackgroundStyle by remember {
         mutableIntStateOf(
             prefs.getInt(
@@ -496,6 +504,20 @@ fun NotificationCenterMediaCardPage() {
                                     PrefsBridge.putInt(
                                         RootConstants.KEY_HOOK_NOTIFICATION_MEDIA_AMBIENT_FLOW_MODE,
                                         mode
+                                    )
+                                },
+                                removeAmbientFlowOnPause = notificationRemoveAmbientFlowOnPause,
+                                onRemoveAmbientFlowOnPauseChange = { enabled ->
+                                    notificationRemoveAmbientFlowOnPause = enabled
+                                    prefs.edit {
+                                        putBoolean(
+                                            RootConstants.KEY_HOOK_NOTIFICATION_MEDIA_REMOVE_AMBIENT_FLOW_ON_PAUSE,
+                                            enabled
+                                        )
+                                    }
+                                    PrefsBridge.putBoolean(
+                                        RootConstants.KEY_HOOK_NOTIFICATION_MEDIA_REMOVE_AMBIENT_FLOW_ON_PAUSE,
+                                        enabled
                                     )
                                 }
                             )

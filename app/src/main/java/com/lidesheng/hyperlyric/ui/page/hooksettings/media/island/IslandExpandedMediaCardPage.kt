@@ -94,6 +94,15 @@ fun IslandExpandedMediaCardPage() {
         )
     }
 
+    var islandExpandedRemoveAmbientFlowOnPause by remember {
+        mutableStateOf(
+            prefs.getBoolean(
+                RootConstants.KEY_HOOK_ISLAND_EXPANDED_MEDIA_REMOVE_AMBIENT_FLOW_ON_PAUSE,
+                RootConstants.DEFAULT_HOOK_ISLAND_EXPANDED_MEDIA_REMOVE_AMBIENT_FLOW_ON_PAUSE
+            )
+        )
+    }
+
     var islandExpandedBackgroundStyle by remember {
         mutableIntStateOf(
             prefs.getInt(
@@ -489,6 +498,20 @@ fun IslandExpandedMediaCardPage() {
                                     PrefsBridge.putInt(
                                         RootConstants.KEY_HOOK_ISLAND_EXPANDED_MEDIA_AMBIENT_FLOW_MODE,
                                         mode
+                                    )
+                                },
+                                removeAmbientFlowOnPause = islandExpandedRemoveAmbientFlowOnPause,
+                                onRemoveAmbientFlowOnPauseChange = { enabled ->
+                                    islandExpandedRemoveAmbientFlowOnPause = enabled
+                                    prefs.edit {
+                                        putBoolean(
+                                            RootConstants.KEY_HOOK_ISLAND_EXPANDED_MEDIA_REMOVE_AMBIENT_FLOW_ON_PAUSE,
+                                            enabled
+                                        )
+                                    }
+                                    PrefsBridge.putBoolean(
+                                        RootConstants.KEY_HOOK_ISLAND_EXPANDED_MEDIA_REMOVE_AMBIENT_FLOW_ON_PAUSE,
+                                        enabled
                                     )
                                 }
                             )

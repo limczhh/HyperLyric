@@ -1,4 +1,4 @@
-﻿package com.lidesheng.hyperlyric.ui.page.lyricenhancement
+package com.lidesheng.hyperlyric.ui.page.lyricenhancement
 
 import com.lidesheng.hyperlyric.ui.utils.pageContentPadding
 import androidx.compose.foundation.layout.Arrangement
@@ -308,18 +308,18 @@ private fun AiTranslationCacheConfirmContent(
             horizontalArrangement = Arrangement.SpaceBetween
         ) {
             TextButton(
+                text = cancelText,
+                onClick = onDismiss,
+                modifier = Modifier.weight(1f)
+            )
+            Spacer(Modifier.width(20.dp))
+            TextButton(
                 text = confirmText,
                 onClick = onConfirm,
                 modifier = Modifier.weight(1f),
                 colors = ButtonDefaults.textButtonColors(
                     textColor = MiuixTheme.colorScheme.error
                 )
-            )
-            Spacer(Modifier.width(20.dp))
-            TextButton(
-                text = cancelText,
-                onClick = onDismiss,
-                modifier = Modifier.weight(1f)
             )
         }
     }

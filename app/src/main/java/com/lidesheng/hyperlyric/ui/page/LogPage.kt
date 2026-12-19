@@ -39,6 +39,7 @@ import com.lidesheng.hyperlyric.utils.LogManager
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import top.yukonga.miuix.kmp.basic.ButtonDefaults
 import top.yukonga.miuix.kmp.basic.DropdownEntry
 import top.yukonga.miuix.kmp.basic.DropdownItem
 import top.yukonga.miuix.kmp.basic.Icon
@@ -398,6 +399,9 @@ fun LogPage() {
         show = showClearDialog,
         title = stringResource(R.string.clear_logs),
         summary = stringResource(R.string.clear_logs_confirm),
+        confirmButtonColors = ButtonDefaults.textButtonColors(
+            textColor = MiuixTheme.colorScheme.error
+        ),
         onDismiss = { showClearDialog = false },
         onConfirm = {
             LogManager.clearLogs()

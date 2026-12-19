@@ -44,6 +44,7 @@ internal object IslandProgressGlowController {
         mediaInfo: MediaMetadataHelper.MediaInfo?,
         prefs: SharedPreferences
     ) {
+        if (!rootView.isShown) return
         if (!SystemUiEnhancementGate.isEnabled()) {
             HookLogger.dState(
                 stateId = "IslandProgressGlowController.gate",

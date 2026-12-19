@@ -7,6 +7,7 @@ import com.lidesheng.hyperlyric.common.RootConstants
 import com.lidesheng.hyperlyric.hook.HookEntry
 import com.lidesheng.hyperlyric.root.LyriconDataBridge
 import com.lidesheng.hyperlyric.root.island.config.IslandSlotRuntimeConfig
+import com.lidesheng.hyperlyric.root.island.effects.album.IslandAlbumCoverStyleHooker
 import com.lidesheng.hyperlyric.root.island.effects.glow.IslandProgressGlowController
 import com.lidesheng.hyperlyric.root.island.presentation.IslandPresentationCoordinator
 import com.lidesheng.hyperlyric.root.island.presentation.IslandReconcileReason
@@ -53,6 +54,7 @@ internal object IslandPlaybackStateCoordinator {
         lastPlaybackAdvancing = advancing
         if (stateChanged) {
             IslandProgressGlowController.onPlaybackStateChanged(isPlaying)
+            IslandAlbumCoverStyleHooker.onPlaybackStateChanged(isPlaying)
         }
         val behavior = prefs.getInt(
             RootConstants.KEY_HOOK_ISLAND_BEHAVIOR_AFTER_PAUSE,

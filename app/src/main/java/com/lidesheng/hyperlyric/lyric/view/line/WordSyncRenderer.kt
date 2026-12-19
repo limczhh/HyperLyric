@@ -188,7 +188,7 @@ internal class WordSyncRenderer(private val view: LyricLineView) : LineRenderer 
         state: LineState,
         viewWidth: Int
     ): Boolean {
-        if (progressController.step(deltaNanos)) {
+        if (progressController.step(deltaNanos, model)) {
             updateScrollState(model, state, viewWidth)
             notifyProgress(model)
             return true

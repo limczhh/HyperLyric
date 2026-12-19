@@ -81,6 +81,8 @@ object RootConstants {
     const val KEY_HOOK_ISLAND_MODIFICATION_SCOPE = "key_hook_island_modification_scope"
     const val KEY_HOOK_NOTIFICATION_MEDIA_AMBIENT_FLOW_MODE =
         "key_hook_notification_media_ambient_flow_mode"
+    const val KEY_HOOK_NOTIFICATION_MEDIA_REMOVE_AMBIENT_FLOW_ON_PAUSE =
+        "key_hook_notification_media_remove_ambient_flow_on_pause"
     const val KEY_HOOK_CONTROL_CENTER_MEDIA_SQUARE_COVER =
         "key_hook_control_center_media_square_cover"
     const val DEFAULT_HOOK_CONTROL_CENTER_MEDIA_SQUARE_COVER = false
@@ -109,6 +111,8 @@ object RootConstants {
         "key_hook_island_media_card_switcher_max_count"
     const val KEY_HOOK_ISLAND_EXPANDED_MEDIA_AMBIENT_FLOW_MODE =
         "key_hook_island_expanded_media_ambient_flow_mode"
+    const val KEY_HOOK_ISLAND_EXPANDED_MEDIA_REMOVE_AMBIENT_FLOW_ON_PAUSE =
+        "key_hook_island_expanded_media_remove_ambient_flow_on_pause"
     const val KEY_HOOK_ISLAND_EXPANDED_MEDIA_LAYOUT_STYLE =
         "key_hook_island_expanded_media_layout_style"
     const val KEY_HOOK_NOTIFICATION_MEDIA_CARD_THEME =
@@ -469,6 +473,7 @@ object RootConstants {
     const val NOTIFICATION_MEDIA_AMBIENT_FLOW_MODE_CUSTOM_FULL = 3
     const val DEFAULT_HOOK_NOTIFICATION_MEDIA_AMBIENT_FLOW_MODE =
         NOTIFICATION_MEDIA_AMBIENT_FLOW_MODE_DISABLED
+    const val DEFAULT_HOOK_NOTIFICATION_MEDIA_REMOVE_AMBIENT_FLOW_ON_PAUSE = false
     const val DEFAULT_HOOK_NOTIFICATION_MEDIA_CARD_SWITCHER_ENABLED = false
     const val NOTIFICATION_MEDIA_CARD_SWITCHER_MODE_SINGLE = 0
     const val NOTIFICATION_MEDIA_CARD_SWITCHER_MODE_MULTI = 1
@@ -496,6 +501,7 @@ object RootConstants {
     const val ISLAND_EXPANDED_MEDIA_AMBIENT_FLOW_MODE_CUSTOM_FULL = 3
     const val DEFAULT_HOOK_ISLAND_EXPANDED_MEDIA_AMBIENT_FLOW_MODE =
         ISLAND_EXPANDED_MEDIA_AMBIENT_FLOW_MODE_DEFAULT
+    const val DEFAULT_HOOK_ISLAND_EXPANDED_MEDIA_REMOVE_AMBIENT_FLOW_ON_PAUSE = false
     const val MEDIA_CARD_THEME_FOLLOW_SYSTEM = 0
     const val MEDIA_CARD_THEME_ALWAYS_LIGHT = 1
     const val MEDIA_CARD_THEME_ALWAYS_DARK = 2

@@ -29,7 +29,9 @@ internal object IslandExpandedMediaElementController {
         hideCustomActions: Boolean,
         hideTime: Boolean,
         keepAction4Slot: Boolean,
-        playbackActive: Boolean
+        playbackActive: Boolean,
+        deferRotationMs: Long = 0L,
+        rotationGroupKey: Any? = null
     ) {
         if (
             coverStyle == RootConstants.ISLAND_EXPANDED_MEDIA_COVER_STYLE_DEFAULT &&
@@ -56,7 +58,12 @@ internal object IslandExpandedMediaElementController {
             RootConstants.ISLAND_EXPANDED_MEDIA_COVER_STYLE_ROTATING_CIRCLE -> {
                 state.restoreHiddenCover()
                 state.applyCircle()
-                MediaCoverRotationController.attach(elements.albumImage, playbackActive)
+                MediaCoverRotationController.attach(
+                    elements.albumImage,
+                    playbackActive,
+                    deferStartMs = deferRotationMs,
+                    groupKey = rotationGroupKey
+                )
             }
 
             RootConstants.ISLAND_EXPANDED_MEDIA_COVER_STYLE_HIDDEN -> {
@@ -126,6 +133,9 @@ internal object IslandExpandedMediaElementController {
                         albumImage.outlineProvider = circleOutlineProvider
                         albumImage.clipToOutline = true
                         albumImage.invalidateOutline()
+                        if (coverStyle == RootConstants.ISLAND_EXPANDED_MEDIA_COVER_STYLE_ROTATING_CIRCLE) {
+                            albumImage.rotation = referenceElements.albumImage.rotation
+                        }
                     }
                 }
             }

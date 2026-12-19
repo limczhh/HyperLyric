@@ -15,6 +15,7 @@ import com.lidesheng.hyperlyric.hook.HookEntry
 import com.lidesheng.hyperlyric.root.MonochromeAppIconAssets
 import com.lidesheng.hyperlyric.hook.SystemUiEnhancementGate
 import com.lidesheng.hyperlyric.root.managedHook
+import com.lidesheng.hyperlyric.root.island.hooks.IslandPlaybackControllerResolver
 import com.lidesheng.hyperlyric.root.island.host.IslandProbeUtils
 import com.lidesheng.hyperlyric.root.island.host.IslandViewRegistry
 import com.lidesheng.hyperlyric.root.island.policy.IslandModificationTargetPolicy
@@ -240,7 +241,13 @@ internal object IslandAlbumCoverStyleHooker {
 
             RootConstants.ISLAND_ALBUM_COVER_STYLE_ROTATING_CIRCLE -> {
                 applyCircleOutline(fixIcon)
-                IslandAlbumCoverRotationController.attach(fixIcon)
+                val hostRoot = IslandProbeUtils.getHolderRootView(holder)
+                val controller = IslandPlaybackControllerResolver.resolveForSwipe(
+                    context = fixIcon.context,
+                    data = dynamicIslandData,
+                    hostRoot = hostRoot
+                ) ?: IslandPlaybackControllerResolver.resolveForCurrentLyric(fixIcon.context)
+                IslandAlbumCoverRotationController.attach(fixIcon, controller)
             }
         }
     }

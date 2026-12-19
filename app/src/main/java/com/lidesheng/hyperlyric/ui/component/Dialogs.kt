@@ -388,6 +388,7 @@ fun SimpleDialog(
     summary: String? = null,
     confirmText: String = stringResource(id = R.string.confirm),
     cancelText: String = stringResource(id = R.string.cancel),
+    confirmButtonColors: TextButtonColors = ButtonDefaults.textButtonColorsPrimary(),
     onDismiss: () -> Unit,
     onDismissFinished: () -> Unit = {},
     onConfirm: () -> Unit
@@ -405,7 +406,7 @@ fun SimpleDialog(
             Spacer(modifier = Modifier.width(20.dp))
             AdaptiveDialogButton(
                 text = confirmText,
-                colors = ButtonDefaults.textButtonColorsPrimary(),
+                colors = confirmButtonColors,
                 modifier = Modifier.weight(1f),
                 onClick = {
                     onConfirm()

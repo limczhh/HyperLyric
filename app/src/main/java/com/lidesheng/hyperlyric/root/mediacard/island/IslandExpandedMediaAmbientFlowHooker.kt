@@ -6,11 +6,13 @@ import android.content.res.Configuration
 import android.graphics.Color
 import android.graphics.Paint
 import android.graphics.RuntimeShader
+import android.graphics.drawable.BitmapDrawable
 import android.graphics.drawable.Drawable
 import android.graphics.drawable.Icon
 import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
+import android.util.LruCache
 import android.view.View
 import android.view.ViewGroup
 import android.widget.ImageView
@@ -28,6 +30,7 @@ import com.lidesheng.hyperlyric.root.mediacard.background.MediaFlowBackgroundVie
 import com.lidesheng.hyperlyric.root.mediacard.background.MediaFlowOverlayLayout
 import com.lidesheng.hyperlyric.root.mediacard.background.MediaFlowTimeline
 import com.lidesheng.hyperlyric.root.mediacard.background.MediaFlowTone
+import com.lidesheng.hyperlyric.root.mediacard.background.animateAmbientFlowVisibility
 import com.lidesheng.hyperlyric.root.mediacard.island.background.IslandExpandedBackgroundTarget
 import com.lidesheng.hyperlyric.root.mediacard.island.background.IslandExpandedMediaBackgroundApi
 import com.lidesheng.hyperlyric.root.mediacard.island.background.IslandExpandedMediaBackgroundController
@@ -81,6 +84,8 @@ object IslandExpandedMediaAmbientFlowHooker {
     private const val MI_BLUR_COMPAT_CLASS = "miui.systemui.util.MiBlurCompat"
     private const val ORIGINAL_ALPHA_TAG_KEY = 0x7e48594c
     private const val CUSTOM_FLOW_VIEW_TAG = "hyperlyric.island_expanded_media_custom_flow"
+    private const val EXPAND_ANIMATION_DEFER_MS = 300L
+    private const val ARTWORK_CACHE_CAPACITY = 6
 
     private val hookedClassLoaders = Collections.synchronizedSet(
         Collections.newSetFromMap(WeakHashMap<ClassLoader, Boolean>())
@@ -99,6 +104,9 @@ object IslandExpandedMediaAmbientFlowHooker {
     private val restoringNativeForeground = ThreadLocal<Boolean>()
     private val uiModeRefreshBinder = ThreadLocal<Any?>()
     private val bindingBinder = ThreadLocal<Any?>()
+    private val mainHandler = Handler(Looper.getMainLooper())
+    private val customFlowArtworkCache = LruCache<String, MediaFlowArtwork>(ARTWORK_CACHE_CAPACITY)
+    private val coverPaletteCache = LruCache<String, MediaAmbientFlowPalette>(ARTWORK_CACHE_CAPACITY)
     private val colorExecutor = Executors.newSingleThreadExecutor { task ->
         Thread(task, "HyperLyric-IslandMediaColor").apply { isDaemon = true }
     }
@@ -248,6 +256,11 @@ object IslandExpandedMediaAmbientFlowHooker {
                 val result = chain.proceed()
                 if (action == Action.ATTACH || action == Action.BIND) {
                     activeBinders.add(binder)
+                    runCatching {
+                        IslandAlbumCoverStyleHooker.onPlaybackStateChanged(
+                            requireNotNull(nativeApi).isPlaying(binder)
+                        )
+                    }
                 }
                 return result
             }
@@ -283,18 +296,36 @@ object IslandExpandedMediaAmbientFlowHooker {
                 when (action) {
                     Action.ATTACH -> {
                         activeBinders.add(binder)
+                        val state = binderStates.getOrPut(binder) { BinderState() }
+                        state.pendingElementsOnBind = true
                         applyAppearance(binder, allowCoverColor = false)
-                        applyMediaElements(binder)
+                        mainHandler.post {
+                            if (state.pendingElementsOnBind && activeBinders.contains(binder)) {
+                                state.pendingElementsOnBind = false
+                                runCatching {
+                                    applyMediaElements(binder, deferRotationMs = EXPAND_ANIMATION_DEFER_MS)
+                                }.onFailure { error ->
+                                    HookLogger.e(TAG, "补齐展开态媒体元素失败", error)
+                                }
+                            }
+                        }
                     }
 
                     Action.BIND -> {
                         activeBinders.add(binder)
+                        val state = binderStates.getOrPut(binder) { BinderState() }
+                        val deferMs = if (state.pendingElementsOnBind) {
+                            state.pendingElementsOnBind = false
+                            EXPAND_ANIMATION_DEFER_MS
+                        } else {
+                            0L
+                        }
                         applyAppearance(
                             binder,
                             allowCoverColor = true,
                             mediaData = chain.args.firstOrNull()
                         )
-                        applyMediaElements(binder)
+                        applyMediaElements(binder, deferRotationMs = deferMs)
                     }
 
                     Action.ALBUM -> {
@@ -703,7 +734,7 @@ object IslandExpandedMediaAmbientFlowHooker {
         }
     }
 
-    private fun applyMediaElements(binder: Any) {
+    private fun applyMediaElements(binder: Any, deferRotationMs: Long = 0L) {
         val api = nativeApi ?: return
         val layoutStyle = currentLayoutStyle()
         val coverStyle = currentCoverStyle()
@@ -744,7 +775,9 @@ object IslandExpandedMediaAmbientFlowHooker {
                             layoutStyle ==
                                 RootConstants.ISLAND_EXPANDED_MEDIA_LAYOUT_STYLE_COLOROS
                         ) && !hideDeviceSwitch(),
-                playbackActive = playbackActive
+                playbackActive = playbackActive,
+                deferRotationMs = deferRotationMs,
+                rotationGroupKey = binder
             )
             applySeekBarTrackOffset(api, holder)
             syncMusicWave(binder, holder, api)
@@ -1062,6 +1095,7 @@ object IslandExpandedMediaAmbientFlowHooker {
             return
         }
 
+        val hideForPause = removeOnPause() && !api.isPlaying(binder)
         when (currentMode()) {
             RootConstants.ISLAND_EXPANDED_MEDIA_AMBIENT_FLOW_MODE_DISABLED -> {
                 removeCustomFlow(binder)
@@ -1071,8 +1105,12 @@ object IslandExpandedMediaAmbientFlowHooker {
 
             RootConstants.ISLAND_EXPANDED_MEDIA_AMBIENT_FLOW_MODE_COVER_COLOR -> {
                 removeCustomFlow(binder)
-                views.forEach(::restoreViewAlpha)
-                if (allowCoverColor) scheduleCoverColors(binder, views.first(), api)
+                if (hideForPause) {
+                    views.forEach { view -> hideAmbientFlowSmoothly(view, api) }
+                } else {
+                    views.forEach(::restoreViewAlphaSmoothly)
+                    if (allowCoverColor) scheduleCoverColors(binder, views.first(), api)
+                }
             }
 
             RootConstants.ISLAND_EXPANDED_MEDIA_AMBIENT_FLOW_MODE_CUSTOM_FULL -> {
@@ -1087,7 +1125,11 @@ object IslandExpandedMediaAmbientFlowHooker {
             else -> {
                 removeCustomFlow(binder)
                 binderStates[binder]?.request?.incrementAndGet()
-                views.forEach(::restoreViewAlpha)
+                if (hideForPause) {
+                    views.forEach { view -> hideAmbientFlowSmoothly(view, api) }
+                } else {
+                    views.forEach(::restoreViewAlphaSmoothly)
+                }
             }
         }
     }
@@ -1126,6 +1168,7 @@ object IslandExpandedMediaAmbientFlowHooker {
             tag = CUSTOM_FLOW_VIEW_TAG
             outlineProvider = anchor.outlineProvider
             clipToOutline = anchor.clipToOutline
+            deferAnimation(EXPAND_ANIMATION_DEFER_MS)
         }
         val index = (parent.indexOfChild(anchor) + 1).coerceAtMost(parent.childCount)
         parent.addView(view, index, layoutParams)
@@ -1139,11 +1182,13 @@ object IslandExpandedMediaAmbientFlowHooker {
         view: MediaFlowBackgroundView,
         api: NativeApi
     ) {
-        view.visibility = if (state.customArtwork != null) View.VISIBLE else View.INVISIBLE
+        val isPlaying = api.isPlaying(binder)
+        val shouldShow = state.customArtwork != null && !(removeOnPause() && !isPlaying)
+        view.animateAmbientFlowVisibility(visible = shouldShow)
         view.update(
             artwork = state.customArtwork,
             tone = if (shouldUseLightTheme(binder)) MediaFlowTone.LIGHT else MediaFlowTone.DARK,
-            playing = api.isPlaying(binder) && state.customArtwork != null
+            playing = isPlaying && state.customArtwork != null
         )
     }
 
@@ -1161,21 +1206,39 @@ object IslandExpandedMediaAmbientFlowHooker {
             }
             return
         }
-        val bitmap = MediaArtworkSampler.sample(drawable) ?: return
+        customFlowArtworkCache.get(token)?.let { cached ->
+            state.customColorToken = token
+            state.customArtwork = cached
+            state.customViews.values.toList().forEach {
+                configureCustomFlowView(binder, state, it, api)
+            }
+            return
+        }
+        val workerDrawable = cloneDrawableForWorker(drawable)
+        val preSampledBitmap = if (workerDrawable == null) {
+            MediaArtworkSampler.sample(drawable) ?: return
+        } else {
+            null
+        }
         state.customColorToken = token
-        state.customArtwork = null
         val request = state.request.incrementAndGet()
         runCatching {
             colorExecutor.execute {
                 if (binderStates[binder] !== state || state.request.get() != request) {
-                    bitmap.recycle()
+                    preSampledBitmap?.recycle()
                     return@execute
                 }
+                val bitmap = preSampledBitmap
+                    ?: MediaArtworkSampler.sample(requireNotNull(workerDrawable))
+                    ?: return@execute
                 val artwork = runCatching { MediaFlowArtwork.prepare(bitmap) }
                     .onFailure { HookLogger.e(TAG, "提取展开态媒体柔光颜色失败", it) }
                     .getOrNull()
                 bitmap.recycle()
-                Handler(Looper.getMainLooper()).post {
+                if (artwork != null) {
+                    customFlowArtworkCache.put(token, artwork)
+                }
+                mainHandler.post {
                     if (binderStates[binder] !== state || state.request.get() != request) return@post
                     if (!isCustomMode(currentMode()) || artwork == null) {
                         if (artwork == null) state.customColorToken = null
@@ -1188,7 +1251,7 @@ object IslandExpandedMediaAmbientFlowHooker {
                 }
             }
         }.onFailure { error ->
-            bitmap.recycle()
+            preSampledBitmap?.recycle()
             HookLogger.e(TAG, "调度展开态媒体柔光取色失败", error)
         }
     }
@@ -1218,17 +1281,30 @@ object IslandExpandedMediaAmbientFlowHooker {
             }
             return
         }
-        val bitmap = MediaArtworkSampler.sample(drawable) ?: return
+        coverPaletteCache.get(token)?.let { cached ->
+            state.colorToken = token
+            state.palette = cached
+            api.setGradientColor(primaryView, cached.mainColor, cached.colors)
+            return
+        }
+        val workerDrawable = cloneDrawableForWorker(drawable)
+        val preSampledBitmap = if (workerDrawable == null) {
+            MediaArtworkSampler.sample(drawable) ?: return
+        } else {
+            null
+        }
         state.colorToken = token
-        state.palette = null
         val request = state.request.incrementAndGet()
 
         runCatching {
             colorExecutor.execute {
                 if (binderStates[binder] !== state || state.request.get() != request) {
-                    bitmap.recycle()
+                    preSampledBitmap?.recycle()
                     return@execute
                 }
+                val bitmap = preSampledBitmap
+                    ?: MediaArtworkSampler.sample(requireNotNull(workerDrawable))
+                    ?: return@execute
                 val palette = runCatching {
                     MediaAmbientFlowPaletteExtractor.extractCoverMainColor(bitmap)
                         ?.let(api::createPalette)
@@ -1236,6 +1312,9 @@ object IslandExpandedMediaAmbientFlowHooker {
                     .onFailure { HookLogger.e(TAG, "提取展开态媒体颜色失败", it) }
                     .getOrNull()
                 bitmap.recycle()
+                if (palette != null) {
+                    coverPaletteCache.put(token, palette)
+                }
                 primaryView.post {
                     val current = binderStates[binder]
                     if (current !== state || current.request.get() != request) return@post
@@ -1252,7 +1331,7 @@ object IslandExpandedMediaAmbientFlowHooker {
                 }
             }
         }.onFailure { error ->
-            bitmap.recycle()
+            preSampledBitmap?.recycle()
             HookLogger.e(TAG, "调度展开态媒体取色任务失败", error)
         }
     }
@@ -1273,12 +1352,31 @@ object IslandExpandedMediaAmbientFlowHooker {
     }
 
     private fun restoreViewAlpha(view: View) {
+        view.animate().cancel()
         val original = view.getTag(ORIGINAL_ALPHA_TAG_KEY) as? Float ?: return
         view.setTag(ORIGINAL_ALPHA_TAG_KEY, null)
+        if (view.visibility != View.VISIBLE) view.visibility = View.VISIBLE
         if (view.alpha == 0f) view.alpha = original
     }
 
+    private fun cloneDrawableForWorker(drawable: Drawable): Drawable? =
+        (drawable as? BitmapDrawable) ?: drawable.constantState?.newDrawable()?.mutate()
+
+    private fun restoreViewAlphaSmoothly(view: View) {
+        val original = view.getTag(ORIGINAL_ALPHA_TAG_KEY) as? Float
+        if (original == null) {
+            if (view.visibility != View.VISIBLE) {
+                view.animateAmbientFlowVisibility(visible = true, targetAlpha = 1f)
+            }
+            return
+        }
+        view.animateAmbientFlowVisibility(visible = true, targetAlpha = original) {
+            view.setTag(ORIGINAL_ALPHA_TAG_KEY, null)
+        }
+    }
+
     private fun hideAmbientFlow(view: View, api: NativeApi) {
+        view.animate().cancel()
         val alreadyHidden = view.getTag(ORIGINAL_ALPHA_TAG_KEY) != null && view.alpha == 0f
         if (alreadyHidden) return
         if (view.getTag(ORIGINAL_ALPHA_TAG_KEY) == null) {
@@ -1286,6 +1384,14 @@ object IslandExpandedMediaAmbientFlowHooker {
         }
         view.alpha = 0f
         api.pause(view)
+    }
+
+    private fun hideAmbientFlowSmoothly(view: View, api: NativeApi) {
+        if (view.getTag(ORIGINAL_ALPHA_TAG_KEY) == null) {
+            view.setTag(ORIGINAL_ALPHA_TAG_KEY, view.alpha.takeIf { it > 0f } ?: 1f)
+        }
+        api.pause(view)
+        view.animateAmbientFlowVisibility(visible = false)
     }
 
     private fun isExpandedIslandView(view: View): Boolean {
@@ -1303,6 +1409,11 @@ object IslandExpandedMediaAmbientFlowHooker {
             return RootConstants.ISLAND_EXPANDED_MEDIA_AMBIENT_FLOW_MODE_DEFAULT
         }
         return MediaCardRuntimeConfig.current.islandExpanded.ambientFlowMode
+    }
+
+    private fun removeOnPause(): Boolean {
+        if (!MediaCardRuntimeConfig.current.enabled) return false
+        return MediaCardRuntimeConfig.current.islandExpanded.removeAmbientFlowOnPause
     }
 
     private fun isCustomMode(mode: Int): Boolean =
@@ -1376,6 +1487,7 @@ object IslandExpandedMediaAmbientFlowHooker {
     }
 
     private data class BinderState(
+        var pendingElementsOnBind: Boolean = false,
         var colorToken: String? = null,
         var palette: MediaAmbientFlowPalette? = null,
         var customColorToken: String? = null,
