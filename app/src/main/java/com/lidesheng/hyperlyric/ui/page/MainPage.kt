@@ -81,7 +81,6 @@ import java.io.InputStreamReader
 import java.time.LocalDate
 import kotlinx.coroutines.launch
 import top.yukonga.miuix.kmp.basic.BasicComponent
-import top.yukonga.miuix.kmp.basic.ButtonDefaults
 import top.yukonga.miuix.kmp.basic.Card
 import top.yukonga.miuix.kmp.basic.CardDefaults
 import top.yukonga.miuix.kmp.glass.GlassCardDefaults
@@ -106,7 +105,6 @@ import top.yukonga.miuix.kmp.basic.Scaffold
 import top.yukonga.miuix.kmp.basic.SnackbarDuration
 import top.yukonga.miuix.kmp.basic.SnackbarHost
 import top.yukonga.miuix.kmp.basic.SnackbarHostState
-import top.yukonga.miuix.kmp.basic.TextButton
 import top.yukonga.miuix.kmp.blur.BlendColorEntry
 import top.yukonga.miuix.kmp.blur.BlurColors
 import top.yukonga.miuix.kmp.material.EdgeStrokes
@@ -121,6 +119,8 @@ import top.yukonga.miuix.kmp.symbol.toImageVector
 import top.yukonga.miuix.kmp.interfaces.ExperimentalScrollBarApi
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 import com.lidesheng.hyperlyric.ui.component.AdaptiveDialog
+import com.lidesheng.hyperlyric.ui.component.AdaptiveDialogButton
+import com.lidesheng.hyperlyric.ui.component.AdaptiveDialogButtonRole
 
 @Composable
 fun MainPage() {
@@ -358,9 +358,9 @@ fun MainPage() {
                             }
                         }
                     }
-                    TextButton(
+                    AdaptiveDialogButton(
                         text = stringResource(R.string.confirm),
-                        colors = ButtonDefaults.textButtonColorsPrimary(),
+                        role = AdaptiveDialogButtonRole.Primary,
                         modifier = Modifier.fillMaxWidth(),
                         onClick = {
                             val pInfo = context.packageManager.getPackageInfo(context.packageName, 0)

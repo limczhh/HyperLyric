@@ -29,6 +29,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.lidesheng.hyperlyric.R
+import com.lidesheng.hyperlyric.ui.component.AdaptiveDialogButtonRole
 import com.lidesheng.hyperlyric.ui.component.SimpleDialog
 import com.lidesheng.hyperlyric.ui.navigation.LocalNavigator
 import com.lidesheng.hyperlyric.ui.page.log.LogEntry
@@ -39,7 +40,6 @@ import com.lidesheng.hyperlyric.utils.LogManager
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
-import top.yukonga.miuix.kmp.basic.ButtonDefaults
 import top.yukonga.miuix.kmp.basic.DropdownEntry
 import top.yukonga.miuix.kmp.basic.DropdownItem
 import top.yukonga.miuix.kmp.basic.Icon
@@ -399,9 +399,7 @@ fun LogPage() {
         show = showClearDialog,
         title = stringResource(R.string.clear_logs),
         summary = stringResource(R.string.clear_logs_confirm),
-        confirmButtonColors = ButtonDefaults.textButtonColors(
-            textColor = MiuixTheme.colorScheme.error
-        ),
+        confirmRole = AdaptiveDialogButtonRole.Destructive,
         onDismiss = { showClearDialog = false },
         onConfirm = {
             LogManager.clearLogs()

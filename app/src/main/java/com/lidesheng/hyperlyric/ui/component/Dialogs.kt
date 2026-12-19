@@ -7,7 +7,6 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.text.input.InputTransformation
 import androidx.compose.foundation.text.input.TextFieldBuffer
@@ -39,11 +38,9 @@ import top.yukonga.miuix.kmp.basic.ButtonDefaults
 import top.yukonga.miuix.kmp.basic.Card
 import top.yukonga.miuix.kmp.basic.CardDefaults
 import top.yukonga.miuix.kmp.basic.TextButton
-import top.yukonga.miuix.kmp.basic.TextButtonColors
-import top.yukonga.miuix.kmp.basic.ButtonColors
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.glass.GlassDialogButton
-import top.yukonga.miuix.kmp.glass.GlassDialogButtonDefaults
+import top.yukonga.miuix.kmp.glass.GlassDialogButtonRole
 import top.yukonga.miuix.kmp.glass.GlassTextField
 import top.yukonga.miuix.kmp.basic.TextField
 import top.yukonga.miuix.kmp.layout.DialogDefaults
@@ -61,6 +58,12 @@ import top.yukonga.miuix.kmp.material.isRuntimeShaderSupported
 
 
 internal val LocalGlassDialog = staticCompositionLocalOf { false }
+
+@Composable
+internal fun dialogButtonSpacing(): Dp = if (LocalGlassDialog.current) 12.dp else 20.dp
+
+@Composable
+private fun dialogContentToButtonSpacing(): Dp = if (LocalGlassDialog.current) 12.dp else 16.dp
 
 @Composable
 fun AdaptiveDialog(
@@ -94,23 +97,50 @@ fun AdaptiveDialog(
     }
 }
 
+enum class AdaptiveDialogButtonRole {
+    Normal,
+    Primary,
+    Destructive,
+}
+
 @Composable
 fun AdaptiveDialogButton(
     text: String,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
     enabled: Boolean = true,
-    colors: TextButtonColors? = null,
+    role: AdaptiveDialogButtonRole = AdaptiveDialogButtonRole.Normal,
 ) {
     if (LocalGlassDialog.current) {
-        GlassDialogButton(onClick = onClick, modifier = modifier, enabled = enabled,
-            colors = colors?.let { ButtonColors(it.color, it.disabledColor, it.textColor, it.disabledTextColor) }
-                ?: GlassDialogButtonDefaults.buttonColors()) {
+        val glassRole = when (role) {
+            AdaptiveDialogButtonRole.Normal -> GlassDialogButtonRole.Normal
+            AdaptiveDialogButtonRole.Primary -> GlassDialogButtonRole.Primary
+            AdaptiveDialogButtonRole.Destructive -> GlassDialogButtonRole.Destructive
+        }
+        GlassDialogButton(
+            onClick = onClick,
+            modifier = modifier,
+            enabled = enabled,
+            role = glassRole,
+        ) {
             Text(text = text, style = MiuixTheme.textStyles.button)
         }
     } else {
-        TextButton(text = text, onClick = onClick, modifier = modifier, enabled = enabled,
-            colors = colors ?: ButtonDefaults.textButtonColors())
+        val colors = when (role) {
+            AdaptiveDialogButtonRole.Normal -> ButtonDefaults.textButtonColors()
+            AdaptiveDialogButtonRole.Primary -> ButtonDefaults.textButtonColorsPrimary()
+            AdaptiveDialogButtonRole.Destructive -> ButtonDefaults.textButtonColors(
+                textColor = MiuixTheme.colorScheme.error,
+                disabledTextColor = MiuixTheme.colorScheme.error.copy(alpha = 0.3f),
+            )
+        }
+        TextButton(
+            text = text,
+            onClick = onClick,
+            modifier = modifier,
+            enabled = enabled,
+            colors = colors,
+        )
     }
 }
 
@@ -211,7 +241,7 @@ fun MultiSelectDialog(
         Column(modifier = Modifier.fillMaxWidth()) {
             Card(
                 modifier = Modifier
-                    .padding(bottom = 16.dp)
+                    .padding(bottom = dialogContentToButtonSpacing())
                     .fillMaxWidth(),
                 colors = CardDefaults.defaultColors(
                     color = if (isGlass) Color.Transparent else MiuixTheme.colorScheme.surface,
@@ -236,7 +266,7 @@ fun MultiSelectDialog(
                 }
             }
             Row(
-                horizontalArrangement = Arrangement.SpaceBetween,
+                horizontalArrangement = Arrangement.spacedBy(dialogButtonSpacing()),
                 modifier = Modifier.fillMaxWidth()
             ) {
                 AdaptiveDialogButton(
@@ -244,7 +274,6 @@ fun MultiSelectDialog(
                     onClick = onDismiss,
                     modifier = Modifier.weight(1f)
                 )
-                Spacer(Modifier.width(20.dp))
                 AdaptiveDialogButton(
                     text = stringResource(id = R.string.confirm),
                     onClick = {
@@ -252,7 +281,7 @@ fun MultiSelectDialog(
                         onDismiss()
                     },
                     modifier = Modifier.weight(1f),
-                    colors = ButtonDefaults.textButtonColorsPrimary()
+                    role = AdaptiveDialogButtonRole.Primary
                 )
             }
         }
@@ -296,10 +325,10 @@ fun NumberInputDialog(
                 lineLimits = TextFieldLineLimits.SingleLine,
                 modifier = inputFocusModifier
                     .fillMaxWidth()
-                    .padding(bottom = 16.dp),
+                    .padding(bottom = dialogContentToButtonSpacing()),
             )
             Row(
-                horizontalArrangement = Arrangement.SpaceBetween,
+                horizontalArrangement = Arrangement.spacedBy(dialogButtonSpacing()),
                 modifier = Modifier.fillMaxWidth()
             ) {
                 AdaptiveDialogButton(
@@ -307,7 +336,6 @@ fun NumberInputDialog(
                     onClick = onDismiss,
                     modifier = Modifier.weight(1f)
                 )
-                Spacer(Modifier.width(20.dp))
                 AdaptiveDialogButton(
                     text = stringResource(id = R.string.confirm),
                     onClick = {
@@ -317,7 +345,7 @@ fun NumberInputDialog(
                         }
                     },
                     modifier = Modifier.weight(1f),
-                    colors = ButtonDefaults.textButtonColorsPrimary()
+                    role = AdaptiveDialogButtonRole.Primary
                 )
             }
         }
@@ -357,11 +385,11 @@ fun TextInputDialog(
                 keyboardOptions = keyboardOptions,
                 modifier = inputFocusModifier
                     .fillMaxWidth()
-                    .padding(bottom = 16.dp),
+                    .padding(bottom = dialogContentToButtonSpacing()),
                 lineLimits = TextFieldLineLimits.MultiLine(maxHeightInLines = 15),
             )
             Row(
-                horizontalArrangement = Arrangement.SpaceBetween,
+                horizontalArrangement = Arrangement.spacedBy(dialogButtonSpacing()),
                 modifier = Modifier.fillMaxWidth()
             ) {
                 AdaptiveDialogButton(
@@ -369,12 +397,11 @@ fun TextInputDialog(
                     onClick = onDismiss,
                     modifier = Modifier.weight(1f)
                 )
-                Spacer(Modifier.width(20.dp))
                 AdaptiveDialogButton(
                     text = confirmText,
                     onClick = { onConfirm(inputState.text.toString()); onDismiss() },
                     modifier = Modifier.weight(1f),
-                    colors = ButtonDefaults.textButtonColorsPrimary()
+                    role = AdaptiveDialogButtonRole.Primary
                 )
             }
         }
@@ -388,7 +415,7 @@ fun SimpleDialog(
     summary: String? = null,
     confirmText: String = stringResource(id = R.string.confirm),
     cancelText: String = stringResource(id = R.string.cancel),
-    confirmButtonColors: TextButtonColors = ButtonDefaults.textButtonColorsPrimary(),
+    confirmRole: AdaptiveDialogButtonRole = AdaptiveDialogButtonRole.Primary,
     onDismiss: () -> Unit,
     onDismissFinished: () -> Unit = {},
     onConfirm: () -> Unit
@@ -401,12 +428,14 @@ fun SimpleDialog(
         onDismissRequest = onDismiss,
         onDismissFinished = onDismissFinished
     ) {
-        Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(dialogButtonSpacing())
+        ) {
             AdaptiveDialogButton(text = cancelText, onClick = onDismiss, modifier = Modifier.weight(1f))
-            Spacer(modifier = Modifier.width(20.dp))
             AdaptiveDialogButton(
                 text = confirmText,
-                colors = confirmButtonColors,
+                role = confirmRole,
                 modifier = Modifier.weight(1f),
                 onClick = {
                     onConfirm()
@@ -454,10 +483,10 @@ fun FloatInputDialog(
                 lineLimits = TextFieldLineLimits.SingleLine,
                 modifier = inputFocusModifier
                     .fillMaxWidth()
-                    .padding(bottom = 16.dp),
+                    .padding(bottom = dialogContentToButtonSpacing()),
             )
             Row(
-                horizontalArrangement = Arrangement.SpaceBetween,
+                horizontalArrangement = Arrangement.spacedBy(dialogButtonSpacing()),
                 modifier = Modifier.fillMaxWidth()
             ) {
                 AdaptiveDialogButton(
@@ -465,7 +494,6 @@ fun FloatInputDialog(
                     onClick = onDismiss,
                     modifier = Modifier.weight(1f)
                 )
-                Spacer(Modifier.width(20.dp))
                 AdaptiveDialogButton(
                     text = stringResource(id = R.string.confirm),
                     onClick = {
@@ -475,7 +503,7 @@ fun FloatInputDialog(
                         }
                     },
                     modifier = Modifier.weight(1f),
-                    colors = ButtonDefaults.textButtonColorsPrimary()
+                    role = AdaptiveDialogButtonRole.Primary
                 )
             }
         }
@@ -538,7 +566,7 @@ fun PaddingInputDialog(
             )
             Spacer(modifier = Modifier.height(24.dp))
             Row(
-                horizontalArrangement = Arrangement.SpaceBetween,
+                horizontalArrangement = Arrangement.spacedBy(dialogButtonSpacing()),
                 modifier = Modifier.fillMaxWidth()
             ) {
                 AdaptiveDialogButton(
@@ -546,7 +574,6 @@ fun PaddingInputDialog(
                     onClick = onDismiss,
                     modifier = Modifier.weight(1f)
                 )
-                Spacer(Modifier.width(20.dp))
                 AdaptiveDialogButton(
                     text = stringResource(id = R.string.confirm),
                     onClick = {
@@ -556,7 +583,7 @@ fun PaddingInputDialog(
                         onDismiss()
                     },
                     modifier = Modifier.weight(1f),
-                    colors = ButtonDefaults.textButtonColorsPrimary()
+                    role = AdaptiveDialogButtonRole.Primary
                 )
             }
         }

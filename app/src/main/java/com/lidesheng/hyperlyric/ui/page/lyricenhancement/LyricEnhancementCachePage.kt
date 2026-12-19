@@ -47,6 +47,7 @@ import com.lidesheng.hyperlyric.R
 import com.lidesheng.hyperlyric.common.LyricEnhancementCacheDetailLabels
 import com.lidesheng.hyperlyric.common.LyricEnhancementCacheEntry
 import com.lidesheng.hyperlyric.common.LyricEnhancementConstants
+import com.lidesheng.hyperlyric.ui.component.AdaptiveDialogButtonRole
 import com.lidesheng.hyperlyric.ui.component.SimpleDialog
 import com.lidesheng.hyperlyric.ui.navigation.LocalNavigator
 import com.lidesheng.hyperlyric.ui.navigation.Route
@@ -58,7 +59,6 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import top.yukonga.miuix.kmp.basic.BasicComponent
-import top.yukonga.miuix.kmp.basic.ButtonDefaults
 import top.yukonga.miuix.kmp.basic.Card
 import top.yukonga.miuix.kmp.basic.Icon
 import top.yukonga.miuix.kmp.basic.InfiniteProgressIndicator
@@ -379,9 +379,7 @@ private fun LyricEnhancementCachePageContent(
         show = showClearAllDialog,
         title = deleteAllText,
         summary = stringResource(R.string.dialog_lyric_enhancement_cache_clear_all_summary),
-        confirmButtonColors = ButtonDefaults.textButtonColors(
-            textColor = MiuixTheme.colorScheme.error
-        ),
+        confirmRole = AdaptiveDialogButtonRole.Destructive,
         onDismiss = { showClearAllDialog = false },
         onConfirm = ::clearAll
     )

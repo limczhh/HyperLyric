@@ -3,7 +3,6 @@
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -43,19 +42,20 @@ import androidx.compose.ui.window.PopupProperties
 import com.lidesheng.hyperlyric.R
 import com.lidesheng.hyperlyric.common.RootConstants
 import com.lidesheng.hyperlyric.ui.component.AdaptiveDialog
+import com.lidesheng.hyperlyric.ui.component.AdaptiveDialogButton
+import com.lidesheng.hyperlyric.ui.component.AdaptiveDialogButtonRole
 import com.lidesheng.hyperlyric.ui.component.AdaptiveTextField
+import com.lidesheng.hyperlyric.ui.component.dialogButtonSpacing
 import com.lidesheng.hyperlyric.ui.component.rememberDialogInputFocusModifier
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
-import top.yukonga.miuix.kmp.basic.ButtonDefaults
 import top.yukonga.miuix.kmp.basic.Card
 import top.yukonga.miuix.kmp.basic.CardDefaults
 import top.yukonga.miuix.kmp.basic.InfiniteProgressIndicator
 import top.yukonga.miuix.kmp.basic.SnackbarDuration
 import top.yukonga.miuix.kmp.basic.SnackbarHost
 import top.yukonga.miuix.kmp.basic.SnackbarHostState
-import top.yukonga.miuix.kmp.basic.TextButton
 import top.yukonga.miuix.kmp.preference.CheckboxLocation
 import top.yukonga.miuix.kmp.preference.CheckboxPreference
 import top.yukonga.miuix.kmp.theme.MiuixTheme
@@ -271,7 +271,7 @@ internal fun AiTranslationModelDialog(
                 modifier = Modifier.fillMaxWidth(),
                 verticalArrangement = Arrangement.spacedBy(12.dp)
             ) {
-                TextButton(
+                AdaptiveDialogButton(
                     text = stringResource(R.string.search),
                     onClick = ::searchModels,
                     enabled = !isLoading,
@@ -280,19 +280,18 @@ internal fun AiTranslationModelDialog(
 
                 Row(
                     modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween
+                    horizontalArrangement = Arrangement.spacedBy(dialogButtonSpacing())
                 ) {
-                    TextButton(
+                    AdaptiveDialogButton(
                         text = stringResource(R.string.cancel),
                         onClick = onDismiss,
                         modifier = Modifier.weight(1f)
                     )
-                    Spacer(Modifier.width(20.dp))
-                    TextButton(
+                    AdaptiveDialogButton(
                         text = stringResource(R.string.confirm),
                         onClick = { onConfirm(inputState.text.toString()) },
                         modifier = Modifier.weight(1f),
-                        colors = ButtonDefaults.textButtonColorsPrimary()
+                        role = AdaptiveDialogButtonRole.Primary
                     )
                 }
             }
