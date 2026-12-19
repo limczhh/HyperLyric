@@ -1,4 +1,4 @@
-<?xml version="1.0" encoding="utf-8"?>
+﻿<?xml version="1.0" encoding="utf-8"?>
 <resources xmlns:tools="http://schemas.android.com/tools" tools:ignore="MissingTranslation">
     <string name="app_name">HyperLyric</string>
     <string name="app_description">为小米设备带来系统级歌词</string>
@@ -20,7 +20,7 @@
     <string name="toast_no_root">应用未获取root权限</string>
     <string name="title_basic_features">基础功能</string>
     <string name="title_super_island_lyrics">小米超级岛歌词</string>
-    <string name="summary_super_island_lyrics">仅支持已安装LSPosed v2.0的HyperOS 3设备</string>
+    <string name="summary_super_island_lyrics">仅支持已安装LSPosed v2.0的HyperOS 3 / 4设备</string>
     <string name="title_dynamic_island_lyrics">通知型灵动岛歌词</string>
     <string name="summary_dynamic_island_lyrics">利用通知实现灵动岛歌词效果，适用于无root设备</string>
     <string name="title_special_features">特殊功能</string>
@@ -203,6 +203,7 @@
     <string name="option_notification_media_ambient_flow_cover_color">动态流光（封面色）</string>
     <string name="option_media_ambient_flow_custom_full">封面流光</string>
     <string name="option_notification_media_ambient_flow_disabled">禁用（默认）</string>
+    <string name="title_media_remove_ambient_flow_on_pause">暂停时移除流光效果</string>
     <string name="title_notification_media_background_style">卡片背景样式</string>
     <string name="option_notification_media_background_default">默认</string>
     <string name="option_notification_media_background_cover_art">拼贴封面</string>
@@ -290,7 +291,7 @@
     <string name="option_click_open_app">打开HyperLyric</string>
     <string name="option_click_open_media">打开正在播放的媒体应用</string>
     <string name="title_show_progress">显示进度条</string>
-    <string name="summary_show_progress">其他系统切勿关闭！仅通过澎湃3设备测试</string>
+    <string name="summary_show_progress">其他系统切勿关闭！仅通过澎湃 3 / 4 设备测试</string>
     <string name="title_progress_color">进度条强调色</string>
     <string name="title_lyric_highlight_color">歌词强调色</string>
     <string name="title_song_info_highlight_color">音乐信息强调色</string>
@@ -635,7 +636,7 @@
     <string name="summary_help_dynamic_island_step_background">2、如果 HyperLyric 被限制后台运行，请授予自启动或后台运行权限</string>
 
     <!-- Super Island Help -->
-    <string name="summary_help_supported_devices">仅支持已安装 LSPosed v2.0+ 的小米设备</string>
+    <string name="summary_help_supported_devices">仅支持已安装 LSPosed v2.0+ 的 HyperOS 3 / 4 设备</string>
     <string name="summary_help_prerequisites">① 在 LSPosed 中启用 HyperLyric，并开启应用内歌词设置启用开关\n② 选择歌词源，安装并启用对应依赖\n③ 按歌词源模块要求在 LSPosed 中勾选对应的音乐软件\n④ 重启系统界面、手机或音乐软件使其生效</string>
     <string name="title_help_lyric_sources">歌词源</string>
     <string name="summary_help_source_lyricon">使用 Lyricon 需要安装对应音乐软件的 LyricProvider。启用相关模块后，重启系统界面和音乐软件。如果没有歌词请检查歌词提供器是否正确传递歌词。</string>
@@ -755,7 +756,7 @@
     <string name="label_ai_translation_cache_model">翻译模型</string>
     <string name="lyric_enhancement_cache_loading">正在读取缓存…</string>
     <string name="lyric_enhancement_cache_empty">暂无缓存</string>
-    <string name="lyric_enhancement_cache_retry">重新读取</string>
+    <string name="lyric_enhancement_cache_unavailable">Xposed 服务不可用</string>
     <string name="lyric_enhancement_cache_unknown_artist">未知歌手</string>
     <string name="lyric_enhancement_cache_unknown_value">未知</string>
     <string name="title_lyric_enhancement_cache_delete_entry">删除缓存</string>

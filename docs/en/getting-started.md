@@ -4,7 +4,7 @@ HyperLyric has two usage modes: Xposed module mode and standalone app mode. Choo
 
 ## Xposed module mode
 
-This mode integrates lyrics into Xiaomi HyperIsland on devices running HyperOS 3 and requires the LSPosed v2.0 framework.
+This mode integrates lyrics into Xiaomi HyperIsland on devices running HyperOS 3 / 4 and requires the LSPosed v2.0 framework.
 
 ### 1. Install and enable HyperLyric
 

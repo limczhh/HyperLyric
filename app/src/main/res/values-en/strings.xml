@@ -1,4 +1,4 @@
-<?xml version="1.0" encoding="utf-8"?>
+﻿<?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">HyperLyric</string>
     <string name="app_description">Brings system-level lyrics to Xiaomi devices</string>
@@ -20,7 +20,7 @@
     <string name="toast_no_root">App does not have root access</string>
     <string name="title_basic_features">Basic Features</string>
     <string name="title_super_island_lyrics">Xiaomi HyperIsland Lyrics</string>
-    <string name="summary_super_island_lyrics">Only supports HyperOS 3 devices with LSPosed v2.0 installed</string>
+    <string name="summary_super_island_lyrics">Only supports HyperOS 3 / 4 devices with LSPosed v2.0 installed</string>
     <string name="title_dynamic_island_lyrics">Notification Dynamic Island Lyrics</string>
     <string name="summary_dynamic_island_lyrics">Uses notifications for Dynamic Island lyric effects, suitable for non-rooted devices</string>
     <string name="title_special_features">Special Features</string>
@@ -203,6 +203,7 @@
     <string name="option_notification_media_ambient_flow_cover_color">Ambient flow (cover color)</string>
     <string name="option_media_ambient_flow_custom_full">Cover flow</string>
     <string name="option_notification_media_ambient_flow_disabled">Disabled (default)</string>
+    <string name="title_media_remove_ambient_flow_on_pause">Remove ambient flow when paused</string>
     <string name="title_notification_media_background_style">Card background style</string>
     <string name="option_notification_media_background_default">Default</string>
     <string name="option_notification_media_background_cover_art">Cover collage</string>
@@ -290,7 +291,7 @@
     <string name="option_click_open_app">Open HyperLyric</string>
     <string name="option_click_open_media">Open Current Media App</string>
     <string name="title_show_progress">Show Progress Bar</string>
-    <string name="summary_show_progress">Do not disable on other systems! Only tested on HyperOS 3</string>
+    <string name="summary_show_progress">Do not disable on other systems! Only tested on HyperOS 3 / 4</string>
     <string name="title_progress_color">Progress Bar Accent Color</string>
     <string name="title_lyric_highlight_color">Lyric Highlight Color</string>
     <string name="title_song_info_highlight_color">Music Info Highlight Color</string>
@@ -627,7 +628,7 @@
     <string name="summary_help_dynamic_island_step_background">2. If the system restricts HyperLyric in the background, grant autostart or background-running permission</string>
 
     <!-- Super Island Help -->
-    <string name="summary_help_supported_devices">Only supports Xiaomi devices with LSPosed v2.0+ installed</string>
+    <string name="summary_help_supported_devices">Only supports HyperOS 3 / 4 devices with LSPosed v2.0+ installed</string>
     <string name="summary_help_prerequisites">① Enable HyperLyric in LSPosed and turn on the lyrics enable switch in the app\n② Select a lyric source, then install and enable its required dependencies\n③ Select the corresponding music app in LSPosed as required by the lyric source module\n④ Restart SystemUI, the phone, or the music app to take effect</string>
     <string name="title_help_lyric_sources">Lyric Sources</string>
     <string name="summary_help_source_lyricon">Using Lyricon requires installing the LyricProvider for your music app. After enabling the related modules, restart SystemUI and the music app. If no lyrics appear, check whether the lyric provider is passing lyrics properly.</string>
@@ -746,7 +747,7 @@
     <string name="label_ai_translation_cache_model">Translation model</string>
     <string name="lyric_enhancement_cache_loading">Reading cache…</string>
     <string name="lyric_enhancement_cache_empty">No cache entries</string>
-    <string name="lyric_enhancement_cache_retry">Reload</string>
+    <string name="lyric_enhancement_cache_unavailable">Xposed service unavailable</string>
     <string name="lyric_enhancement_cache_unknown_artist">Unknown artist</string>
     <string name="lyric_enhancement_cache_unknown_value">Unknown</string>
     <string name="title_lyric_enhancement_cache_delete_entry">Delete Cache</string>

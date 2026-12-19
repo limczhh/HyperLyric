@@ -4,7 +4,7 @@ HyperLyric 有两种使用方式：Xposed 模块模式和独立应用模式。�
 
 ## Xposed 模块模式
 
-这种方式把歌词接入小米超级岛，适用于运行 HyperOS 3 的设备，需要 LSPosed v2.0 框架支持。
+这种方式把歌词接入小米超级岛，适用于运行 HyperOS 3 / 4 的设备，需要 LSPosed v2.0 框架支持。
 
 ### 1. 安装并启用 HyperLyric
 

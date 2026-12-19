@@ -1,4 +1,4 @@
-<h1 align="center">HyperLyric</h1>
+﻿<h1 align="center">HyperLyric</h1>
 
 <p align="center">
   <strong>为小米设备带来系统级歌词</strong>
@@ -6,7 +6,7 @@
 
 <p align="center">
   <a href="https://github.com/limczhh/HyperLyric/blob/main/LICENSE"><img src="https://img.shields.io/badge/License-GPL--3.0-blue.svg" alt="License GPL-3.0"/></a>
-  <a href="https://android.com"><img src="https://img.shields.io/badge/Android-13.0%20--%2016-3DDC84.svg" alt="Android Support"/></a>
+  <a href="https://android.com"><img src="https://img.shields.io/badge/Android-13.0%20--%2017-3DDC84.svg" alt="Android Support"/></a>
   <a href="https://github.com/compose-miuix-ui/miuix"><img src="https://img.shields.io/badge/UI--Framework-Miuix--Compose-0084FF.svg" alt="Miuix UI"/></a>
   <a href="https://github.com/libxposed/api"><img src="https://img.shields.io/badge/Hook--Framework-libxposed%20102-purple.svg" alt="libxposed"/></a>
   <a href="https://github.com/limczhh/HyperLyric/releases"><img src="https://img.shields.io/github/downloads/limczhh/HyperLyric/total?style=flat&color=orange" alt="Downloads"/></a>
@@ -46,13 +46,13 @@
 | 功能 | 说明 | 版本支持 |
 | :--- | :--- | :--- |
 | 超级岛歌词 | 在超级岛显示歌词，支持自定义封面与音乐律动、边缘光效与环绕进度，以及长按、滑动和暂停行为 | HyperOS 3 / 4 |
-| 状态栏歌词 | 在状态栏显示歌词，支持自定义插入位置、横竖屏宽度、锁屏隐藏、自动避让与封面图标，调整时钟、通知图标和媒体岛的显隐，并配置状态栏手势 | MIUI / HyperOS |
+| 状态栏歌词 | 在状态栏显示歌词，支持自定义插入位置、横竖屏宽度、锁屏隐藏、自动避让与封面图标，调整时钟、通知图标和媒体岛的显隐，并配置状态栏手势 | HyperOS 3 / 4 |
 | 媒体卡片布局 | iOS、ColorOS、One UI、MIUI、PixelOS 等布局 | HyperOS 3 / 4 |
-| 媒体卡片元素 | 自定义卡片背景、封面样式、阴影与翻转动画，隐藏部分元素，调整按钮顺序与对齐 | HyperOS |
+| 媒体卡片元素 | 自定义卡片背景、封面样式、阴影与翻转动画，隐藏部分元素，调整按钮顺序与对齐 | HyperOS 3 / 4 |
 | 多媒体卡片切换 | MIUI 同款功能，方便管理多个媒体会话 | HyperOS 3 / 4 |
-| 焦点通知白名单解除 | 解除应用焦点通知显示的限制 | HyperOS |
+| 焦点通知白名单解除 | 解除应用焦点通知显示的限制 | HyperOS 3 / 4 |
 | 下拉小窗白名单解除 | 允许更多音乐应用通过超级岛下拉打开小窗 | HyperOS 3.0.300+ / 4 |
-| 通知型歌词 | 通过焦点通知或实时通知显示歌词 | HyperOS / Android 16+ |
+| 通知型歌词 | 通过焦点通知或实时通知显示歌词 | HyperOS 3 / 4 |
 
 ## 歌词来源
 
