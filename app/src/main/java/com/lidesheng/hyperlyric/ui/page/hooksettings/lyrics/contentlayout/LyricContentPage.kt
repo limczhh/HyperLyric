@@ -1,62 +1,39 @@
 package com.lidesheng.hyperlyric.ui.page.hooksettings.lyrics.contentlayout
 
+import android.content.Context
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import com.lidesheng.hyperlyric.R
-import com.lidesheng.hyperlyric.common.MusicInfoLayoutPolicy
 import com.lidesheng.hyperlyric.common.PrefsBridge
 import com.lidesheng.hyperlyric.common.RootConstants
+import com.lidesheng.hyperlyric.common.UIConstants
 import com.lidesheng.hyperlyric.common.lyric.LyricContentDisplayPolicy
 import com.lidesheng.hyperlyric.ui.component.NumberInputDialog
+import com.lidesheng.hyperlyric.ui.navigation.LocalNavigator
+import com.lidesheng.hyperlyric.ui.navigation.Route
 import com.lidesheng.hyperlyric.ui.page.hooksettings.lyrics.common.XposedLyricSettingPage
 import com.lidesheng.hyperlyric.ui.page.hooksettings.lyrics.common.rememberHookConfigSaver
 import com.lidesheng.hyperlyric.ui.page.hooksettings.lyrics.common.rememberHookPrefs
 
+private const val MAX_LYRIC_MARQUEE_DELAY_MS = 10_000
+
 @Composable
-fun ContentLayoutPage() {
+fun LyricContentPage() {
     val prefs = rememberHookPrefs()
     val saveConfig = rememberHookConfigSaver(prefs)
-    var firstLine by remember(prefs) {
-        mutableStateOf(
-            readFields(
-                prefs = prefs,
-                key = RootConstants.KEY_HOOK_ISLAND_MUSIC_INFO_FIRST_LINE,
-                defaultFields = MusicInfoLayoutPolicy.defaultFirstLine
-            )
-        )
+    val navigator = LocalNavigator.current
+    val context = LocalContext.current
+    val geekMode = remember(context) {
+        context.getSharedPreferences(UIConstants.PREF_NAME, Context.MODE_PRIVATE)
+            .getBoolean(UIConstants.KEY_GEEK_MODE, UIConstants.DEFAULT_GEEK_MODE)
     }
-    var secondLine by remember(prefs) {
-        mutableStateOf(
-            readFields(
-                prefs = prefs,
-                key = RootConstants.KEY_HOOK_ISLAND_MUSIC_INFO_SECOND_LINE,
-                defaultFields = MusicInfoLayoutPolicy.defaultSecondLine
-            )
-        )
-    }
-    var separator by remember(prefs) {
-        mutableStateOf(
-            ContentLayoutSeparator.values().firstOrNull {
-                it.key == MusicInfoLayoutPolicy.readSeparator(prefs)
-            } ?: ContentLayoutSeparator.Hyphen
-        )
-    }
-    var musicInfoAlignment by remember(prefs) {
-        mutableStateOf(
-            ContentLayoutAlignment.fromValue(
-                RootConstants.normalizeHookContentAlignment(
-                    prefs.getInt(
-                        RootConstants.KEY_HOOK_MUSIC_INFO_ALIGNMENT,
-                        RootConstants.DEFAULT_HOOK_MUSIC_INFO_ALIGNMENT
-                    )
-                )
-            )
-        )
-    }
+
     var lyricAlignment by remember(prefs) {
         mutableStateOf(
             ContentLayoutAlignment.fromValue(
@@ -101,7 +78,7 @@ fun ContentLayoutPage() {
         )
     }
     var tailTimeoutDelaySeconds by remember(prefs) {
-        mutableStateOf(
+        mutableIntStateOf(
             RootConstants.normalizeTailTimeoutDelaySeconds(
                 prefs.getInt(
                     RootConstants.KEY_HOOK_TAIL_TIMEOUT_DELAY_SECONDS,
@@ -118,6 +95,26 @@ fun ContentLayoutPage() {
             )
         )
     }
+    var placeholderMinDurationSeconds by remember(prefs) {
+        mutableIntStateOf(
+            RootConstants.normalizePlaceholderMinDurationSeconds(
+                prefs.getInt(
+                    RootConstants.KEY_HOOK_PLACEHOLDER_MIN_DURATION_SECONDS,
+                    RootConstants.DEFAULT_HOOK_PLACEHOLDER_MIN_DURATION_SECONDS
+                )
+            )
+        )
+    }
+    var longInterludeMinGapSeconds by remember(prefs) {
+        mutableIntStateOf(
+            RootConstants.normalizeLongInterludeMinGapSeconds(
+                prefs.getInt(
+                    RootConstants.KEY_HOOK_LONG_INTERLUDE_MIN_GAP_SECONDS,
+                    RootConstants.DEFAULT_HOOK_LONG_INTERLUDE_MIN_GAP_SECONDS
+                )
+            )
+        )
+    }
     var lyricPreviewEnabled by remember(prefs) {
         mutableStateOf(
             prefs.getBoolean(
@@ -126,18 +123,9 @@ fun ContentLayoutPage() {
             )
         )
     }
-    var hideTitleAlias by remember(prefs) {
-        mutableStateOf(
-            prefs.getBoolean(
-                RootConstants.KEY_HOOK_ISLAND_MUSIC_INFO_HIDE_TITLE_ALIAS,
-                RootConstants.DEFAULT_HOOK_ISLAND_MUSIC_INFO_HIDE_TITLE_ALIAS
-            )
-        )
-    }
     var lyricContentDisplay by remember(prefs) {
         mutableStateOf(LyricContentDisplayPolicy.read(prefs))
     }
-    var showLyricContentSheet by remember { mutableStateOf(false) }
     var onlySecondary by remember(prefs) {
         mutableStateOf(
             prefs.getBoolean(
@@ -162,18 +150,64 @@ fun ContentLayoutPage() {
             )
         )
     }
-    var editingRow by remember { mutableStateOf<Int?>(null) }
-    var showEditingSheet by remember { mutableStateOf(false) }
+
+    var marqueeMode by remember(prefs) {
+        mutableStateOf(
+            prefs.getBoolean(
+                RootConstants.KEY_HOOK_MARQUEE_MODE,
+                RootConstants.DEFAULT_HOOK_MARQUEE_MODE
+            )
+        )
+    }
+    var marqueeSpeed by remember(prefs) {
+        mutableIntStateOf(
+            prefs.getInt(
+                RootConstants.KEY_HOOK_MARQUEE_SPEED,
+                RootConstants.DEFAULT_HOOK_MARQUEE_SPEED
+            )
+        )
+    }
+    var marqueeDelay by remember(prefs) {
+        mutableIntStateOf(
+            prefs.getInt(
+                RootConstants.KEY_HOOK_MARQUEE_DELAY,
+                RootConstants.DEFAULT_HOOK_MARQUEE_DELAY
+            )
+        )
+    }
+    var marqueeInfinite by remember(prefs) {
+        mutableStateOf(
+            prefs.getBoolean(
+                RootConstants.KEY_HOOK_MARQUEE_INFINITE,
+                RootConstants.DEFAULT_HOOK_MARQUEE_INFINITE
+            )
+        )
+    }
+    var marqueeLoop by remember(prefs) {
+        mutableIntStateOf(
+            prefs.getInt(
+                RootConstants.KEY_HOOK_MARQUEE_LOOP_DELAY,
+                RootConstants.DEFAULT_HOOK_MARQUEE_LOOP_DELAY
+            )
+        )
+    }
+    var marqueeStopEnd by remember(prefs) {
+        mutableStateOf(
+            prefs.getBoolean(
+                RootConstants.KEY_HOOK_MARQUEE_STOP_END,
+                RootConstants.DEFAULT_HOOK_MARQUEE_STOP_END
+            )
+        )
+    }
+
+    var showLyricContentSheet by remember { mutableStateOf(false) }
     var holdLyricContentSheet by remember { mutableStateOf(false) }
     var showTailTimeoutDelayDialog by remember { mutableStateOf(false) }
-
-    val currentEditingRow = editingRow
-    val currentFields = when (currentEditingRow) {
-        0 -> firstLine
-        1 -> secondLine
-        else -> emptyList()
-    }
-    val availableFields = ContentLayoutField.values().toList()
+    var showPlaceholderMinDurationDialog by remember { mutableStateOf(false) }
+    var showLongInterludeMinGapDialog by remember { mutableStateOf(false) }
+    var showMarqueeSpeedDialog by remember { mutableStateOf(false) }
+    var showMarqueeDelayDialog by remember { mutableStateOf(false) }
+    var showMarqueeLoopDialog by remember { mutableStateOf(false) }
 
     LyricContentDisplayBottomSheet(
         show = showLyricContentSheet,
@@ -206,48 +240,11 @@ fun ContentLayoutPage() {
         }
     )
 
-    ContentLayoutEditorBottomSheet(
-        show = showEditingSheet,
-        title = stringResource(
-            id = if (currentEditingRow == 1) {
-                R.string.title_content_layout_second_line
-            } else {
-                R.string.title_content_layout_first_line
-            }
-        ),
-        currentFields = currentFields,
-        availableFields = availableFields,
-        requireSelection = currentEditingRow == 0,
-        onDismiss = { showEditingSheet = false },
-        onDismissFinished = { if (!showEditingSheet) editingRow = null },
-        onConfirm = { selectedFields ->
-            when (currentEditingRow) {
-                0 -> {
-                    if (selectedFields.isNotEmpty()) {
-                        firstLine = selectedFields
-                        PrefsBridge.putString(
-                            RootConstants.KEY_HOOK_ISLAND_MUSIC_INFO_FIRST_LINE,
-                            selectedFields.joinToString(",") { it.key }
-                        )
-                    }
-                }
-
-                1 -> {
-                    secondLine = selectedFields
-                    PrefsBridge.putString(
-                        RootConstants.KEY_HOOK_ISLAND_MUSIC_INFO_SECOND_LINE,
-                        selectedFields.joinToString(",") { it.key }
-                    )
-                }
-            }
-        }
-    )
-
     NumberInputDialog(
         show = showTailTimeoutDelayDialog,
         title = stringResource(id = R.string.title_tail_timeout_delay),
         label = stringResource(id = R.string.label_tail_timeout_delay_range),
-        summary = stringResource(id = R.string.summary_tail_timeout_delay),
+        summary = stringResource(id = R.string.summary_tail_timeout_delay_brief),
         initialValue = tailTimeoutDelaySeconds,
         min = RootConstants.MIN_HOOK_TAIL_TIMEOUT_DELAY_SECONDS,
         max = RootConstants.MAX_HOOK_TAIL_TIMEOUT_DELAY_SECONDS,
@@ -257,25 +254,77 @@ fun ContentLayoutPage() {
             PrefsBridge.putInt(RootConstants.KEY_HOOK_TAIL_TIMEOUT_DELAY_SECONDS, value)
         }
     )
+    NumberInputDialog(
+        show = showPlaceholderMinDurationDialog,
+        title = stringResource(id = R.string.title_placeholder_min_duration),
+        label = stringResource(id = R.string.label_placeholder_min_duration_range),
+        summary = stringResource(id = R.string.summary_placeholder_min_duration),
+        initialValue = placeholderMinDurationSeconds,
+        min = RootConstants.MIN_HOOK_PLACEHOLDER_MIN_DURATION_SECONDS,
+        max = RootConstants.MAX_HOOK_PLACEHOLDER_MIN_DURATION_SECONDS,
+        onDismiss = { showPlaceholderMinDurationDialog = false },
+        onConfirm = { value ->
+            placeholderMinDurationSeconds = value
+            PrefsBridge.putInt(RootConstants.KEY_HOOK_PLACEHOLDER_MIN_DURATION_SECONDS, value)
+        }
+    )
+    NumberInputDialog(
+        show = showLongInterludeMinGapDialog,
+        title = stringResource(id = R.string.title_long_interlude_min_gap),
+        label = stringResource(id = R.string.label_long_interlude_min_gap_range),
+        summary = stringResource(id = R.string.summary_long_interlude_min_gap),
+        initialValue = longInterludeMinGapSeconds,
+        min = RootConstants.MIN_HOOK_LONG_INTERLUDE_MIN_GAP_SECONDS,
+        max = RootConstants.MAX_HOOK_LONG_INTERLUDE_MIN_GAP_SECONDS,
+        onDismiss = { showLongInterludeMinGapDialog = false },
+        onConfirm = { value ->
+            longInterludeMinGapSeconds = value
+            PrefsBridge.putInt(RootConstants.KEY_HOOK_LONG_INTERLUDE_MIN_GAP_SECONDS, value)
+        }
+    )
+    NumberInputDialog(
+        show = showMarqueeSpeedDialog,
+        title = stringResource(id = R.string.title_marquee_speed),
+        label = stringResource(id = R.string.label_marquee_speed_range),
+        initialValue = marqueeSpeed,
+        min = 5,
+        max = 100,
+        onDismiss = { showMarqueeSpeedDialog = false },
+        onConfirm = { value ->
+            marqueeSpeed = value
+            saveConfig(RootConstants.KEY_HOOK_MARQUEE_SPEED, value)
+        }
+    )
+    NumberInputDialog(
+        show = showMarqueeDelayDialog,
+        title = stringResource(id = R.string.title_marquee_delay),
+        label = stringResource(id = R.string.label_marquee_delay_range),
+        initialValue = marqueeDelay,
+        min = 0,
+        max = MAX_LYRIC_MARQUEE_DELAY_MS,
+        onDismiss = { showMarqueeDelayDialog = false },
+        onConfirm = { value ->
+            marqueeDelay = value
+            saveConfig(RootConstants.KEY_HOOK_MARQUEE_DELAY, value)
+        }
+    )
+    NumberInputDialog(
+        show = showMarqueeLoopDialog,
+        title = stringResource(id = R.string.title_marquee_loop),
+        label = stringResource(id = R.string.label_marquee_loop_range),
+        initialValue = marqueeLoop,
+        min = 0,
+        max = MAX_LYRIC_MARQUEE_DELAY_MS,
+        onDismiss = { showMarqueeLoopDialog = false },
+        onConfirm = { value ->
+            marqueeLoop = value
+            saveConfig(RootConstants.KEY_HOOK_MARQUEE_LOOP_DELAY, value)
+        }
+    )
 
-    XposedLyricSettingPage(title = stringResource(id = R.string.title_content_layout)) {
-        contentLayoutSections(
-            firstLine = firstLine,
-            secondLine = secondLine,
-            separator = separator,
-            onEditField = { editingRow = it; showEditingSheet = true },
-            onSeparatorChange = {
-                separator = it
-                PrefsBridge.putString(
-                    RootConstants.KEY_HOOK_ISLAND_MUSIC_INFO_SEPARATOR,
-                    it.key
-                )
-            },
-            musicInfoAlignment = musicInfoAlignment,
-            onMusicInfoAlignmentChange = {
-                musicInfoAlignment = it
-                PrefsBridge.putInt(RootConstants.KEY_HOOK_MUSIC_INFO_ALIGNMENT, it.value)
-            },
+    XposedLyricSettingPage(title = stringResource(id = R.string.title_content_layout_lyric)) {
+        lyricContentSettingsSections(
+            geekMode = geekMode,
             lyricAlignment = lyricAlignment,
             onLyricAlignmentChange = {
                 lyricAlignment = it
@@ -286,6 +335,8 @@ fun ContentLayoutPage() {
                 placeholderFormat = it
                 PrefsBridge.putInt(RootConstants.KEY_HOOK_PLACEHOLDER_FORMAT, it)
             },
+            placeholderMinDurationSeconds = placeholderMinDurationSeconds,
+            onPlaceholderMinDurationClick = { showPlaceholderMinDurationDialog = true },
             noLyricsBehavior = noLyricsBehavior,
             onNoLyricsBehaviorChange = {
                 noLyricsBehavior = it
@@ -311,14 +362,8 @@ fun ContentLayoutPage() {
                     it
                 )
             },
-            hideTitleAlias = hideTitleAlias,
-            onHideTitleAliasChange = {
-                hideTitleAlias = it
-                PrefsBridge.putBoolean(
-                    RootConstants.KEY_HOOK_ISLAND_MUSIC_INFO_HIDE_TITLE_ALIAS,
-                    it
-                )
-            },
+            longInterludeMinGapSeconds = longInterludeMinGapSeconds,
+            onLongInterludeMinGapClick = { showLongInterludeMinGapDialog = true },
             lyricContentDisplay = lyricContentDisplay,
             onEditLyricContent = { holdLyricContentSheet = true; showLyricContentSheet = true },
             lyricContentSheetVisible = holdLyricContentSheet,
@@ -344,18 +389,30 @@ fun ContentLayoutPage() {
             onAutoDuetChange = {
                 autoDuet = it
                 saveConfig(RootConstants.KEY_HOOK_LYRIC_AUTO_DUET, it)
+            },
+            onVerbatimLyricClick = { navigator.navigate(Route.VerbatimLyric) },
+            onLyricAnimationClick = { navigator.navigate(Route.LyricAnimation) },
+            marqueeMode = marqueeMode,
+            onMarqueeModeChange = {
+                marqueeMode = it
+                saveConfig(RootConstants.KEY_HOOK_MARQUEE_MODE, it)
+            },
+            marqueeSpeed = marqueeSpeed,
+            onMarqueeSpeedClick = { showMarqueeSpeedDialog = true },
+            marqueeDelay = marqueeDelay,
+            onMarqueeDelayClick = { showMarqueeDelayDialog = true },
+            marqueeInfinite = marqueeInfinite,
+            onMarqueeInfiniteChange = {
+                marqueeInfinite = it
+                saveConfig(RootConstants.KEY_HOOK_MARQUEE_INFINITE, it)
+            },
+            marqueeLoop = marqueeLoop,
+            onMarqueeLoopClick = { showMarqueeLoopDialog = true },
+            marqueeStopEnd = marqueeStopEnd,
+            onMarqueeStopEndChange = {
+                marqueeStopEnd = it
+                saveConfig(RootConstants.KEY_HOOK_MARQUEE_STOP_END, it)
             }
         )
     }
-}
-
-private fun readFields(
-    prefs: android.content.SharedPreferences,
-    key: String,
-    defaultFields: List<String>
-): List<ContentLayoutField> {
-    return MusicInfoLayoutPolicy.readFields(prefs, key, defaultFields)
-        .mapNotNull { storedKey ->
-            ContentLayoutField.values().firstOrNull { it.key == storedKey }
-        }
 }

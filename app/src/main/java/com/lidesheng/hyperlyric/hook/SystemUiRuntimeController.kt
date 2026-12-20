@@ -8,6 +8,7 @@ import android.os.Handler
 import android.os.Looper
 import com.lidesheng.hyperlyric.BuildConfig
 import com.lidesheng.hyperlyric.R
+import com.lidesheng.hyperlyric.common.GeekModePolicy
 import com.lidesheng.hyperlyric.common.RootConstants
 import com.lidesheng.hyperlyric.common.UIConstants
 import com.lidesheng.hyperlyric.lyric.source.SourceManager
@@ -84,10 +85,13 @@ internal class SystemUiRuntimeController(
                 )
             )
             LyriconDataBridge.updateTailTimeoutDelaySeconds(
-                prefs.getInt(
-                    RootConstants.KEY_HOOK_TAIL_TIMEOUT_DELAY_SECONDS,
-                    RootConstants.DEFAULT_HOOK_TAIL_TIMEOUT_DELAY_SECONDS
-                )
+                GeekModePolicy.readEffectiveTailTimeoutDelaySeconds(prefs)
+            )
+            LyriconDataBridge.updatePlaceholderMinDurationSeconds(
+                GeekModePolicy.readEffectivePlaceholderMinDurationSeconds(prefs)
+            )
+            LyriconDataBridge.updateLongInterludeMinGapSeconds(
+                GeekModePolicy.readEffectiveLongInterludeMinGapSeconds(prefs)
             )
             LyriconDataBridge.updateTailTimeoutBehavior(
                 prefs.getInt(

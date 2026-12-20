@@ -1,6 +1,7 @@
 package com.lidesheng.hyperlyric.ui.page.hooksettings.lyrics.contentlayout
 
 import androidx.annotation.StringRes
+import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.asPaddingValues
@@ -37,6 +38,7 @@ import com.lidesheng.hyperlyric.ui.utils.AdaptiveTopBarIcon
 import com.lidesheng.hyperlyric.ui.utils.adaptiveBottomSheetCardColors
 import top.yukonga.miuix.kmp.basic.Card
 import top.yukonga.miuix.kmp.basic.CardDefaults
+import top.yukonga.miuix.kmp.basic.HorizontalDivider
 import top.yukonga.miuix.kmp.basic.SmallTitle
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.icon.MiuixIcons
@@ -142,7 +144,8 @@ internal enum class ContentLayoutSeparator(
         get() = MusicInfoLayoutPolicy.separatorValue(key)
 }
 
-internal fun LazyListScope.contentLayoutSections(
+internal fun LazyListScope.musicInfoSettingsSections(
+    geekMode: Boolean,
     firstLine: List<ContentLayoutField>,
     secondLine: List<ContentLayoutField>,
     separator: ContentLayoutSeparator,
@@ -150,57 +153,54 @@ internal fun LazyListScope.contentLayoutSections(
     onSeparatorChange: (ContentLayoutSeparator) -> Unit,
     musicInfoAlignment: ContentLayoutAlignment,
     onMusicInfoAlignmentChange: (ContentLayoutAlignment) -> Unit,
-    lyricAlignment: ContentLayoutAlignment,
-    onLyricAlignmentChange: (ContentLayoutAlignment) -> Unit,
-    placeholderFormat: Int,
-    onPlaceholderFormatChange: (Int) -> Unit,
-    noLyricsBehavior: Int,
-    onNoLyricsBehaviorChange: (Int) -> Unit,
-    tailTimeoutBehavior: Int,
-    onTailTimeoutBehaviorChange: (Int) -> Unit,
-    tailTimeoutDelaySeconds: Int,
-    onTailTimeoutDelayClick: () -> Unit,
-    lyricPreviewEnabled: Boolean,
-    onLyricPreviewEnabledChange: (Boolean) -> Unit,
-    showLongInterludeCountdown: Boolean,
-    onLongInterludeCountdownChange: (Boolean) -> Unit,
     hideTitleAlias: Boolean,
     onHideTitleAliasChange: (Boolean) -> Unit,
-    lyricContentDisplay: LyricContentDisplaySettings,
-    onEditLyricContent: () -> Unit,
-    lyricContentSheetVisible: Boolean,
-    onlySecondary: Boolean,
-    onOnlySecondaryChange: (Boolean) -> Unit,
-    swapSecondary: Boolean,
-    onSwapSecondaryChange: (Boolean) -> Unit,
-    autoDuet: Boolean,
-    onAutoDuetChange: (Boolean) -> Unit
+    marqueeMetadataMode: Boolean,
+    onMarqueeMetadataModeChange: (Boolean) -> Unit,
+    marqueeMetadataSpeed: Int,
+    onMarqueeMetadataSpeedClick: () -> Unit,
+    marqueeMetadataDelay: Int,
+    onMarqueeMetadataDelayClick: () -> Unit,
+    marqueeMetadataInfinite: Boolean,
+    onMarqueeMetadataInfiniteChange: (Boolean) -> Unit,
+    marqueeMetadataLoopDelay: Int,
+    onMarqueeMetadataLoopClick: () -> Unit
 ) {
-    item(key = "music_info_title") {
-        SmallTitle(text = stringResource(id = R.string.title_content_layout_music_info))
+    item(key = "music_info_layout_title") {
+        SmallTitle(text = stringResource(id = R.string.title_layout))
     }
-    item(key = "music_info_alignment") {
+    item(key = "music_info_layout_basic") {
         Card(
             modifier = Modifier
                 .padding(horizontal = 12.dp)
                 .padding(bottom = 12.dp)
                 .fillMaxWidth()
         ) {
-            AdaptiveOverlayDropdownPreference(
-                title = stringResource(id = R.string.title_content_layout_alignment),
-                items = ContentLayoutAlignment.values().map { alignment ->
-                    stringResource(id = alignment.labelRes)
-                },
-                selectedIndex = musicInfoAlignment.ordinal,
-                onSelectedIndexChange = { index ->
-                    ContentLayoutAlignment.values().getOrNull(index)?.let(
-                        onMusicInfoAlignmentChange
+            Column {
+                AdaptiveOverlayDropdownPreference(
+                    title = stringResource(id = R.string.title_content_layout_alignment),
+                    items = ContentLayoutAlignment.values().map { alignment ->
+                        stringResource(id = alignment.labelRes)
+                    },
+                    selectedIndex = musicInfoAlignment.ordinal,
+                    onSelectedIndexChange = { index ->
+                        ContentLayoutAlignment.values().getOrNull(index)?.let(
+                            onMusicInfoAlignmentChange
+                        )
+                    }
+                )
+                if (geekMode) {
+                    SwitchPreference(
+                        title = stringResource(id = R.string.title_hide_title_alias),
+                        summary = stringResource(id = R.string.summary_hide_title_alias),
+                        checked = hideTitleAlias,
+                        onCheckedChange = onHideTitleAliasChange
                     )
                 }
-            )
+            }
         }
     }
-    item(key = "music_info_content") {
+    item(key = "music_info_layout_lines") {
         Card(
             modifier = Modifier
                 .padding(horizontal = 12.dp)
@@ -220,37 +220,134 @@ internal fun LazyListScope.contentLayoutSections(
                     separator = separator,
                     onEditField = { onEditField(1) }
                 )
-                AdaptiveOverlayDropdownPreference(
-                    title = stringResource(id = R.string.title_content_layout_separator),
-                    summary = stringResource(id = R.string.summary_content_layout_separator),
-                    items = ContentLayoutSeparator.values().map { separatorOption ->
-                        stringResource(id = separatorOption.labelRes)
-                    },
-                    selectedIndex = separator.ordinal,
-                    onSelectedIndexChange = { index ->
-                        ContentLayoutSeparator.values().getOrNull(index)?.let(onSeparatorChange)
-                    }
-                )
+                if (geekMode) {
+                    AdaptiveOverlayDropdownPreference(
+                        title = stringResource(id = R.string.title_content_layout_separator),
+                        summary = stringResource(id = R.string.summary_content_layout_separator),
+                        items = ContentLayoutSeparator.values().map { separatorOption ->
+                            stringResource(id = separatorOption.labelRes)
+                        },
+                        selectedIndex = separator.ordinal,
+                        onSelectedIndexChange = { index ->
+                            ContentLayoutSeparator.values().getOrNull(index)?.let(onSeparatorChange)
+                        }
+                    )
+                }
             }
         }
     }
-    item(key = "music_info_hide_alias") {
+    item(key = "music_info_scroll_title") {
+        SmallTitle(text = stringResource(id = R.string.title_section_scroll))
+    }
+    item(key = "music_info_scroll") {
         Card(
             modifier = Modifier
                 .padding(horizontal = 12.dp)
                 .padding(bottom = 12.dp)
                 .fillMaxWidth()
         ) {
-            SwitchPreference(
-                title = stringResource(id = R.string.title_hide_title_alias),
-                summary = stringResource(id = R.string.summary_hide_title_alias),
-                checked = hideTitleAlias,
-                onCheckedChange = onHideTitleAliasChange
-            )
+            Column {
+                SwitchPreference(
+                    title = stringResource(id = R.string.title_marquee_metadata_mode),
+                    checked = marqueeMetadataMode,
+                    onCheckedChange = onMarqueeMetadataModeChange
+                )
+                ArrowPreference(
+                    title = stringResource(id = R.string.title_marquee_metadata_speed),
+                    onClick = onMarqueeMetadataSpeedClick,
+                    enabled = marqueeMetadataMode,
+                    endActions = {
+                        Text(
+                            "$marqueeMetadataSpeed",
+                            fontSize = MiuixTheme.textStyles.body2.fontSize,
+                            color = if (marqueeMetadataMode) MiuixTheme.colorScheme.onSurfaceVariantActions else MiuixTheme.colorScheme.disabledOnSecondaryVariant
+                        )
+                    }
+                )
+                ArrowPreference(
+                    title = stringResource(id = R.string.title_marquee_metadata_delay),
+                    onClick = onMarqueeMetadataDelayClick,
+                    enabled = marqueeMetadataMode,
+                    endActions = {
+                        Text(
+                            stringResource(id = R.string.format_ms, marqueeMetadataDelay),
+                            fontSize = MiuixTheme.textStyles.body2.fontSize,
+                            color = if (marqueeMetadataMode) MiuixTheme.colorScheme.onSurfaceVariantActions else MiuixTheme.colorScheme.disabledOnSecondaryVariant
+                        )
+                    }
+                )
+                SwitchPreference(
+                    title = stringResource(id = R.string.title_marquee_metadata_infinite),
+                    checked = marqueeMetadataInfinite,
+                    onCheckedChange = onMarqueeMetadataInfiniteChange,
+                    enabled = marqueeMetadataMode
+                )
+                ArrowPreference(
+                    title = stringResource(id = R.string.title_marquee_metadata_loop),
+                    onClick = onMarqueeMetadataLoopClick,
+                    enabled = marqueeMetadataMode,
+                    endActions = {
+                        Text(
+                            stringResource(
+                                id = R.string.format_ms,
+                                marqueeMetadataLoopDelay
+                            ),
+                            fontSize = MiuixTheme.textStyles.body2.fontSize,
+                            color = if (marqueeMetadataMode) MiuixTheme.colorScheme.onSurfaceVariantActions else MiuixTheme.colorScheme.disabledOnSecondaryVariant
+                        )
+                    }
+                )
+            }
         }
     }
-    item(key = "lyrics_title") {
-        SmallTitle(text = stringResource(id = R.string.title_content_layout_lyric))
+}
+
+internal fun LazyListScope.lyricContentSettingsSections(
+    geekMode: Boolean,
+    lyricAlignment: ContentLayoutAlignment,
+    onLyricAlignmentChange: (ContentLayoutAlignment) -> Unit,
+    placeholderFormat: Int,
+    onPlaceholderFormatChange: (Int) -> Unit,
+    placeholderMinDurationSeconds: Int,
+    onPlaceholderMinDurationClick: () -> Unit,
+    noLyricsBehavior: Int,
+    onNoLyricsBehaviorChange: (Int) -> Unit,
+    tailTimeoutBehavior: Int,
+    onTailTimeoutBehaviorChange: (Int) -> Unit,
+    tailTimeoutDelaySeconds: Int,
+    onTailTimeoutDelayClick: () -> Unit,
+    lyricPreviewEnabled: Boolean,
+    onLyricPreviewEnabledChange: (Boolean) -> Unit,
+    showLongInterludeCountdown: Boolean,
+    onLongInterludeCountdownChange: (Boolean) -> Unit,
+    longInterludeMinGapSeconds: Int,
+    onLongInterludeMinGapClick: () -> Unit,
+    lyricContentDisplay: LyricContentDisplaySettings,
+    onEditLyricContent: () -> Unit,
+    lyricContentSheetVisible: Boolean,
+    onlySecondary: Boolean,
+    onOnlySecondaryChange: (Boolean) -> Unit,
+    swapSecondary: Boolean,
+    onSwapSecondaryChange: (Boolean) -> Unit,
+    autoDuet: Boolean,
+    onAutoDuetChange: (Boolean) -> Unit,
+    onVerbatimLyricClick: () -> Unit,
+    onLyricAnimationClick: () -> Unit,
+    marqueeMode: Boolean,
+    onMarqueeModeChange: (Boolean) -> Unit,
+    marqueeSpeed: Int,
+    onMarqueeSpeedClick: () -> Unit,
+    marqueeDelay: Int,
+    onMarqueeDelayClick: () -> Unit,
+    marqueeInfinite: Boolean,
+    onMarqueeInfiniteChange: (Boolean) -> Unit,
+    marqueeLoop: Int,
+    onMarqueeLoopClick: () -> Unit,
+    marqueeStopEnd: Boolean,
+    onMarqueeStopEndChange: (Boolean) -> Unit
+) {
+    item(key = "lyrics_layout_title") {
+        SmallTitle(text = stringResource(id = R.string.title_layout))
     }
     item(key = "lyrics_alignment") {
         Card(
@@ -259,27 +356,81 @@ internal fun LazyListScope.contentLayoutSections(
                 .padding(bottom = 12.dp)
                 .fillMaxWidth()
         ) {
-            AdaptiveOverlayDropdownPreference(
-                title = stringResource(id = R.string.title_content_layout_alignment),
-                items = ContentLayoutAlignment.values().map { alignment ->
-                    stringResource(id = alignment.labelRes)
-                },
-                selectedIndex = lyricAlignment.ordinal,
-                onSelectedIndexChange = { index ->
-                    ContentLayoutAlignment.values().getOrNull(index)?.let(
-                        onLyricAlignmentChange
-                    )
-                }
-            )
-            SwitchPreference(
-                title = stringResource(id = R.string.title_auto_duet),
-                summary = stringResource(id = R.string.summary_auto_duet),
-                checked = autoDuet,
-                onCheckedChange = onAutoDuetChange
-            )
+            Column {
+                AdaptiveOverlayDropdownPreference(
+                    title = stringResource(id = R.string.title_content_layout_alignment),
+                    items = ContentLayoutAlignment.values().map { alignment ->
+                        stringResource(id = alignment.labelRes)
+                    },
+                    selectedIndex = lyricAlignment.ordinal,
+                    onSelectedIndexChange = { index ->
+                        ContentLayoutAlignment.values().getOrNull(index)?.let(
+                            onLyricAlignmentChange
+                        )
+                    }
+                )
+                SwitchPreference(
+                    title = stringResource(id = R.string.title_auto_duet),
+                    summary = stringResource(id = R.string.summary_auto_duet),
+                    checked = autoDuet,
+                    onCheckedChange = onAutoDuetChange
+                )
+            }
         }
     }
-    item(key = "lyrics_placeholder_and_behavior") {
+    item(key = "lyrics_content_and_motion") {
+        val displayLabels = lyricContentDisplay.order
+            .filter(lyricContentDisplay::isEnabled)
+            .map { content ->
+                stringResource(id = content.labelRes())
+            }
+        val displaySummary = displayLabels
+            .joinToString("→")
+            .takeIf { it.isNotBlank() }
+            ?: stringResource(id = R.string.summary_lyric_content_none)
+
+        Card(
+            modifier = Modifier
+                .padding(horizontal = 12.dp)
+                .padding(bottom = 12.dp)
+                .fillMaxWidth()
+        ) {
+            Column {
+                ArrowPreference(
+                    title = stringResource(id = R.string.title_verbatim_lyric),
+                    onClick = onVerbatimLyricClick
+                )
+                HorizontalDivider(modifier = Modifier.padding(horizontal = 16.dp))
+                ArrowPreference(
+                    title = stringResource(id = R.string.title_lyric_anim),
+                    onClick = onLyricAnimationClick
+                )
+                HorizontalDivider(modifier = Modifier.padding(horizontal = 16.dp))
+                ArrowPreference(
+                    title = stringResource(id = R.string.title_double_line_content),
+                    summary = displaySummary,
+                    onClick = onEditLyricContent,
+                    holdDownState = lyricContentSheetVisible
+                )
+                if (geekMode) {
+                    SwitchPreference(
+                        title = stringResource(id = R.string.title_only_secondary_lyric),
+                        checked = onlySecondary,
+                        onCheckedChange = onOnlySecondaryChange
+                    )
+                    SwitchPreference(
+                        title = stringResource(id = R.string.title_swap_secondary_lyric),
+                        checked = swapSecondary,
+                        onCheckedChange = onSwapSecondaryChange
+                    )
+                }
+            }
+        }
+    }
+    item(key = "lyrics_display_behavior_title") {
+        SmallTitle(text = stringResource(id = R.string.title_section_display_behavior))
+    }
+    item(key = "lyrics_display_behavior") {
         val placeholderOptions = listOf(
             stringResource(id = R.string.option_placeholder_none),
             stringResource(id = R.string.option_placeholder_title_artist),
@@ -308,6 +459,46 @@ internal fun LazyListScope.contentLayoutSections(
                     ),
                     onSelectedIndexChange = onPlaceholderFormatChange
                 )
+                if (geekMode) {
+                    ArrowPreference(
+                        title = stringResource(id = R.string.title_placeholder_min_duration),
+                        summary = stringResource(id = R.string.summary_placeholder_min_duration),
+                        endActions = {
+                            Text(
+                                "$placeholderMinDurationSeconds",
+                                fontSize = MiuixTheme.textStyles.body2.fontSize,
+                                color = MiuixTheme.colorScheme.onSurfaceVariantActions
+                            )
+                        },
+                        onClick = onPlaceholderMinDurationClick
+                    )
+                }
+                SwitchPreference(
+                    title = stringResource(id = R.string.title_lyric_long_interlude_countdown),
+                    checked = showLongInterludeCountdown,
+                    onCheckedChange = onLongInterludeCountdownChange
+                )
+                if (geekMode) {
+                    ArrowPreference(
+                        title = stringResource(id = R.string.title_long_interlude_min_gap),
+                        summary = stringResource(id = R.string.summary_long_interlude_min_gap),
+                        endActions = {
+                            Text(
+                                "$longInterludeMinGapSeconds",
+                                fontSize = MiuixTheme.textStyles.body2.fontSize,
+                                color = MiuixTheme.colorScheme.onSurfaceVariantActions
+                            )
+                        },
+                        onClick = onLongInterludeMinGapClick
+                    )
+                }
+                SwitchPreference(
+                    title = stringResource(id = R.string.title_lyric_preview),
+                    summary = stringResource(id = R.string.summary_lyric_preview),
+                    checked = lyricPreviewEnabled,
+                    onCheckedChange = onLyricPreviewEnabledChange
+                )
+                HorizontalDivider(modifier = Modifier.padding(horizontal = 16.dp))
                 AdaptiveOverlayDropdownPreference(
                     title = stringResource(id = R.string.title_no_lyrics_lyric_behavior),
                     items = lyricBehaviorOptions,
@@ -326,10 +517,12 @@ internal fun LazyListScope.contentLayoutSections(
                     ),
                     onSelectedIndexChange = onTailTimeoutBehaviorChange
                 )
-                if (tailTimeoutBehavior != RootConstants.TAIL_TIMEOUT_BEHAVIOR_KEEP) {
+                AnimatedVisibility(
+                    visible = geekMode && tailTimeoutBehavior != RootConstants.TAIL_TIMEOUT_BEHAVIOR_KEEP
+                ) {
                     ArrowPreference(
                         title = stringResource(id = R.string.title_tail_timeout_delay),
-                        summary = stringResource(id = R.string.summary_tail_timeout_delay),
+                        summary = stringResource(id = R.string.summary_tail_timeout_delay_brief),
                         endActions = {
                             Text(
                                 "$tailTimeoutDelaySeconds",
@@ -343,39 +536,10 @@ internal fun LazyListScope.contentLayoutSections(
             }
         }
     }
-    item(key = "lyrics_preview_and_interlude") {
-        Card(
-            modifier = Modifier
-                .padding(horizontal = 12.dp)
-                .padding(bottom = 12.dp)
-                .fillMaxWidth()
-        ) {
-            Column {
-                SwitchPreference(
-                    title = stringResource(id = R.string.title_lyric_preview),
-                    summary = stringResource(id = R.string.summary_lyric_preview),
-                    checked = lyricPreviewEnabled,
-                    onCheckedChange = onLyricPreviewEnabledChange
-                )
-                SwitchPreference(
-                    title = stringResource(id = R.string.title_lyric_long_interlude_countdown),
-                    checked = showLongInterludeCountdown,
-                    onCheckedChange = onLongInterludeCountdownChange
-                )
-            }
-        }
+    item(key = "lyrics_scroll_title") {
+        SmallTitle(text = stringResource(id = R.string.title_section_scroll))
     }
-    item(key = "lyrics_double_line_content") {
-        val displayLabels = lyricContentDisplay.order
-            .filter(lyricContentDisplay::isEnabled)
-            .map { content ->
-                stringResource(id = content.labelRes())
-            }
-        val displaySummary = displayLabels
-            .joinToString("→")
-            .takeIf { it.isNotBlank() }
-            ?: stringResource(id = R.string.summary_lyric_content_none)
-
+    item(key = "lyrics_scroll") {
         Card(
             modifier = Modifier
                 .padding(horizontal = 12.dp)
@@ -383,22 +547,59 @@ internal fun LazyListScope.contentLayoutSections(
                 .fillMaxWidth()
         ) {
             Column {
-                ArrowPreference(
-                    title = stringResource(id = R.string.title_double_line_content),
-                    summary = displaySummary,
-                    onClick = onEditLyricContent,
-                    holdDownState = lyricContentSheetVisible
-                )
                 SwitchPreference(
-                    title = stringResource(id = R.string.title_only_secondary_lyric),
-                    checked = onlySecondary,
-                    onCheckedChange = onOnlySecondaryChange
+                    title = stringResource(id = R.string.title_lyric_marquee),
+                    summary = stringResource(id = R.string.summary_lyric_marquee),
+                    checked = marqueeMode,
+                    onCheckedChange = onMarqueeModeChange
                 )
-                SwitchPreference(
-                    title = stringResource(id = R.string.title_swap_secondary_lyric),
-                    checked = swapSecondary,
-                    onCheckedChange = onSwapSecondaryChange
-                )
+                AnimatedVisibility(visible = marqueeMode) {
+                    Column {
+                        ArrowPreference(
+                            title = stringResource(id = R.string.title_marquee_speed),
+                            endActions = {
+                                Text(
+                                    "$marqueeSpeed",
+                                    fontSize = MiuixTheme.textStyles.body2.fontSize,
+                                    color = MiuixTheme.colorScheme.onSurfaceVariantActions
+                                )
+                            },
+                            onClick = onMarqueeSpeedClick
+                        )
+                        ArrowPreference(
+                            title = stringResource(id = R.string.title_marquee_delay),
+                            endActions = {
+                                Text(
+                                    stringResource(id = R.string.format_ms, marqueeDelay),
+                                    fontSize = MiuixTheme.textStyles.body2.fontSize,
+                                    color = MiuixTheme.colorScheme.onSurfaceVariantActions
+                                )
+                            },
+                            onClick = onMarqueeDelayClick
+                        )
+                        SwitchPreference(
+                            title = stringResource(id = R.string.title_infinite_loop),
+                            checked = marqueeInfinite,
+                            onCheckedChange = onMarqueeInfiniteChange
+                        )
+                        ArrowPreference(
+                            title = stringResource(id = R.string.title_marquee_loop),
+                            endActions = {
+                                Text(
+                                    stringResource(id = R.string.format_ms, marqueeLoop),
+                                    fontSize = MiuixTheme.textStyles.body2.fontSize,
+                                    color = MiuixTheme.colorScheme.onSurfaceVariantActions
+                                )
+                            },
+                            onClick = onMarqueeLoopClick
+                        )
+                        SwitchPreference(
+                            title = stringResource(id = R.string.title_stop_at_end),
+                            checked = marqueeStopEnd,
+                            onCheckedChange = onMarqueeStopEndChange
+                        )
+                    }
+                }
             }
         }
     }

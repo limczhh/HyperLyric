@@ -3,7 +3,9 @@
 import com.lidesheng.hyperlyric.ui.page.lyricenhancement.*
 
 import androidx.compose.foundation.layout.Column
+import android.content.Context
 import android.text.format.Formatter
+import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -31,6 +33,7 @@ import com.lidesheng.hyperlyric.R
 import com.lidesheng.hyperlyric.common.AiTranslationLanguageSettings
 import com.lidesheng.hyperlyric.common.LyricEnhancementConstants
 import com.lidesheng.hyperlyric.common.RootConstants
+import com.lidesheng.hyperlyric.common.UIConstants
 import com.lidesheng.hyperlyric.common.getFloatCompat
 import com.lidesheng.hyperlyric.ui.component.FloatInputDialog
 import com.lidesheng.hyperlyric.ui.component.MultiSelectDialog
@@ -72,6 +75,11 @@ private const val AI_KEY_MAX_TOKENS = RootConstants.KEY_HOOK_AI_TRANS_MAX_TOKENS
 internal fun OpenAiTranslationSettingsPage() {
     val prefs = rememberLyricEnhancementPrefs()
     val saveConfig = rememberLyricEnhancementConfigSaver(prefs)
+    val context = LocalContext.current
+    val geekMode = remember(context) {
+        context.getSharedPreferences(UIConstants.PREF_NAME, Context.MODE_PRIVATE)
+            .getBoolean(UIConstants.KEY_GEEK_MODE, UIConstants.DEFAULT_GEEK_MODE)
+    }
     val navigator = LocalNavigator.current
     val defaultPrompt = RootConstants.DEFAULT_HOOK_AI_TRANS_PROMPT
     val defaultTargetLanguage = stringResource(R.string.default_ai_translation_language)
@@ -241,7 +249,6 @@ internal fun OpenAiTranslationSettingsPage() {
         show = showTemperatureDialog,
         title = stringResource(R.string.title_ai_translation_temperature),
         label = stringResource(R.string.label_ai_translation_temperature),
-        summary = stringResource(R.string.summary_ai_translation_temperature),
         initialValue = temperature,
         min = 0f,
         max = 2f,
@@ -256,7 +263,6 @@ internal fun OpenAiTranslationSettingsPage() {
         show = showTopPDialog,
         title = stringResource(R.string.title_ai_translation_top_p),
         label = stringResource(R.string.label_ai_translation_top_p),
-        summary = stringResource(R.string.summary_ai_translation_top_p),
         initialValue = topP,
         min = 0f,
         max = 1f,
@@ -271,7 +277,6 @@ internal fun OpenAiTranslationSettingsPage() {
         show = showMaxTokensDialog,
         title = stringResource(R.string.title_ai_translation_max_tokens),
         label = stringResource(R.string.label_ai_translation_max_tokens),
-        summary = stringResource(R.string.summary_ai_translation_max_tokens),
         initialValue = maxTokens,
         min = 0,
         max = Int.MAX_VALUE,
@@ -433,42 +438,46 @@ internal fun OpenAiTranslationSettingsPage() {
                         holdDownState = holdPromptDialog,
                         onClick = { holdPromptDialog = true; showPromptDialog = true }
                     )
-                    ArrowPreference(
-                        title = stringResource(R.string.title_ai_translation_temperature),
-                        endActions = {
-                            Text(
-                                text = temperature.toString(),
-                                fontSize = MiuixTheme.textStyles.body2.fontSize,
-                                color = MiuixTheme.colorScheme.onSurfaceVariantActions
+                    AnimatedVisibility(visible = geekMode) {
+                        Column {
+                            ArrowPreference(
+                                title = stringResource(R.string.title_ai_translation_temperature),
+                                endActions = {
+                                    Text(
+                                        text = temperature.toString(),
+                                        fontSize = MiuixTheme.textStyles.body2.fontSize,
+                                        color = MiuixTheme.colorScheme.onSurfaceVariantActions
+                                    )
+                                },
+                                holdDownState = holdTemperatureDialog,
+                                onClick = { holdTemperatureDialog = true; showTemperatureDialog = true }
                             )
-                        },
-                        holdDownState = holdTemperatureDialog,
-                        onClick = { holdTemperatureDialog = true; showTemperatureDialog = true }
-                    )
-                    ArrowPreference(
-                        title = stringResource(R.string.title_ai_translation_top_p),
-                        endActions = {
-                            Text(
-                                text = topP.toString(),
-                                fontSize = MiuixTheme.textStyles.body2.fontSize,
-                                color = MiuixTheme.colorScheme.onSurfaceVariantActions
+                            ArrowPreference(
+                                title = stringResource(R.string.title_ai_translation_top_p),
+                                endActions = {
+                                    Text(
+                                        text = topP.toString(),
+                                        fontSize = MiuixTheme.textStyles.body2.fontSize,
+                                        color = MiuixTheme.colorScheme.onSurfaceVariantActions
+                                    )
+                                },
+                                holdDownState = holdTopPDialog,
+                                onClick = { holdTopPDialog = true; showTopPDialog = true }
                             )
-                        },
-                        holdDownState = holdTopPDialog,
-                        onClick = { holdTopPDialog = true; showTopPDialog = true }
-                    )
-                    ArrowPreference(
-                        title = stringResource(R.string.title_ai_translation_max_tokens),
-                        endActions = {
-                            Text(
-                                text = maxTokens.toString(),
-                                fontSize = MiuixTheme.textStyles.body2.fontSize,
-                                color = MiuixTheme.colorScheme.onSurfaceVariantActions
+                            ArrowPreference(
+                                title = stringResource(R.string.title_ai_translation_max_tokens),
+                                endActions = {
+                                    Text(
+                                        text = maxTokens.toString(),
+                                        fontSize = MiuixTheme.textStyles.body2.fontSize,
+                                        color = MiuixTheme.colorScheme.onSurfaceVariantActions
+                                    )
+                                },
+                                holdDownState = holdMaxTokensDialog,
+                                onClick = { holdMaxTokensDialog = true; showMaxTokensDialog = true }
                             )
-                        },
-                        holdDownState = holdMaxTokensDialog,
-                        onClick = { holdMaxTokensDialog = true; showMaxTokensDialog = true }
-                    )
+                        }
+                    }
                 }
             }
         }

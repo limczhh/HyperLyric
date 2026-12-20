@@ -232,7 +232,7 @@ internal object StatusBarLyricRenderer {
             }
             val lyricPrefs = StatusBarLyricPreferences.scoped(prefs)
             val style = StatusBarLyricPreferences.effectiveStatusBarTextColorStyle(lyricPrefs)
-            val colorSettings = LyricColorSettings.read(lyricPrefs)
+            val colorSettings = LyricColorSettings.readEffective(lyricPrefs)
             if (!colorSettings.needsBackgroundToneRefresh(style)) return@runOnMain
 
             StatusBarLyricHostRegistry.liveHosts().forEach { host ->

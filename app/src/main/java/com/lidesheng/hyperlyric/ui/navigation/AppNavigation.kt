@@ -33,9 +33,9 @@ import com.lidesheng.hyperlyric.ui.page.hooksettings.LyricSettingsPage
 import com.lidesheng.hyperlyric.ui.page.hooksettings.LyricSourcePage
 import com.lidesheng.hyperlyric.ui.page.hooksettings.SuperIslandSettingsPage
 import com.lidesheng.hyperlyric.ui.page.hooksettings.StatusBarLyricSettingsPage
-import com.lidesheng.hyperlyric.ui.page.hooksettings.lyrics.contentlayout.ContentLayoutPage
+import com.lidesheng.hyperlyric.ui.page.hooksettings.lyrics.contentlayout.LyricContentPage
+import com.lidesheng.hyperlyric.ui.page.hooksettings.lyrics.contentlayout.MusicInfoPage
 import com.lidesheng.hyperlyric.ui.page.hooksettings.lyrics.display.LyricDisplayPage
-import com.lidesheng.hyperlyric.ui.page.hooksettings.lyrics.scroll.LyricScrollPage
 import com.lidesheng.hyperlyric.ui.page.hooksettings.lyrics.verbatim.VerbatimLyricPage
 import com.lidesheng.hyperlyric.ui.page.hooksettings.media.MediaCardSettingsPage
 import com.lidesheng.hyperlyric.ui.page.hooksettings.media.aod.AlwaysOnDisplayPage
@@ -99,12 +99,12 @@ fun AppNavigation(startRoute: Route) {
                     entry<Route.LyricAnimation> { LyricAnimationPage() }
                     entry<Route.LyricSettings> { LyricSettingsPage() }
                     entry<Route.LyricDisplay> { LyricDisplayPage() }
-                    entry<Route.LyricScroll> { LyricScrollPage() }
+                    entry<Route.MusicInfoSettings> { MusicInfoPage() }
+                    entry<Route.LyricContentSettings> { LyricContentPage() }
                     entry<Route.VerbatimLyric> { VerbatimLyricPage() }
                     entry<Route.StatusBarLyricSettings> { StatusBarLyricSettingsPage() }
                     entry<Route.StatusBarLyricDisplay> { LyricDisplayPage(statusBarLyrics = true) }
                     entry<Route.SuperIslandSettings> { SuperIslandSettingsPage() }
-                    entry<Route.SuperIslandContentLayout> { ContentLayoutPage() }
                     entry<Route.MediaCardSettings> { MediaCardSettingsPage() }
                     entry<Route.ControlCenterMediaCardSettings> { ControlCenterMediaCardPage() }
                     entry<Route.NotificationMediaCardSettings> { NotificationCenterMediaCardPage() }

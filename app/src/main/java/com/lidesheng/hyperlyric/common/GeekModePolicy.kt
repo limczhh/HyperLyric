@@ -12,9 +12,55 @@ import kotlin.math.abs
  * 2. 深浅背景自适应开关
  * 3. 逐字歌词不透明度（未演唱 / 已演唱）
  * 4. 逐字动效微调项（中/英文上浮系数与波长系数）
+ * 5. AI 翻译参数（温度 / Top-P / 词元最大值）
+ * 6. Lyricon 歌词源时间偏移（所有 provider 动态前缀键）
+ * 7. 音乐信息「隐藏歌名别名」「字段连接符」
+ * 8. 歌词显示「仅显示翻译/罗马音」「原词和翻译/罗马音对调位置」「尾奏超时时长」「占位符时长」「长间奏时长」
  */
 object GeekModePolicy {
     private const val FLOAT_EPSILON = 0.0001f
+
+    fun isActive(prefs: SharedPreferences): Boolean =
+        prefs.getBoolean(
+            RootConstants.KEY_HOOK_GEEK_SETTINGS_ACTIVE,
+            RootConstants.DEFAULT_HOOK_GEEK_SETTINGS_ACTIVE
+        )
+
+    fun readEffectiveTailTimeoutDelaySeconds(prefs: SharedPreferences): Int {
+        if (!isActive(prefs)) {
+            return RootConstants.DEFAULT_HOOK_TAIL_TIMEOUT_DELAY_SECONDS
+        }
+        return RootConstants.normalizeTailTimeoutDelaySeconds(
+            prefs.getInt(
+                RootConstants.KEY_HOOK_TAIL_TIMEOUT_DELAY_SECONDS,
+                RootConstants.DEFAULT_HOOK_TAIL_TIMEOUT_DELAY_SECONDS
+            )
+        )
+    }
+
+    fun readEffectivePlaceholderMinDurationSeconds(prefs: SharedPreferences): Int {
+        if (!isActive(prefs)) {
+            return RootConstants.DEFAULT_HOOK_PLACEHOLDER_MIN_DURATION_SECONDS
+        }
+        return RootConstants.normalizePlaceholderMinDurationSeconds(
+            prefs.getInt(
+                RootConstants.KEY_HOOK_PLACEHOLDER_MIN_DURATION_SECONDS,
+                RootConstants.DEFAULT_HOOK_PLACEHOLDER_MIN_DURATION_SECONDS
+            )
+        )
+    }
+
+    fun readEffectiveLongInterludeMinGapSeconds(prefs: SharedPreferences): Int {
+        if (!isActive(prefs)) {
+            return RootConstants.DEFAULT_HOOK_LONG_INTERLUDE_MIN_GAP_SECONDS
+        }
+        return RootConstants.normalizeLongInterludeMinGapSeconds(
+            prefs.getInt(
+                RootConstants.KEY_HOOK_LONG_INTERLUDE_MIN_GAP_SECONDS,
+                RootConstants.DEFAULT_HOOK_LONG_INTERLUDE_MIN_GAP_SECONDS
+            )
+        )
+    }
 
     fun hasNonDefaultSettings(prefs: SharedPreferences): Boolean {
         val islandColors = LyricColorSettings.read(prefs)
@@ -37,6 +83,78 @@ object GeekModePolicy {
         if (!approxEquals(wordMotion.cjkWaveFactor, RootConstants.DEFAULT_HOOK_WORD_MOTION_CJK_WAVE)) return true
         if (!approxEquals(wordMotion.latinLiftFactor, RootConstants.DEFAULT_HOOK_WORD_MOTION_LATIN_LIFT)) return true
         if (!approxEquals(wordMotion.latinWaveFactor, RootConstants.DEFAULT_HOOK_WORD_MOTION_LATIN_WAVE)) return true
+
+        val temperature = getFloatCompat(
+            prefs,
+            RootConstants.KEY_HOOK_AI_TRANS_TEMPERATURE,
+            RootConstants.DEFAULT_HOOK_AI_TRANS_TEMPERATURE
+        )
+        if (!approxEquals(temperature, RootConstants.DEFAULT_HOOK_AI_TRANS_TEMPERATURE)) return true
+
+        val topP = getFloatCompat(
+            prefs,
+            RootConstants.KEY_HOOK_AI_TRANS_TOP_P,
+            RootConstants.DEFAULT_HOOK_AI_TRANS_TOP_P
+        )
+        if (!approxEquals(topP, RootConstants.DEFAULT_HOOK_AI_TRANS_TOP_P)) return true
+
+        val maxTokens = prefs.getLong(
+            RootConstants.KEY_HOOK_AI_TRANS_MAX_TOKENS,
+            RootConstants.DEFAULT_HOOK_AI_TRANS_MAX_TOKENS
+        )
+        if (maxTokens != RootConstants.DEFAULT_HOOK_AI_TRANS_MAX_TOKENS) return true
+
+        val hasNonDefaultDelay = prefs.all.any { (key, value) ->
+            key.startsWith(RootConstants.KEY_HOOK_LYRICON_PROVIDER_DELAY_PREFIX) &&
+                    ((value as? Number)?.toInt() ?: RootConstants.DEFAULT_HOOK_LYRICON_PROVIDER_DELAY) !=
+                    RootConstants.DEFAULT_HOOK_LYRICON_PROVIDER_DELAY
+        }
+        if (hasNonDefaultDelay) return true
+
+        if (MusicInfoLayoutPolicy.readSeparator(prefs) != RootConstants.DEFAULT_HOOK_ISLAND_MUSIC_INFO_SEPARATOR) {
+            return true
+        }
+        if (MusicInfoLayoutPolicy.readHideTitleAlias(prefs) != RootConstants.DEFAULT_HOOK_ISLAND_MUSIC_INFO_HIDE_TITLE_ALIAS) {
+            return true
+        }
+
+        if (prefs.getBoolean(RootConstants.KEY_HOOK_ONLY_SECONDARY, RootConstants.DEFAULT_HOOK_ONLY_SECONDARY) !=
+            RootConstants.DEFAULT_HOOK_ONLY_SECONDARY
+        ) {
+            return true
+        }
+        if (prefs.getBoolean(RootConstants.KEY_HOOK_SWAP_SECONDARY, RootConstants.DEFAULT_HOOK_SWAP_SECONDARY) !=
+            RootConstants.DEFAULT_HOOK_SWAP_SECONDARY
+        ) {
+            return true
+        }
+        val tailTimeoutDelay = RootConstants.normalizeTailTimeoutDelaySeconds(
+            prefs.getInt(
+                RootConstants.KEY_HOOK_TAIL_TIMEOUT_DELAY_SECONDS,
+                RootConstants.DEFAULT_HOOK_TAIL_TIMEOUT_DELAY_SECONDS
+            )
+        )
+        if (tailTimeoutDelay != RootConstants.DEFAULT_HOOK_TAIL_TIMEOUT_DELAY_SECONDS) {
+            return true
+        }
+        val placeholderMinDuration = RootConstants.normalizePlaceholderMinDurationSeconds(
+            prefs.getInt(
+                RootConstants.KEY_HOOK_PLACEHOLDER_MIN_DURATION_SECONDS,
+                RootConstants.DEFAULT_HOOK_PLACEHOLDER_MIN_DURATION_SECONDS
+            )
+        )
+        if (placeholderMinDuration != RootConstants.DEFAULT_HOOK_PLACEHOLDER_MIN_DURATION_SECONDS) {
+            return true
+        }
+        val longInterludeMinGap = RootConstants.normalizeLongInterludeMinGapSeconds(
+            prefs.getInt(
+                RootConstants.KEY_HOOK_LONG_INTERLUDE_MIN_GAP_SECONDS,
+                RootConstants.DEFAULT_HOOK_LONG_INTERLUDE_MIN_GAP_SECONDS
+            )
+        )
+        if (longInterludeMinGap != RootConstants.DEFAULT_HOOK_LONG_INTERLUDE_MIN_GAP_SECONDS) {
+            return true
+        }
 
         return false
     }
@@ -73,6 +191,51 @@ object GeekModePolicy {
         editor.putFloat(
             RootConstants.KEY_HOOK_WORD_MOTION_LATIN_WAVE,
             RootConstants.DEFAULT_HOOK_WORD_MOTION_LATIN_WAVE
+        )
+        editor.putFloat(
+            RootConstants.KEY_HOOK_AI_TRANS_TEMPERATURE,
+            RootConstants.DEFAULT_HOOK_AI_TRANS_TEMPERATURE
+        )
+        editor.putFloat(
+            RootConstants.KEY_HOOK_AI_TRANS_TOP_P,
+            RootConstants.DEFAULT_HOOK_AI_TRANS_TOP_P
+        )
+        editor.putLong(
+            RootConstants.KEY_HOOK_AI_TRANS_MAX_TOKENS,
+            RootConstants.DEFAULT_HOOK_AI_TRANS_MAX_TOKENS
+        )
+        prefs.all.keys
+            .filter { it.startsWith(RootConstants.KEY_HOOK_LYRICON_PROVIDER_DELAY_PREFIX) }
+            .forEach { key ->
+                editor.putInt(key, RootConstants.DEFAULT_HOOK_LYRICON_PROVIDER_DELAY)
+            }
+        editor.putString(
+            RootConstants.KEY_HOOK_ISLAND_MUSIC_INFO_SEPARATOR,
+            RootConstants.DEFAULT_HOOK_ISLAND_MUSIC_INFO_SEPARATOR
+        )
+        editor.putBoolean(
+            RootConstants.KEY_HOOK_ISLAND_MUSIC_INFO_HIDE_TITLE_ALIAS,
+            RootConstants.DEFAULT_HOOK_ISLAND_MUSIC_INFO_HIDE_TITLE_ALIAS
+        )
+        editor.putBoolean(
+            RootConstants.KEY_HOOK_ONLY_SECONDARY,
+            RootConstants.DEFAULT_HOOK_ONLY_SECONDARY
+        )
+        editor.putBoolean(
+            RootConstants.KEY_HOOK_SWAP_SECONDARY,
+            RootConstants.DEFAULT_HOOK_SWAP_SECONDARY
+        )
+        editor.putInt(
+            RootConstants.KEY_HOOK_TAIL_TIMEOUT_DELAY_SECONDS,
+            RootConstants.DEFAULT_HOOK_TAIL_TIMEOUT_DELAY_SECONDS
+        )
+        editor.putInt(
+            RootConstants.KEY_HOOK_PLACEHOLDER_MIN_DURATION_SECONDS,
+            RootConstants.DEFAULT_HOOK_PLACEHOLDER_MIN_DURATION_SECONDS
+        )
+        editor.putInt(
+            RootConstants.KEY_HOOK_LONG_INTERLUDE_MIN_GAP_SECONDS,
+            RootConstants.DEFAULT_HOOK_LONG_INTERLUDE_MIN_GAP_SECONDS
         )
         editor.apply()
         PrefsBridge.syncAllToRemote()

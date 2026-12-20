@@ -51,6 +51,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.lidesheng.hyperlyric.R
 import com.lidesheng.hyperlyric.common.PrefsBridge
 import com.lidesheng.hyperlyric.common.RootConstants
+import com.lidesheng.hyperlyric.common.UIConstants
 import top.yukonga.miuix.kmp.basic.BasicComponent
 import com.lidesheng.hyperlyric.ui.component.TagComponent
 import com.lidesheng.hyperlyric.ui.utils.pageScrollModifiers
@@ -101,6 +102,10 @@ internal fun LyricProviderSection(
     promptContent: @Composable () -> Unit
 ) {
     val context = LocalContext.current
+    val geekMode = remember(context) {
+        context.getSharedPreferences(UIConstants.PREF_NAME, android.content.Context.MODE_PRIVATE)
+            .getBoolean(UIConstants.KEY_GEEK_MODE, UIConstants.DEFAULT_GEEK_MODE)
+    }
     val contentReady = rememberEntryTransitionContentReady()
     var initialLoadCompleted by remember { mutableStateOf(false) }
 
@@ -193,7 +198,8 @@ internal fun LyricProviderSection(
                     providerSections(
                         uiState = providerUiState,
                         groupedModules = groupedModules,
-                        expandedStates = expandedStates
+                        expandedStates = expandedStates,
+                        geekMode = geekMode
                     )
                 }
             }
@@ -204,7 +210,8 @@ internal fun LyricProviderSection(
 private fun LazyListScope.providerSections(
     uiState: ProviderUiState,
     groupedModules: List<ModuleCategory>,
-    expandedStates: MutableMap<String, Boolean>
+    expandedStates: MutableMap<String, Boolean>,
+    geekMode: Boolean = false
 ) {
     if (!uiState.hasLoaded && uiState.modules.isEmpty()) {
         return
@@ -271,7 +278,8 @@ private fun LazyListScope.providerSections(
                     Column {
                         ProviderHeader(
                             module = module,
-                            currentDelay = currentDelay
+                            currentDelay = currentDelay,
+                            showDelay = geekMode
                         )
 
                         AnimatedVisibility(visible = isExpanded) {
@@ -291,50 +299,52 @@ private fun LazyListScope.providerSections(
                                     ModuleTagsFlow(module.tags)
                                 }
 
-                                Column(
-                                    modifier = Modifier.padding(
-                                        PaddingValues(
-                                            start = 16.dp,
-                                            top = 16.dp,
-                                            end = 16.dp,
-                                            bottom = 0.dp
+                                if (geekMode) {
+                                    Column(
+                                        modifier = Modifier.padding(
+                                            PaddingValues(
+                                                start = 16.dp,
+                                                top = 16.dp,
+                                                end = 16.dp,
+                                                bottom = 0.dp
+                                            )
                                         )
-                                    )
-                                ) {
-                                    Row(verticalAlignment = Alignment.CenterVertically) {
-                                        Text(
-                                            text = stringResource(R.string.title_lyric_delay),
-                                            color = MiuixTheme.colorScheme.onBackground,
-                                            fontSize = 17.sp,
-                                            fontWeight = FontWeight.Medium
-                                        )
-                                        Spacer(modifier = Modifier.width(8.dp))
-                                        Text(
-                                            text = stringResource(R.string.summary_lyric_delay),
-                                            color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
-                                            fontSize = 14.sp
+                                    ) {
+                                        Row(verticalAlignment = Alignment.CenterVertically) {
+                                            Text(
+                                                text = stringResource(R.string.title_lyric_delay),
+                                                color = MiuixTheme.colorScheme.onBackground,
+                                                fontSize = 17.sp,
+                                                fontWeight = FontWeight.Medium
+                                            )
+                                            Spacer(modifier = Modifier.width(8.dp))
+                                            Text(
+                                                text = stringResource(R.string.summary_lyric_delay),
+                                                color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
+                                                fontSize = 14.sp
+                                            )
+                                        }
+                                        Spacer(modifier = Modifier.height(12.dp))
+                                        Slider(
+                                            value = sliderPosition,
+                                            onValueChange = { sliderValue ->
+                                                sliderPosition = sliderValue
+                                                currentDelay = (sliderValue / 50f).roundToInt() * 50
+                                            },
+                                            onValueChangeFinished = {
+                                                val finalValue =
+                                                    (sliderPosition / 50f).roundToInt() * 50
+                                                sliderPosition = finalValue.toFloat()
+                                                currentDelay = finalValue
+                                                PrefsBridge.putInt(delayKey, finalValue)
+                                            },
+                                            valueRange = RootConstants.MIN_HOOK_LYRICON_PROVIDER_DELAY.toFloat()..RootConstants.MAX_HOOK_LYRICON_PROVIDER_DELAY.toFloat(),
+                                            steps = 199,
+                                            showKeyPoints = true,
+                                            keyPoints = LYRIC_DELAY_KEY_POINTS,
+                                            hapticEffect = SliderDefaults.SliderHapticEffect.Step
                                         )
                                     }
-                                    Spacer(modifier = Modifier.height(12.dp))
-                                    Slider(
-                                        value = sliderPosition,
-                                        onValueChange = { sliderValue ->
-                                            sliderPosition = sliderValue
-                                            currentDelay = (sliderValue / 50f).roundToInt() * 50
-                                        },
-                                        onValueChangeFinished = {
-                                            val finalValue =
-                                                (sliderPosition / 50f).roundToInt() * 50
-                                            sliderPosition = finalValue.toFloat()
-                                            currentDelay = finalValue
-                                            PrefsBridge.putInt(delayKey, finalValue)
-                                        },
-                                        valueRange = RootConstants.MIN_HOOK_LYRICON_PROVIDER_DELAY.toFloat()..RootConstants.MAX_HOOK_LYRICON_PROVIDER_DELAY.toFloat(),
-                                        steps = 199,
-                                        showKeyPoints = true,
-                                        keyPoints = LYRIC_DELAY_KEY_POINTS,
-                                        hapticEffect = SliderDefaults.SliderHapticEffect.Step
-                                    )
                                 }
                             }
                         }
@@ -413,7 +423,8 @@ private fun ProviderIcon(module: LyricModule) {
 @Composable
 private fun ProviderHeader(
     module: LyricModule,
-    currentDelay: Int
+    currentDelay: Int,
+    showDelay: Boolean
 ) {
     val versionName = module.versionName ?: stringResource(id = R.string.unknown)
     val author = module.author ?: stringResource(id = R.string.unknown_author)
@@ -446,11 +457,13 @@ private fun ProviderHeader(
                 color = MiuixTheme.colorScheme.onSurfaceVariantSummary
             )
         }
-        Spacer(modifier = Modifier.width(16.dp))
-        Text(
-            text = if (currentDelay > 0) "+$currentDelay ms" else "$currentDelay ms",
-            color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
-            fontSize = 14.sp
-        )
+        if (showDelay) {
+            Spacer(modifier = Modifier.width(16.dp))
+            Text(
+                text = if (currentDelay > 0) "+$currentDelay ms" else "$currentDelay ms",
+                color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
+                fontSize = 14.sp
+            )
+        }
     }
 }

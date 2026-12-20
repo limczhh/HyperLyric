@@ -1,6 +1,7 @@
 package com.lidesheng.hyperlyric.common.color
 
 import android.content.SharedPreferences
+import com.lidesheng.hyperlyric.common.GeekModePolicy
 import com.lidesheng.hyperlyric.common.LyricTextColorStylePolicy
 import com.lidesheng.hyperlyric.common.RootConstants
 import com.lidesheng.hyperlyric.common.WordHighlightPreferencePolicy
@@ -86,6 +87,19 @@ data class LyricColorSettings(
                 "${secondary.signature}|${wordHighlight.signature}"
 
     companion object {
+        /**
+         * 读取运行时生效的颜色快照：当极客配置被设为「保留但不生效」时，
+         * 保留 globalStyle（普通模式基础颜色），其余极客项回退默认值。
+         */
+        fun readEffective(prefs: SharedPreferences): LyricColorSettings {
+            if (!GeekModePolicy.isActive(prefs)) {
+                return LyricColorSettings(
+                    globalStyle = LyricTextColorStylePolicy.read(prefs),
+                )
+            }
+            return read(prefs)
+        }
+
         fun read(prefs: SharedPreferences): LyricColorSettings {
             val wordHighlight = WordHighlightPreferencePolicy.read(prefs)
             return LyricColorSettings(

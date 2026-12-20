@@ -253,6 +253,8 @@ object RootConstants {
     const val KEY_HOOK_NO_LYRICS_LYRIC_BEHAVIOR = "key_hook_no_lyrics_lyric_behavior"
     const val KEY_HOOK_TAIL_TIMEOUT_BEHAVIOR = "key_hook_tail_timeout_behavior"
     const val KEY_HOOK_TAIL_TIMEOUT_DELAY_SECONDS = "key_hook_tail_timeout_delay_seconds"
+    const val KEY_HOOK_PLACEHOLDER_MIN_DURATION_SECONDS = "key_hook_placeholder_min_duration_seconds"
+    const val KEY_HOOK_LONG_INTERLUDE_MIN_GAP_SECONDS = "key_hook_long_interlude_min_gap_seconds"
     const val KEY_HOOK_ISLAND_MUSIC_WAVE_STYLE = "key_hook_island_music_wave_style"
 
     // ================= ANIMATION & MARQUEE KEYS =================
@@ -313,6 +315,7 @@ object RootConstants {
     // ================= COLOR KEYS =================
     const val KEY_HOOK_TEXT_COLOR_STYLE = "key_hook_text_color_style"
     const val KEY_HOOK_ISLAND_ADAPTIVE_BG_TONE = "key_hook_island_adaptive_bg_tone"
+    const val KEY_HOOK_GEEK_SETTINGS_ACTIVE = "key_hook_geek_settings_active"
     const val KEY_HOOK_PRIMARY_TEXT_OPACITY = "key_hook_primary_text_opacity"
     const val KEY_HOOK_SECONDARY_TEXT_OPACITY = "key_hook_secondary_text_opacity"
     const val KEY_HOOK_PRIMARY_TEXT_OPACITY_DARK_BG = "key_hook_primary_text_opacity_dark_bg"
@@ -716,6 +719,26 @@ object RootConstants {
             MAX_HOOK_TAIL_TIMEOUT_DELAY_SECONDS
         )
 
+    const val DEFAULT_HOOK_PLACEHOLDER_MIN_DURATION_SECONDS = 3
+    const val MIN_HOOK_PLACEHOLDER_MIN_DURATION_SECONDS = 0
+    const val MAX_HOOK_PLACEHOLDER_MIN_DURATION_SECONDS = 30
+
+    fun normalizePlaceholderMinDurationSeconds(value: Int): Int =
+        value.coerceIn(
+            MIN_HOOK_PLACEHOLDER_MIN_DURATION_SECONDS,
+            MAX_HOOK_PLACEHOLDER_MIN_DURATION_SECONDS
+        )
+
+    const val DEFAULT_HOOK_LONG_INTERLUDE_MIN_GAP_SECONDS = 4
+    const val MIN_HOOK_LONG_INTERLUDE_MIN_GAP_SECONDS = 1
+    const val MAX_HOOK_LONG_INTERLUDE_MIN_GAP_SECONDS = 30
+
+    fun normalizeLongInterludeMinGapSeconds(value: Int): Int =
+        value.coerceIn(
+            MIN_HOOK_LONG_INTERLUDE_MIN_GAP_SECONDS,
+            MAX_HOOK_LONG_INTERLUDE_MIN_GAP_SECONDS
+        )
+
     const val ISLAND_MUSIC_WAVE_STYLE_DEFAULT = 0
     const val ISLAND_MUSIC_WAVE_STYLE_COVER_COLOR = 1
     const val ISLAND_MUSIC_WAVE_STYLE_COVER_GRADIENT = 2
@@ -800,6 +823,7 @@ object RootConstants {
     const val TEXT_COLOR_STYLE_FOLLOW_STATUS_BAR = 3
     const val DEFAULT_HOOK_TEXT_COLOR_STYLE = TEXT_COLOR_STYLE_DEFAULT
     const val DEFAULT_HOOK_ISLAND_ADAPTIVE_BG_TONE = false
+    const val DEFAULT_HOOK_GEEK_SETTINGS_ACTIVE = true
     const val LINE_TEXT_COLOR_STYLE_DEFAULT = 0
     const val LINE_TEXT_COLOR_STYLE_COVER_COLOR = 1
     const val LINE_TEXT_COLOR_STYLE_COVER_GRADIENT = 2

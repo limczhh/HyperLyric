@@ -101,7 +101,7 @@ internal object IslandMetadataContentAssembler {
             }
         }
         val separator = MusicInfoLayoutPolicy.separatorValue(
-            MusicInfoLayoutPolicy.readSeparator(prefs)
+            MusicInfoLayoutPolicy.readEffectiveSeparator(prefs)
         )
         return ConfiguredMusicInfoLines(
             firstLine = joinFields(firstLineFields, fieldValues, separator),
@@ -147,7 +147,7 @@ internal object IslandMetadataContentAssembler {
             emptyList()
         }
         val separator = if (customLayout) {
-            MusicInfoLayoutPolicy.readSeparator(prefs)
+            MusicInfoLayoutPolicy.readEffectiveSeparator(prefs)
         } else {
             RootConstants.DEFAULT_HOOK_ISLAND_MUSIC_INFO_SEPARATOR
         }
@@ -231,7 +231,7 @@ internal object IslandMetadataContentAssembler {
     ): String {
         val raw = mediaInfo.title.takeIf { it.isNotBlank() }
             ?: LyriconDataBridge.currentSongName.orEmpty()
-        return if (MusicInfoLayoutPolicy.readHideTitleAlias(prefs)) {
+        return if (MusicInfoLayoutPolicy.readEffectiveHideTitleAlias(prefs)) {
             MusicInfoLayoutPolicy.stripTitleAlias(raw)
         } else {
             raw

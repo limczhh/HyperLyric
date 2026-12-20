@@ -4,6 +4,7 @@ import android.app.Application
 import android.content.SharedPreferences
 import android.os.Handler
 import android.os.Looper
+import com.lidesheng.hyperlyric.common.GeekModePolicy
 import com.lidesheng.hyperlyric.common.RootConstants
 import com.lidesheng.hyperlyric.common.StatusBarLyricPreferences
 import com.lidesheng.hyperlyric.common.UIConstants
@@ -84,6 +85,18 @@ internal class HookPrefDispatcher(
             RootConstants.KEY_HOOK_NO_LYRICS_LYRIC_BEHAVIOR,
             RootConstants.KEY_HOOK_TAIL_TIMEOUT_BEHAVIOR,
             RootConstants.KEY_HOOK_TAIL_TIMEOUT_DELAY_SECONDS -> handleTailTimeoutChange(key)
+            RootConstants.KEY_HOOK_PLACEHOLDER_MIN_DURATION_SECONDS -> {
+                val seconds = GeekModePolicy.readEffectivePlaceholderMinDurationSeconds(prefs)
+                refreshLyricIfChanged("占位符时长设置未变化") {
+                    LyriconDataBridge.updatePlaceholderMinDurationSeconds(seconds)
+                }
+            }
+            RootConstants.KEY_HOOK_LONG_INTERLUDE_MIN_GAP_SECONDS -> {
+                val seconds = GeekModePolicy.readEffectiveLongInterludeMinGapSeconds(prefs)
+                refreshLyricIfChanged("长间奏时长设置未变化") {
+                    LyriconDataBridge.updateLongInterludeMinGapSeconds(seconds)
+                }
+            }
             RootConstants.KEY_HOOK_AMLL_TTML_SHOW_AUTHOR -> {
                 val enabled = prefs.getBoolean(key, RootConstants.DEFAULT_HOOK_AMLL_TTML_SHOW_AUTHOR)
                 refreshLyricIfChanged("歌词作者署名行设置未变化") {
@@ -126,6 +139,20 @@ internal class HookPrefDispatcher(
             RootConstants.KEY_HOOK_ISLAND_MUSIC_INFO_HIDE_TITLE_ALIAS -> {
                 mainHandler.post {
                     SystemUiLyricRenderer.updateMetadata()
+                }
+            }
+            RootConstants.KEY_HOOK_GEEK_SETTINGS_ACTIVE -> {
+                lyriconSource.onPreferenceChanged(key)
+                handleTailTimeoutChange(key)
+                val placeholderSeconds = GeekModePolicy.readEffectivePlaceholderMinDurationSeconds(prefs)
+                val interludeSeconds = GeekModePolicy.readEffectiveLongInterludeMinGapSeconds(prefs)
+                mainHandler.post {
+                    LyriconDataBridge.updatePlaceholderMinDurationSeconds(placeholderSeconds)
+                    LyriconDataBridge.updateLongInterludeMinGapSeconds(interludeSeconds)
+                    IslandSettingsRefreshCoordinator.request()
+                    SystemUiLyricRenderer.updateMetadata()
+                    BaseIslandRenderer.updateTextColors()
+                    StatusBarLyricRenderer.onPreferenceChanged()
                 }
             }
             RootConstants.KEY_HOOK_ISLAND_ADAPTIVE_BG_TONE -> {
@@ -186,12 +213,7 @@ internal class HookPrefDispatcher(
     }
 
     private fun handleTailTimeoutChange(key: String) {
-        val tailDelaySeconds = RootConstants.normalizeTailTimeoutDelaySeconds(
-            prefs.getInt(
-                RootConstants.KEY_HOOK_TAIL_TIMEOUT_DELAY_SECONDS,
-                RootConstants.DEFAULT_HOOK_TAIL_TIMEOUT_DELAY_SECONDS
-            )
-        )
+        val tailDelaySeconds = GeekModePolicy.readEffectiveTailTimeoutDelaySeconds(prefs)
         val tailBehavior = RootConstants.normalizeTailTimeoutBehavior(
             prefs.getInt(
                 RootConstants.KEY_HOOK_TAIL_TIMEOUT_BEHAVIOR,

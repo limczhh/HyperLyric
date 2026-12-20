@@ -4,6 +4,7 @@ import android.content.SharedPreferences
 import android.content.res.Resources
 import android.graphics.Color
 import android.util.TypedValue
+import com.lidesheng.hyperlyric.common.GeekModePolicy
 import com.lidesheng.hyperlyric.common.RootConstants
 import com.lidesheng.hyperlyric.common.SyllablePreferencePolicy
 import com.lidesheng.hyperlyric.common.color.LyricColorResolver
@@ -143,7 +144,8 @@ object LyricStyleHelper {
             true
         }
 
-        val colorSettings = LyricColorSettings.read(prefs)
+        val colorSettings = LyricColorSettings.readEffective(prefs)
+        val geekActive = GeekModePolicy.isActive(prefs)
         val resolvedColors = LyricColorResolver.resolve(
             settings = colorSettings,
             isDarkBackground = coverPaletteBackgroundIsDark,
@@ -231,30 +233,46 @@ object LyricStyleHelper {
                     RootConstants.KEY_HOOK_WORD_MOTION_ENABLED,
                     RootConstants.DEFAULT_HOOK_WORD_MOTION_ENABLED
                 ),
-                cjkLiftFactor = getFloatCompat(
-                    prefs,
-                    RootConstants.KEY_HOOK_WORD_MOTION_CJK_LIFT,
+                cjkLiftFactor = if (geekActive) {
+                    getFloatCompat(
+                        prefs,
+                        RootConstants.KEY_HOOK_WORD_MOTION_CJK_LIFT,
+                        RootConstants.DEFAULT_HOOK_WORD_MOTION_CJK_LIFT
+                    )
+                } else {
                     RootConstants.DEFAULT_HOOK_WORD_MOTION_CJK_LIFT
-                ),
-                cjkWaveFactor = getFloatCompat(
-                    prefs,
-                    RootConstants.KEY_HOOK_WORD_MOTION_CJK_WAVE,
+                },
+                cjkWaveFactor = if (geekActive) {
+                    getFloatCompat(
+                        prefs,
+                        RootConstants.KEY_HOOK_WORD_MOTION_CJK_WAVE,
+                        RootConstants.DEFAULT_HOOK_WORD_MOTION_CJK_WAVE
+                    )
+                } else {
                     RootConstants.DEFAULT_HOOK_WORD_MOTION_CJK_WAVE
-                ),
+                },
                 latinByCharacter = prefs.getBoolean(
                     RootConstants.KEY_HOOK_WORD_MOTION_LATIN_BY_CHARACTER,
                     RootConstants.DEFAULT_HOOK_WORD_MOTION_LATIN_BY_CHARACTER
                 ),
-                latinLiftFactor = getFloatCompat(
-                    prefs,
-                    RootConstants.KEY_HOOK_WORD_MOTION_LATIN_LIFT,
+                latinLiftFactor = if (geekActive) {
+                    getFloatCompat(
+                        prefs,
+                        RootConstants.KEY_HOOK_WORD_MOTION_LATIN_LIFT,
+                        RootConstants.DEFAULT_HOOK_WORD_MOTION_LATIN_LIFT
+                    )
+                } else {
                     RootConstants.DEFAULT_HOOK_WORD_MOTION_LATIN_LIFT
-                ),
-                latinWaveFactor = getFloatCompat(
-                    prefs,
-                    RootConstants.KEY_HOOK_WORD_MOTION_LATIN_WAVE,
+                },
+                latinWaveFactor = if (geekActive) {
+                    getFloatCompat(
+                        prefs,
+                        RootConstants.KEY_HOOK_WORD_MOTION_LATIN_WAVE,
+                        RootConstants.DEFAULT_HOOK_WORD_MOTION_LATIN_WAVE
+                    )
+                } else {
                     RootConstants.DEFAULT_HOOK_WORD_MOTION_LATIN_WAVE
-                ),
+                },
             ),
             // 歌词不透明度（未演唱/已演唱）：先按偏好归一化，再叠加主/副行不透明度。
             wordHighlight = resolvedPrimaryWordHighlight,

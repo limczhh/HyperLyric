@@ -1,6 +1,7 @@
 package com.lidesheng.hyperlyric.root.source
 
 import android.app.Application
+import com.lidesheng.hyperlyric.common.GeekModePolicy
 import com.lidesheng.hyperlyric.common.RootConstants
 import com.lidesheng.hyperlyric.common.media.MediaIdentity
 import com.lidesheng.hyperlyric.lyric.model.LyricMediaMetadata
@@ -97,7 +98,7 @@ class LyriconSource : LyricSource {
 
     fun onPreferenceChanged(key: String?) {
         val packageName = activeProviderPackageName ?: return
-        if (key == providerDelayKey(packageName)) {
+        if (key == providerDelayKey(packageName) || key == RootConstants.KEY_HOOK_GEEK_SETTINGS_ACTIVE) {
             activeProviderDelayMs = readProviderDelay(packageName)
         }
     }
@@ -107,13 +108,17 @@ class LyriconSource : LyricSource {
     }
 
     private fun readProviderDelay(packageName: String): Int {
-        return prefs?.getInt(
+        val preferences = prefs ?: return RootConstants.DEFAULT_HOOK_LYRICON_PROVIDER_DELAY
+        if (!GeekModePolicy.isActive(preferences)) {
+            return RootConstants.DEFAULT_HOOK_LYRICON_PROVIDER_DELAY
+        }
+        return preferences.getInt(
             providerDelayKey(packageName),
             RootConstants.DEFAULT_HOOK_LYRICON_PROVIDER_DELAY
-        )?.coerceIn(
+        ).coerceIn(
             RootConstants.MIN_HOOK_LYRICON_PROVIDER_DELAY,
             RootConstants.MAX_HOOK_LYRICON_PROVIDER_DELAY
-        ) ?: RootConstants.DEFAULT_HOOK_LYRICON_PROVIDER_DELAY
+        )
     }
 
 

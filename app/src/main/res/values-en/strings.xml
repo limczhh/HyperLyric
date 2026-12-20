@@ -83,6 +83,8 @@
     <string name="dialog_disable_geek_mode_title">Disable Geek Mode</string>
     <string name="dialog_disable_geek_mode_summary">Some advanced settings have non-default values. Reset them to defaults?</string>
     <string name="action_keep">Keep</string>
+    <string name="action_keep_active">Keep &amp; Apply</string>
+    <string name="action_keep_inactive">Keep Inactive</string>
     <string name="action_reset">Reset</string>
     <string name="title_hide_home_poetry_card">Hide Homepage Poetry Card</string>
     <string name="title_config_management">Configuration Management</string>
@@ -120,13 +122,13 @@
     <string name="option_status_bar_lyric_icon_after_lyric">After lyrics</string>
     <string name="title_status_bar_lyric_icon_size">Icon size</string>
     <string name="format_status_bar_lyric_icon_size">%1$d dp</string>
-    <string name="label_status_bar_lyric_icon_size_range">Range: %1$d–%2$d dp</string>
+    <string name="label_status_bar_lyric_icon_size_range">Range: %1$d ~ %2$d dp</string>
     <string name="title_status_bar_lyric_icon_spacing">Icon-lyrics spacing</string>
-    <string name="label_status_bar_lyric_icon_spacing_range">Range: %1$d–%2$d dp</string>
+    <string name="label_status_bar_lyric_icon_spacing_range">Range: %1$d ~ %2$d dp</string>
     <string name="title_status_bar_lyric_portrait_width">Maximum width in portrait</string>
     <string name="title_status_bar_lyric_landscape_width">Maximum width in landscape</string>
     <string name="format_status_bar_lyric_width_value">%1$d dp</string>
-    <string name="label_status_bar_lyric_width_range">Range: %1$d–%2$d dp</string>
+    <string name="label_status_bar_lyric_width_range">Range: %1$d ~ %2$d dp</string>
     <string name="title_status_bar_lyric_padding">Lyric padding</string>
     <string name="summary_status_bar_lyric_padding_values">Left %1$s · Right %2$s dp</string>
     <string name="summary_status_bar_lyric_padding_dialog">Range: %1$s to %2$s dp</string>
@@ -362,11 +364,17 @@
     <string name="title_custom_text_color_light_bg">Light background</string>
     <string name="title_primary_text_opacity">Primary Text Opacity</string>
     <string name="title_secondary_text_opacity">Secondary Text Opacity</string>
-    <string name="label_text_opacity_range">0.00 ~ 1.00</string>
+    <string name="label_text_opacity_range">Range: 0.00 ~ 1.00</string>
     <string name="title_primary_text_color">Primary Text Color</string>
     <string name="title_secondary_text_color">Secondary Text Color</string>
     <string name="label_hex_color">hex</string>
     <string name="title_placeholder_format">Placeholder Format</string>
+    <string name="title_placeholder_min_duration">Placeholder duration</string>
+    <string name="label_placeholder_min_duration_range">Range: 0 ~ 30 s</string>
+    <string name="summary_placeholder_min_duration">Show placeholder when there are no lyrics at the intro for this duration</string>
+    <string name="title_long_interlude_min_gap">Long interlude duration</string>
+    <string name="label_long_interlude_min_gap_range">Range: 1 ~ 30 s</string>
+    <string name="summary_long_interlude_min_gap">Show countdown when the gap between lyrics reaches this duration</string>
     <string name="option_placeholder_none">None</string>
     <string name="option_placeholder_title_artist">Title - Artist</string>
     <string name="option_placeholder_title">Title</string>
@@ -378,8 +386,9 @@
     <string name="title_no_lyrics_lyric_behavior">No Lyrics / Pure Music Behavior</string>
     <string name="title_tail_timeout_behavior">Tail Timeout Behavior</string>
     <string name="title_tail_timeout_delay">Tail Timeout Delay</string>
-    <string name="label_tail_timeout_delay_range">Range: 0 ~ 30</string>
+    <string name="label_tail_timeout_delay_range">Range: 0 ~ 30 s</string>
     <string name="summary_tail_timeout_delay">Enter n seconds: lyrics with an end time trigger n seconds after the last line ends, and lyrics with only a start time trigger n+5 seconds after the last line begins. When AMLL credits are shown, the minimum delay is 6 seconds.</string>
+    <string name="summary_tail_timeout_delay_brief">Wait a moment after the last line ends before switching</string>
     <string name="option_lyric_behavior_keep">Keep As Is</string>
     <string name="option_lyric_behavior_music_info">Replace With Music Info</string>
     <string name="option_lyric_behavior_restore_default">Fall Back to Default</string>
@@ -398,12 +407,12 @@
     <string name="title_marquee_metadata_delay">Initial Marquee Delay</string>
     <string name="title_marquee_metadata_loop">Loop Interval</string>
     <string name="title_marquee_metadata_infinite">Infinite Loop</string>
-    <string name="label_marquee_metadata_delay_range">ms Range: 0 ~ 20000</string>
-    <string name="label_marquee_metadata_loop_range">ms Range: 0 ~ 20000</string>
+    <string name="label_marquee_metadata_delay_range">Range: 0 ~ 20000 ms</string>
+    <string name="label_marquee_metadata_loop_range">Range: 0 ~ 20000 ms</string>
     <string name="title_marquee_delay">Initial Marquee Delay</string>
-    <string name="label_marquee_delay_range">ms Range: 0 ~ 10000</string>
+    <string name="label_marquee_delay_range">Range: 0 ~ 10000 ms</string>
     <string name="title_marquee_loop">Loop Interval</string>
-    <string name="label_marquee_loop_range">ms Range: 0 ~ 10000</string>
+    <string name="label_marquee_loop_range">Range: 0 ~ 10000 ms</string>
     <string name="title_text_size_ratio">Secondary text size ratio</string>
     <string name="label_text_size_ratio_range">Range: 0.10 ~ 1.00</string>
     <string name="title_multi_line_scale">Overall multi-line font scale ratio</string>
@@ -425,7 +434,7 @@
     <string name="option_word_reveal_flip_in">Flip in</string>
     <string name="option_word_reveal_wipe_in">Wipe in</string>
     <string name="title_lyric_marquee">Lyric Marquee</string>
-    <string name="summary_lyric_marquee">Marquee scrolling for 没有时间轴的 lyric</string>
+    <string name="summary_lyric_marquee">Only for lyrics without timestamps</string>
     <string name="title_infinite_loop">Infinite Loop</string>
     <string name="title_stop_at_end">Stop at End</string>
     <string name="title_syllable_relative">Relative Progress Lyrics</string>
@@ -437,8 +446,8 @@
     <string name="title_double_line_content">Two-Line Lyrics</string>
     <string name="title_translation">Translation</string>
     <string name="title_roma">Romanization</string>
-    <string name="title_only_secondary_lyric">Secondary Lyric Line Only</string>
-    <string name="title_swap_secondary_lyric">Swap Original and Secondary Lyric Lines</string>
+    <string name="title_only_secondary_lyric">Translation/Romanization Only</string>
+    <string name="title_swap_secondary_lyric">Swap Original and Translation/Romanization</string>
     <string name="label_custom_font_path">Enter full path of the font file</string>
     <string name="title_next_lyric">Next Lyric Line</string>
     <string name="summary_lyric_content_none">Do not show second-line content</string>
@@ -449,8 +458,8 @@
     <string name="title_word_motion_cjk_wave">CJK Wavelength Coefficient</string>
     <string name="title_word_motion_latin_lift">Latin Lift Coefficient</string>
     <string name="title_word_motion_latin_wave">Latin Wavelength Coefficient</string>
-    <string name="label_word_motion_lift_range">Range: 0 ~ 0.20</string>
-    <string name="label_word_motion_wave_range">Range: 0 ~ 2.00</string>
+    <string name="label_word_motion_lift_range">Range: 0.00 ~ 0.20</string>
+    <string name="label_word_motion_wave_range">Range: 0.00 ~ 2.00</string>
     <string name="title_custom_font">Font</string>
     <string name="summary_default_font">Default</string>
     <string name="title_verbatim_lyric">Verbatim Lyrics</string>
@@ -458,7 +467,7 @@
     <string name="title_word_highlight_opacity">Word Lyric Opacity</string>
     <string name="tab_word_highlight_sung">Sung Progress</string>
     <string name="tab_word_highlight_unsung">Unsung Progress</string>
-    <string name="label_word_highlight_sung_opacity_range">0.00 ~ 1.00</string>
+    <string name="label_word_highlight_sung_opacity_range">Range: 0.00 ~ 1.00</string>
 
     <!-- ———————————————————————— LyricProviderPage ———————————————————————— -->
     <string name="refresh_pull_down">Pull down to refresh</string>
@@ -537,7 +546,9 @@
     <string name="title_content_layout">Content layout</string>
     <string name="summary_content_layout">Customize music information and lyric layout</string>
     <string name="title_content_layout_music_info">Music information</string>
-    <string name="title_content_layout_lyric">Lyrics</string>
+    <string name="title_content_layout_lyric">Lyric display</string>
+    <string name="title_section_scroll">Scrolling</string>
+    <string name="title_section_display_behavior">Display behavior</string>
     <string name="title_content_layout_alignment">Alignment</string>
     <string name="content_layout_alignment_left">Left</string>
     <string name="content_layout_alignment_center">Center</string>
@@ -769,9 +780,9 @@
     <string name="title_ai_translation_temperature">temperature</string>
     <string name="title_ai_translation_top_p">top_p</string>
     <string name="title_ai_translation_max_tokens">max_tokens</string>
-    <string name="label_ai_translation_temperature">Input range: 0–2</string>
-    <string name="label_ai_translation_top_p">Input range: 0–1</string>
-    <string name="label_ai_translation_max_tokens">Input range: 0–2147483647</string>
+    <string name="label_ai_translation_temperature">Range: 0 ~ 2</string>
+    <string name="label_ai_translation_top_p">Range: 0 ~ 1</string>
+    <string name="label_ai_translation_max_tokens">Range: 0 ~ 2147483647</string>
     <string name="summary_ai_translation_temperature">Input range: 0–2</string>
     <string name="summary_ai_translation_top_p">Input range: 0–1</string>
     <string name="summary_ai_translation_max_tokens">Input range: 0–2147483647</string>

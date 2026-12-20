@@ -1,6 +1,7 @@
 package com.lidesheng.hyperlyric.root.island.config
 
 import android.content.SharedPreferences
+import com.lidesheng.hyperlyric.common.GeekModePolicy
 import com.lidesheng.hyperlyric.common.color.LyricColorSettings
 import com.lidesheng.hyperlyric.common.RootConstants
 import com.lidesheng.hyperlyric.common.StatusBarLyricPreferences
@@ -66,7 +67,8 @@ internal object IslandSlotRuntimeConfigReader {
     private fun readUncached(prefs: SharedPreferences): IslandSlotRuntimeConfig {
         val syllableSettings = SyllablePreferencePolicy.read(prefs)
         val lyricContentDisplay = LyricContentDisplayPolicy.read(prefs)
-        val colorSettings = LyricColorSettings.read(prefs)
+        val colorSettings = LyricColorSettings.readEffective(prefs)
+        val geekActive = GeekModePolicy.isActive(prefs)
         val activeMode = prefs.getInt(
             RootConstants.KEY_HOOK_LYRIC_MODE,
             RootConstants.DEFAULT_HOOK_LYRIC_MODE
@@ -311,14 +313,22 @@ internal object IslandSlotRuntimeConfigReader {
             syllableRelative = syllableSettings.relativeProgress,
             syllableHighlight = syllableSettings.relativeHighlight,
             syllableLineDisplay = syllableSettings.lineDisplay,
-            onlySecondary = prefs.getBoolean(
-                RootConstants.KEY_HOOK_ONLY_SECONDARY,
+            onlySecondary = if (geekActive) {
+                prefs.getBoolean(
+                    RootConstants.KEY_HOOK_ONLY_SECONDARY,
+                    RootConstants.DEFAULT_HOOK_ONLY_SECONDARY
+                )
+            } else {
                 RootConstants.DEFAULT_HOOK_ONLY_SECONDARY
-            ),
-            swapSecondary = prefs.getBoolean(
-                RootConstants.KEY_HOOK_SWAP_SECONDARY,
+            },
+            swapSecondary = if (geekActive) {
+                prefs.getBoolean(
+                    RootConstants.KEY_HOOK_SWAP_SECONDARY,
+                    RootConstants.DEFAULT_HOOK_SWAP_SECONDARY
+                )
+            } else {
                 RootConstants.DEFAULT_HOOK_SWAP_SECONDARY
-            ),
+            },
             autoDuet = prefs.getBoolean(
                 RootConstants.KEY_HOOK_LYRIC_AUTO_DUET,
                 RootConstants.DEFAULT_HOOK_LYRIC_AUTO_DUET
@@ -374,30 +384,46 @@ internal object IslandSlotRuntimeConfigReader {
                 RootConstants.KEY_HOOK_WORD_MOTION_ENABLED,
                 RootConstants.DEFAULT_HOOK_WORD_MOTION_ENABLED
             ),
-            wordMotionCjkLift = getFloatCompat(
-                prefs,
-                RootConstants.KEY_HOOK_WORD_MOTION_CJK_LIFT,
+            wordMotionCjkLift = if (geekActive) {
+                getFloatCompat(
+                    prefs,
+                    RootConstants.KEY_HOOK_WORD_MOTION_CJK_LIFT,
+                    RootConstants.DEFAULT_HOOK_WORD_MOTION_CJK_LIFT
+                )
+            } else {
                 RootConstants.DEFAULT_HOOK_WORD_MOTION_CJK_LIFT
-            ),
-            wordMotionCjkWave = getFloatCompat(
-                prefs,
-                RootConstants.KEY_HOOK_WORD_MOTION_CJK_WAVE,
+            },
+            wordMotionCjkWave = if (geekActive) {
+                getFloatCompat(
+                    prefs,
+                    RootConstants.KEY_HOOK_WORD_MOTION_CJK_WAVE,
+                    RootConstants.DEFAULT_HOOK_WORD_MOTION_CJK_WAVE
+                )
+            } else {
                 RootConstants.DEFAULT_HOOK_WORD_MOTION_CJK_WAVE
-            ),
+            },
             wordMotionLatinByCharacter = prefs.getBoolean(
                 RootConstants.KEY_HOOK_WORD_MOTION_LATIN_BY_CHARACTER,
                 RootConstants.DEFAULT_HOOK_WORD_MOTION_LATIN_BY_CHARACTER
             ),
-            wordMotionLatinLift = getFloatCompat(
-                prefs,
-                RootConstants.KEY_HOOK_WORD_MOTION_LATIN_LIFT,
+            wordMotionLatinLift = if (geekActive) {
+                getFloatCompat(
+                    prefs,
+                    RootConstants.KEY_HOOK_WORD_MOTION_LATIN_LIFT,
+                    RootConstants.DEFAULT_HOOK_WORD_MOTION_LATIN_LIFT
+                )
+            } else {
                 RootConstants.DEFAULT_HOOK_WORD_MOTION_LATIN_LIFT
-            ),
-            wordMotionLatinWave = getFloatCompat(
-                prefs,
-                RootConstants.KEY_HOOK_WORD_MOTION_LATIN_WAVE,
+            },
+            wordMotionLatinWave = if (geekActive) {
+                getFloatCompat(
+                    prefs,
+                    RootConstants.KEY_HOOK_WORD_MOTION_LATIN_WAVE,
+                    RootConstants.DEFAULT_HOOK_WORD_MOTION_LATIN_WAVE
+                )
+            } else {
                 RootConstants.DEFAULT_HOOK_WORD_MOTION_LATIN_WAVE
-            ),
+            },
             wordHighlightUnsungOpacity = colorSettings.wordHighlight.unsungOpacity,
             wordHighlightSungOpacity = colorSettings.wordHighlight.sungOpacity
         )

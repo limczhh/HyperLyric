@@ -59,6 +59,13 @@ object MusicInfoLayoutPolicy {
             ?: RootConstants.DEFAULT_HOOK_ISLAND_MUSIC_INFO_SEPARATOR
     }
 
+    fun readEffectiveSeparator(prefs: SharedPreferences): String {
+        if (!GeekModePolicy.isActive(prefs)) {
+            return RootConstants.DEFAULT_HOOK_ISLAND_MUSIC_INFO_SEPARATOR
+        }
+        return readSeparator(prefs)
+    }
+
     private val titleAliasPattern =
         Regex("""（[^（）]*）|\([^()]*\)|【[^【】]*】|\[[^\[\]]*\]""")
     private val collapsedSpaces = Regex("\\s{2,}")
@@ -68,6 +75,13 @@ object MusicInfoLayoutPolicy {
             RootConstants.KEY_HOOK_ISLAND_MUSIC_INFO_HIDE_TITLE_ALIAS,
             RootConstants.DEFAULT_HOOK_ISLAND_MUSIC_INFO_HIDE_TITLE_ALIAS
         )
+    }
+
+    fun readEffectiveHideTitleAlias(prefs: SharedPreferences): Boolean {
+        if (!GeekModePolicy.isActive(prefs)) {
+            return RootConstants.DEFAULT_HOOK_ISLAND_MUSIC_INFO_HIDE_TITLE_ALIAS
+        }
+        return readHideTitleAlias(prefs)
     }
 
     /**

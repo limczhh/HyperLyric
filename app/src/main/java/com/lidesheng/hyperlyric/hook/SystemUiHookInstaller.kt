@@ -2,6 +2,7 @@ package com.lidesheng.hyperlyric.hook
 
 import android.app.Application
 import android.content.SharedPreferences
+import com.lidesheng.hyperlyric.common.GeekModePolicy
 import com.lidesheng.hyperlyric.common.RootConstants
 import com.lidesheng.hyperlyric.common.StatusBarLyricPreferences
 import com.lidesheng.hyperlyric.root.UnlockFocusWhitelist
@@ -144,7 +145,8 @@ internal object SystemUiHookInstaller {
         }
         StatusBarTextColorHooker.setBackgroundToneChangedListener {
             StatusBarLyricRenderer.updateCoverPaletteForBackgroundChange()
-            if (prefs.getBoolean(
+            if (GeekModePolicy.isActive(prefs) &&
+                prefs.getBoolean(
                     RootConstants.KEY_HOOK_ISLAND_ADAPTIVE_BG_TONE,
                     RootConstants.DEFAULT_HOOK_ISLAND_ADAPTIVE_BG_TONE
                 )

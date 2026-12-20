@@ -79,16 +79,16 @@ sealed interface Route : NavKey {
     data object StatusBarLyricDisplay : Route
 
     @Serializable
-    data object LyricScroll : Route
+    data object MusicInfoSettings : Route
+
+    @Serializable
+    data object LyricContentSettings : Route
 
     @Serializable
     data object VerbatimLyric : Route
 
     @Serializable
     data object SuperIslandSettings : Route
-
-    @Serializable
-    data object SuperIslandContentLayout : Route
 
     @Serializable
     data object MediaCardSettings : Route

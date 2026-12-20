@@ -293,10 +293,6 @@ private fun LazyListScope.hookSettingsSections(
                     onClick = { navigator.navigate(Route.StatusBarLyricSettings) },
                 )
                 ArrowPreference(
-                    title = stringResource(R.string.title_content_layout),
-                    summary = stringResource(R.string.summary_content_layout),
-                    onClick = { navigator.navigate(Route.SuperIslandContentLayout) })
-                ArrowPreference(
                     title = stringResource(R.string.title_text),
                     onClick = {
                         navigator.navigate(
@@ -308,14 +304,11 @@ private fun LazyListScope.hookSettingsSections(
                         )
                     })
                 ArrowPreference(
-                    title = stringResource(R.string.title_marquee),
-                    onClick = { navigator.navigate(Route.LyricScroll) })
+                    title = stringResource(R.string.title_content_layout_lyric),
+                    onClick = { navigator.navigate(Route.LyricContentSettings) })
                 ArrowPreference(
-                    title = stringResource(R.string.title_verbatim_lyric),
-                    onClick = { navigator.navigate(Route.VerbatimLyric) })
-                ArrowPreference(
-                    title = stringResource(R.string.title_lyric_anim),
-                    onClick = { navigator.navigate(Route.LyricAnimation) })
+                    title = stringResource(R.string.title_content_layout_music_info),
+                    onClick = { navigator.navigate(Route.MusicInfoSettings) })
                 ArrowPreference(
                     title = stringResource(R.string.title_lyric_enhancement),
                     onClick = { navigator.navigate(Route.LyricEnhancement) })

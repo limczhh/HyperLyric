@@ -18,6 +18,8 @@ internal class SongPreprocessor(
     private val showLyricAuthor: Boolean = false,
     private val authorCreditTexts: AuthorCreditTexts? = null,
     private val tailTimeoutDelayMs: Long = 0L,
+    private val minPlaceholderDurationMs: Long = MIN_PLACEHOLDER_DURATION_MS,
+    private val minInterludeGapMs: Long = MIN_INTERLUDE_GAP_MS,
 ) {
 
     companion object {
@@ -52,7 +54,7 @@ internal class SongPreprocessor(
             hasRenderableContent(it) && !isLeadingMusicInfo(it)
         }
         val leadingPlaceholder = firstSungLyric
-            ?.takeIf { it.begin >= MIN_PLACEHOLDER_DURATION_MS }
+            ?.takeIf { it.begin >= minPlaceholderDurationMs }
             ?.let { leadingPlaceholderLine(song, it) }
             ?.let(::TimedLine)
 
@@ -87,7 +89,7 @@ internal class SongPreprocessor(
             val current = lines[index]
             val next = lines[index + 1]
             if (!hasPreciseWordTiming(current) || !hasPreciseWordTiming(next)) continue
-            if (next.begin - current.end < MIN_INTERLUDE_GAP_MS) continue
+            if (next.begin - current.end < minInterludeGapMs) continue
             if (!showLyricPreview && current.end > Long.MAX_VALUE - INTERLUDE_COUNTDOWN_DELAY_MS) {
                 continue
             }

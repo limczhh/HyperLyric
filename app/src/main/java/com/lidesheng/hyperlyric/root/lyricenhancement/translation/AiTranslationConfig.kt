@@ -2,6 +2,7 @@ package com.lidesheng.hyperlyric.root.lyricenhancement.translation
 
 import android.content.SharedPreferences
 import com.lidesheng.hyperlyric.common.AiTranslationLanguageSettings
+import com.lidesheng.hyperlyric.common.GeekModePolicy
 import com.lidesheng.hyperlyric.common.RootConstants
 import com.lidesheng.hyperlyric.common.getFloatCompat
 
@@ -79,24 +80,36 @@ internal data class AiTranslationConfig(
                     RootConstants.KEY_HOOK_AI_TRANS_FORCE_OVERRIDE,
                     RootConstants.DEFAULT_HOOK_AI_TRANS_FORCE_OVERRIDE
                 ),
-                temperature = getFloatCompat(
-                    preferences,
-                    RootConstants.KEY_HOOK_AI_TRANS_TEMPERATURE,
+                temperature = if (GeekModePolicy.isActive(preferences)) {
+                    getFloatCompat(
+                        preferences,
+                        RootConstants.KEY_HOOK_AI_TRANS_TEMPERATURE,
+                        RootConstants.DEFAULT_HOOK_AI_TRANS_TEMPERATURE
+                    )
+                        .coerceIn(0f, 2f)
+                } else {
                     RootConstants.DEFAULT_HOOK_AI_TRANS_TEMPERATURE
-                )
-                    .coerceIn(0f, 2f),
-                topP = getFloatCompat(
-                    preferences,
-                    RootConstants.KEY_HOOK_AI_TRANS_TOP_P,
+                },
+                topP = if (GeekModePolicy.isActive(preferences)) {
+                    getFloatCompat(
+                        preferences,
+                        RootConstants.KEY_HOOK_AI_TRANS_TOP_P,
+                        RootConstants.DEFAULT_HOOK_AI_TRANS_TOP_P
+                    )
+                        .coerceIn(0f, 1f)
+                } else {
                     RootConstants.DEFAULT_HOOK_AI_TRANS_TOP_P
-                )
-                    .coerceIn(0f, 1f),
-                maxTokens = preferences.getLong(
-                    RootConstants.KEY_HOOK_AI_TRANS_MAX_TOKENS,
-                    RootConstants.DEFAULT_HOOK_AI_TRANS_MAX_TOKENS
-                )
-                    .coerceIn(0L, Int.MAX_VALUE.toLong())
-                    .toInt(),
+                },
+                maxTokens = if (GeekModePolicy.isActive(preferences)) {
+                    preferences.getLong(
+                        RootConstants.KEY_HOOK_AI_TRANS_MAX_TOKENS,
+                        RootConstants.DEFAULT_HOOK_AI_TRANS_MAX_TOKENS
+                    )
+                        .coerceIn(0L, Int.MAX_VALUE.toLong())
+                        .toInt()
+                } else {
+                    RootConstants.DEFAULT_HOOK_AI_TRANS_MAX_TOKENS.toInt()
+                },
                 enabled = preferences.getBoolean(
                     RootConstants.KEY_HOOK_AI_TRANS_ENABLE,
                     RootConstants.DEFAULT_HOOK_AI_TRANS_ENABLE

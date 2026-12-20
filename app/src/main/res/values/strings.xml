@@ -83,6 +83,8 @@
     <string name="dialog_disable_geek_mode_title">关闭极客模式</string>
     <string name="dialog_disable_geek_mode_summary">检测到进阶配置中有非默认值，是否重置为默认？</string>
     <string name="action_keep">保留</string>
+    <string name="action_keep_active">保留并生效</string>
+    <string name="action_keep_inactive">保留但不生效</string>
     <string name="action_reset">重置</string>
     <string name="title_hide_home_poetry_card">隐藏主页诗词卡片</string>
     <string name="title_config_management">配置管理</string>
@@ -120,13 +122,13 @@
     <string name="option_status_bar_lyric_icon_after_lyric">歌词之后</string>
     <string name="title_status_bar_lyric_icon_size">图标大小</string>
     <string name="format_status_bar_lyric_icon_size">%1$d dp</string>
-    <string name="label_status_bar_lyric_icon_size_range">范围：%1$d–%2$d dp</string>
+    <string name="label_status_bar_lyric_icon_size_range">范围：%1$d ~ %2$d dp</string>
     <string name="title_status_bar_lyric_icon_spacing">图标与歌词间距</string>
-    <string name="label_status_bar_lyric_icon_spacing_range">范围：%1$d–%2$d dp</string>
+    <string name="label_status_bar_lyric_icon_spacing_range">范围：%1$d ~ %2$d dp</string>
     <string name="title_status_bar_lyric_portrait_width">竖屏时最大宽度</string>
     <string name="title_status_bar_lyric_landscape_width">横屏时最大宽度</string>
     <string name="format_status_bar_lyric_width_value">%1$d dp</string>
-    <string name="label_status_bar_lyric_width_range">范围：%1$d–%2$d dp</string>
+    <string name="label_status_bar_lyric_width_range">范围：%1$d ~ %2$d dp</string>
     <string name="title_status_bar_lyric_padding">歌词内边距</string>
     <string name="summary_status_bar_lyric_padding_values">左 %1$s · 右 %2$s dp</string>
     <string name="summary_status_bar_lyric_padding_dialog">范围：%1$s 至 %2$s dp</string>
@@ -246,7 +248,7 @@
     <string name="option_island_media_ambient_flow_default">动态流光（默认）</string>
     <string name="option_island_media_ambient_flow_cover_color">动态流光（封面色）</string>
     <string name="option_island_media_ambient_flow_disabled">禁用</string>
-    <string name="title_lyric_anim">歌词切换动画</string>
+    <string name="title_lyric_anim">歌词动画</string>
     <string name="title_anim_speed">动画速度</string>
     <string name="format_anim_speed">%1$sx</string>
     <string name="title_lyric_provider">歌词提供器</string>
@@ -362,11 +364,17 @@
     <string name="title_custom_text_color_light_bg">浅色背景</string>
     <string name="title_primary_text_opacity">主行文字不透明度</string>
     <string name="title_secondary_text_opacity">副行文字不透明度</string>
-    <string name="label_text_opacity_range">0.00 ~ 1.00</string>
+    <string name="label_text_opacity_range">范围：0.00 ~ 1.00</string>
     <string name="title_primary_text_color">主行文字颜色</string>
     <string name="title_secondary_text_color">副行文字颜色</string>
     <string name="label_hex_color">hex</string>
     <string name="title_placeholder_format">占位符格式</string>
+    <string name="title_placeholder_min_duration">占位符时长</string>
+    <string name="label_placeholder_min_duration_range">范围：0 ~ 30 s</string>
+    <string name="summary_placeholder_min_duration">开头无歌词达到此时长显示占位符</string>
+    <string name="title_long_interlude_min_gap">长间奏时长</string>
+    <string name="label_long_interlude_min_gap_range">范围：1 ~ 30 s</string>
+    <string name="summary_long_interlude_min_gap">歌词间隔达到此时长显示倒计时</string>
     <string name="option_placeholder_none">无</string>
     <string name="option_placeholder_title_artist">歌名 - 歌手</string>
     <string name="option_placeholder_title">歌名</string>
@@ -378,8 +386,9 @@
     <string name="title_no_lyrics_lyric_behavior">无歌词/纯音乐歌词行为</string>
     <string name="title_tail_timeout_behavior">尾奏超时行为</string>
     <string name="title_tail_timeout_delay">尾奏超时时长</string>
-    <string name="label_tail_timeout_delay_range">范围：0 ~ 30</string>
+    <string name="label_tail_timeout_delay_range">范围：0 ~ 30 s</string>
     <string name="summary_tail_timeout_delay">输入 n 秒：有结束时间的歌词在最后一句结束后 n 秒触发，只有开始时间的歌词在最后一句开始后 n+5 秒触发。显示 AMLL 词库署名时，尾奏超时至少为 6 秒。</string>
+    <string name="summary_tail_timeout_delay_brief">最后一句结束后，等待一定时间切换</string>
     <string name="option_lyric_behavior_keep">保持不变</string>
     <string name="option_lyric_behavior_music_info">替换为音乐信息</string>
     <string name="option_lyric_behavior_restore_default">回退到默认</string>
@@ -397,12 +406,12 @@
     <string name="title_marquee_metadata_delay">初始滚动延迟</string>
     <string name="title_marquee_metadata_loop">循环间隔</string>
     <string name="title_marquee_metadata_infinite">无限循环</string>
-    <string name="label_marquee_metadata_delay_range">ms 范围：0 ~ 20000</string>
-    <string name="label_marquee_metadata_loop_range">ms 范围：0 ~ 20000</string>
+    <string name="label_marquee_metadata_delay_range">范围：0 ~ 20000 ms</string>
+    <string name="label_marquee_metadata_loop_range">范围：0 ~ 20000 ms</string>
     <string name="title_marquee_delay">初始滚动延迟</string>
-    <string name="label_marquee_delay_range">ms 范围：0 ~ 10000</string>
+    <string name="label_marquee_delay_range">范围：0 ~ 10000 ms</string>
     <string name="title_marquee_loop">循环间隔</string>
-    <string name="label_marquee_loop_range">ms 范围：0 ~ 10000</string>
+    <string name="label_marquee_loop_range">范围：0 ~ 10000 ms</string>
     <string name="title_text_size_ratio">副行文字大小比例</string>
     <string name="label_text_size_ratio_range">范围：0.10 ~ 1.00</string>
     <string name="title_multi_line_scale">多行文字整体大小比例</string>
@@ -425,7 +434,7 @@
     <string name="option_word_reveal_wipe_in">擦入</string>
     <string name="title_lyric_marquee">歌词滚动</string>
     <string name="title_marquee">滚动显示</string>
-    <string name="summary_lyric_marquee">针对没有时间轴的歌词</string>
+    <string name="summary_lyric_marquee">仅针对没时间轴的歌词</string>
     <string name="title_infinite_loop">无限循环</string>
     <string name="title_stop_at_end">结束时在末尾停止</string>
     <string name="title_syllable_relative">相对进度歌词</string>
@@ -439,8 +448,8 @@
     <string name="title_overlapping_lyric">对唱</string>
     <string name="title_translation">翻译</string>
     <string name="title_roma">罗马音</string>
-    <string name="title_only_secondary_lyric">仅显示副行歌词</string>
-    <string name="title_swap_secondary_lyric">原词和副行歌词对调位置</string>
+    <string name="title_only_secondary_lyric">仅显示翻译/罗马音</string>
+    <string name="title_swap_secondary_lyric">原词和翻译/罗马音对调位置</string>
     <string name="label_custom_font_path">填写字体文件的完整路径</string>
     <string name="title_next_lyric">下一句歌词</string>
     <string name="summary_lyric_content_none">不显示第二行内容</string>
@@ -453,8 +462,8 @@
     <string name="title_word_motion_cjk_wave">中日韩波长系数</string>
     <string name="title_word_motion_latin_lift">拉丁文字上浮系数</string>
     <string name="title_word_motion_latin_wave">拉丁文字波长系数</string>
-    <string name="label_word_motion_lift_range">范围：0 ~ 0.20</string>
-    <string name="label_word_motion_wave_range">范围：0 ~ 2.00</string>
+    <string name="label_word_motion_lift_range">范围：0.00 ~ 0.20</string>
+    <string name="label_word_motion_wave_range">范围：0.00 ~ 2.00</string>
     <string name="title_custom_font">字体</string>
     <string name="summary_default_font">默认</string>
     <string name="title_verbatim_lyric">逐字歌词</string>
@@ -462,7 +471,7 @@
     <string name="title_word_highlight_opacity">逐字歌词不透明度</string>
     <string name="tab_word_highlight_sung">已演唱进度</string>
     <string name="tab_word_highlight_unsung">未演唱进度</string>
-    <string name="label_word_highlight_sung_opacity_range">0.00 ~ 1.00</string>
+    <string name="label_word_highlight_sung_opacity_range">范围：0.00 ~ 1.00</string>
 
 
     <!-- ———————————————————————— LyricProviderPage ———————————————————————— -->
@@ -542,7 +551,9 @@
     <string name="title_content_layout">内容布局</string>
     <string name="summary_content_layout">音乐信息、歌词布局自定义</string>
     <string name="title_content_layout_music_info">音乐信息</string>
-    <string name="title_content_layout_lyric">歌词</string>
+    <string name="title_content_layout_lyric">歌词显示</string>
+    <string name="title_section_scroll">滚动</string>
+    <string name="title_section_display_behavior">显示行为</string>
     <string name="title_content_layout_alignment">对齐方式</string>
     <string name="content_layout_alignment_left">左对齐</string>
     <string name="content_layout_alignment_center">居中</string>
@@ -778,9 +789,9 @@
     <string name="title_ai_translation_temperature">temperature</string>
     <string name="title_ai_translation_top_p">top_p</string>
     <string name="title_ai_translation_max_tokens">max_tokens</string>
-    <string name="label_ai_translation_temperature">输入范围：0–2</string>
-    <string name="label_ai_translation_top_p">输入范围：0–1</string>
-    <string name="label_ai_translation_max_tokens">输入范围：0–2147483647</string>
+    <string name="label_ai_translation_temperature">范围：0 ~ 2</string>
+    <string name="label_ai_translation_top_p">范围：0 ~ 1</string>
+    <string name="label_ai_translation_max_tokens">范围：0 ~ 2147483647</string>
     <string name="summary_ai_translation_temperature">输入范围：0–2</string>
     <string name="summary_ai_translation_top_p">输入范围：0–1</string>
     <string name="summary_ai_translation_max_tokens">输入范围：0–2147483647</string>

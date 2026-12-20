@@ -183,6 +183,14 @@ object LyriconDataBridge {
     @Volatile
     private var tailTimeoutDelaySeconds = RootConstants.DEFAULT_HOOK_TAIL_TIMEOUT_DELAY_SECONDS
 
+    @Volatile
+    private var placeholderMinDurationSeconds =
+        RootConstants.DEFAULT_HOOK_PLACEHOLDER_MIN_DURATION_SECONDS
+
+    @Volatile
+    private var longInterludeMinGapSeconds =
+        RootConstants.DEFAULT_HOOK_LONG_INTERLUDE_MIN_GAP_SECONDS
+
     /** 尾奏超时行为；保持不变时作者署名行结束后常驻，其余行为在署名行显示完后触发。 */
     @Volatile
     private var tailTimeoutBehavior = RootConstants.DEFAULT_HOOK_TAIL_TIMEOUT_BEHAVIOR
@@ -555,6 +563,22 @@ object LyriconDataBridge {
         return true
     }
 
+    fun updatePlaceholderMinDurationSeconds(seconds: Int): Boolean {
+        val normalized = RootConstants.normalizePlaceholderMinDurationSeconds(seconds)
+        if (placeholderMinDurationSeconds == normalized) return false
+        placeholderMinDurationSeconds = normalized
+        rebuildCurrentSongTimeline()
+        return true
+    }
+
+    fun updateLongInterludeMinGapSeconds(seconds: Int): Boolean {
+        val normalized = RootConstants.normalizeLongInterludeMinGapSeconds(seconds)
+        if (longInterludeMinGapSeconds == normalized) return false
+        longInterludeMinGapSeconds = normalized
+        rebuildCurrentSongTimeline()
+        return true
+    }
+
     fun updateTailTimeoutBehavior(behavior: Int): Boolean {
         val normalized = RootConstants.normalizeTailTimeoutBehavior(behavior)
         if (tailTimeoutBehavior == normalized) return false
@@ -805,6 +829,8 @@ object LyriconDataBridge {
             showLyricAuthor = showLyricAuthor,
             authorCreditTexts = authorCreditTexts,
             tailTimeoutDelayMs = tailTimeoutDelaySeconds * 1_000L,
+            minPlaceholderDurationMs = placeholderMinDurationSeconds * 1_000L,
+            minInterludeGapMs = longInterludeMinGapSeconds * 1_000L,
         )
         val prepared = processor.prepare(song.deepCopy())
         timingNavigator = TimingNavigator(prepared.lines.toTypedArray())
