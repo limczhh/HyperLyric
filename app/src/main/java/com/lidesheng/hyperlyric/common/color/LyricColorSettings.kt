@@ -1,0 +1,182 @@
+package com.lidesheng.hyperlyric.common.color
+
+import android.content.SharedPreferences
+import com.lidesheng.hyperlyric.common.LyricTextColorStylePolicy
+import com.lidesheng.hyperlyric.common.RootConstants
+import com.lidesheng.hyperlyric.common.WordHighlightPreferencePolicy
+
+/**
+ * 单行（主行或副行）颜色与双极性不透明度不可变快照。
+ * 仅描述颜色与不透明度，不包含字号/比例等尺寸属性。
+ */
+data class LineColorSettings(
+    val style: Int = RootConstants.DEFAULT_HOOK_LINE_TEXT_COLOR_STYLE,
+    val darkBgColor: Int = RootConstants.DEFAULT_HOOK_TEXT_COLOR_DARK_BG,
+    val lightBgColor: Int = RootConstants.DEFAULT_HOOK_TEXT_COLOR_LIGHT_BG,
+    val darkBgOpacity: Float = RootConstants.DEFAULT_HOOK_PRIMARY_TEXT_OPACITY,
+    val lightBgOpacity: Float = RootConstants.DEFAULT_HOOK_PRIMARY_TEXT_OPACITY,
+) {
+    val usesCoverColor: Boolean
+        get() = LyricTextColorStylePolicy.lineStyleUsesCoverColor(style)
+
+    val usesCoverGradient: Boolean
+        get() = LyricTextColorStylePolicy.lineStyleUsesCoverGradient(style)
+
+    val usesCustomColor: Boolean
+        get() = LyricTextColorStylePolicy.lineStyleUsesCustomColor(style)
+
+    val hasPolarityOpacityDiff: Boolean
+        get() = darkBgOpacity != lightBgOpacity
+
+    fun colorFor(isDarkBackground: Boolean): Int =
+        if (isDarkBackground) darkBgColor else lightBgColor
+
+    fun opacityFor(isDarkBackground: Boolean): Float =
+        if (isDarkBackground) darkBgOpacity else lightBgOpacity
+
+    val signature: String
+        get() = "$style|$darkBgColor|$lightBgColor|$darkBgOpacity|$lightBgOpacity"
+}
+
+/**
+ * 逐字歌词已演唱 / 未演唱不透明度快照。
+ */
+data class WordHighlightOpacitySettings(
+    val unsungOpacity: Float = RootConstants.DEFAULT_HOOK_WORD_HIGHLIGHT_UNSUNG_OPACITY,
+    val sungOpacity: Float = RootConstants.DEFAULT_HOOK_WORD_HIGHLIGHT_SUNG_OPACITY,
+) {
+    val signature: String
+        get() = "$unsungOpacity|$sungOpacity"
+}
+
+/**
+ * 歌词文字颜色与不透明度统一快照模型（不含字号等尺寸属性）。
+ */
+data class LyricColorSettings(
+    val globalStyle: Int = RootConstants.DEFAULT_HOOK_TEXT_COLOR_STYLE,
+    val adaptiveBackgroundTone: Boolean = RootConstants.DEFAULT_HOOK_ISLAND_ADAPTIVE_BG_TONE,
+    val primary: LineColorSettings = LineColorSettings(),
+    val secondary: LineColorSettings = LineColorSettings(),
+    val wordHighlight: WordHighlightOpacitySettings = WordHighlightOpacitySettings(),
+) {
+    val usesCoverColor: Boolean
+        get() = LyricTextColorStylePolicy.usesCoverColor(globalStyle) ||
+                primary.usesCoverColor ||
+                secondary.usesCoverColor
+
+    val usesCoverGradient: Boolean
+        get() = LyricTextColorStylePolicy.usesCoverGradient(globalStyle) ||
+                primary.usesCoverGradient ||
+                secondary.usesCoverGradient
+
+    val followsStatusBar: Boolean
+        get() = LyricTextColorStylePolicy.followsStatusBar(globalStyle)
+
+    fun needsBackgroundToneRefresh(effectiveGlobalStyle: Int = globalStyle): Boolean =
+        LyricTextColorStylePolicy.usesCoverColor(effectiveGlobalStyle) ||
+                primary.usesCoverColor ||
+                secondary.usesCoverColor ||
+                primary.usesCustomColor ||
+                secondary.usesCustomColor ||
+                primary.hasPolarityOpacityDiff ||
+                secondary.hasPolarityOpacityDiff
+
+    val signature: String
+        get() = "$globalStyle|$adaptiveBackgroundTone|${primary.signature}|" +
+                "${secondary.signature}|${wordHighlight.signature}"
+
+    companion object {
+        fun read(prefs: SharedPreferences): LyricColorSettings {
+            val wordHighlight = WordHighlightPreferencePolicy.read(prefs)
+            return LyricColorSettings(
+                globalStyle = LyricTextColorStylePolicy.read(prefs),
+                adaptiveBackgroundTone = prefs.getBoolean(
+                    RootConstants.KEY_HOOK_ISLAND_ADAPTIVE_BG_TONE,
+                    RootConstants.DEFAULT_HOOK_ISLAND_ADAPTIVE_BG_TONE
+                ),
+                primary = LineColorSettings(
+                    style = LyricTextColorStylePolicy.readLineStyle(
+                        prefs,
+                        RootConstants.KEY_HOOK_PRIMARY_TEXT_COLOR_STYLE,
+                        RootConstants.KEY_HOOK_PRIMARY_TEXT_COLOR,
+                        RootConstants.KEY_HOOK_PRIMARY_TEXT_COLOR_DARK_BG,
+                        RootConstants.KEY_HOOK_PRIMARY_TEXT_COLOR_LIGHT_BG
+                    ),
+                    darkBgColor = LyricTextColorStylePolicy.readLineCustomColor(
+                        prefs,
+                        RootConstants.KEY_HOOK_PRIMARY_TEXT_COLOR_DARK_BG,
+                        RootConstants.KEY_HOOK_PRIMARY_TEXT_COLOR_LIGHT_BG,
+                        RootConstants.KEY_HOOK_PRIMARY_TEXT_COLOR,
+                        isDarkBackground = true
+                    ),
+                    lightBgColor = LyricTextColorStylePolicy.readLineCustomColor(
+                        prefs,
+                        RootConstants.KEY_HOOK_PRIMARY_TEXT_COLOR_DARK_BG,
+                        RootConstants.KEY_HOOK_PRIMARY_TEXT_COLOR_LIGHT_BG,
+                        RootConstants.KEY_HOOK_PRIMARY_TEXT_COLOR,
+                        isDarkBackground = false
+                    ),
+                    darkBgOpacity = LyricTextColorStylePolicy.readLineOpacity(
+                        prefs,
+                        RootConstants.KEY_HOOK_PRIMARY_TEXT_OPACITY_DARK_BG,
+                        RootConstants.KEY_HOOK_PRIMARY_TEXT_OPACITY_LIGHT_BG,
+                        RootConstants.KEY_HOOK_PRIMARY_TEXT_OPACITY,
+                        RootConstants.DEFAULT_HOOK_PRIMARY_TEXT_OPACITY,
+                        isDarkBackground = true
+                    ),
+                    lightBgOpacity = LyricTextColorStylePolicy.readLineOpacity(
+                        prefs,
+                        RootConstants.KEY_HOOK_PRIMARY_TEXT_OPACITY_DARK_BG,
+                        RootConstants.KEY_HOOK_PRIMARY_TEXT_OPACITY_LIGHT_BG,
+                        RootConstants.KEY_HOOK_PRIMARY_TEXT_OPACITY,
+                        RootConstants.DEFAULT_HOOK_PRIMARY_TEXT_OPACITY,
+                        isDarkBackground = false
+                    ),
+                ),
+                secondary = LineColorSettings(
+                    style = LyricTextColorStylePolicy.readLineStyle(
+                        prefs,
+                        RootConstants.KEY_HOOK_SECONDARY_TEXT_COLOR_STYLE,
+                        RootConstants.KEY_HOOK_SECONDARY_TEXT_COLOR,
+                        RootConstants.KEY_HOOK_SECONDARY_TEXT_COLOR_DARK_BG,
+                        RootConstants.KEY_HOOK_SECONDARY_TEXT_COLOR_LIGHT_BG
+                    ),
+                    darkBgColor = LyricTextColorStylePolicy.readLineCustomColor(
+                        prefs,
+                        RootConstants.KEY_HOOK_SECONDARY_TEXT_COLOR_DARK_BG,
+                        RootConstants.KEY_HOOK_SECONDARY_TEXT_COLOR_LIGHT_BG,
+                        RootConstants.KEY_HOOK_SECONDARY_TEXT_COLOR,
+                        isDarkBackground = true
+                    ),
+                    lightBgColor = LyricTextColorStylePolicy.readLineCustomColor(
+                        prefs,
+                        RootConstants.KEY_HOOK_SECONDARY_TEXT_COLOR_DARK_BG,
+                        RootConstants.KEY_HOOK_SECONDARY_TEXT_COLOR_LIGHT_BG,
+                        RootConstants.KEY_HOOK_SECONDARY_TEXT_COLOR,
+                        isDarkBackground = false
+                    ),
+                    darkBgOpacity = LyricTextColorStylePolicy.readLineOpacity(
+                        prefs,
+                        RootConstants.KEY_HOOK_SECONDARY_TEXT_OPACITY_DARK_BG,
+                        RootConstants.KEY_HOOK_SECONDARY_TEXT_OPACITY_LIGHT_BG,
+                        RootConstants.KEY_HOOK_SECONDARY_TEXT_OPACITY,
+                        RootConstants.DEFAULT_HOOK_SECONDARY_TEXT_OPACITY,
+                        isDarkBackground = true
+                    ),
+                    lightBgOpacity = LyricTextColorStylePolicy.readLineOpacity(
+                        prefs,
+                        RootConstants.KEY_HOOK_SECONDARY_TEXT_OPACITY_DARK_BG,
+                        RootConstants.KEY_HOOK_SECONDARY_TEXT_OPACITY_LIGHT_BG,
+                        RootConstants.KEY_HOOK_SECONDARY_TEXT_OPACITY,
+                        RootConstants.DEFAULT_HOOK_SECONDARY_TEXT_OPACITY,
+                        isDarkBackground = false
+                    ),
+                ),
+                wordHighlight = WordHighlightOpacitySettings(
+                    unsungOpacity = wordHighlight.unsungOpacity,
+                    sungOpacity = wordHighlight.sungOpacity,
+                ),
+            )
+        }
+    }
+}

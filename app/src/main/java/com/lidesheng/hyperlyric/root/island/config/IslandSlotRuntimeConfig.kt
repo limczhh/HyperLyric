@@ -4,6 +4,7 @@ import android.content.SharedPreferences
 import com.lidesheng.hyperlyric.common.LyricTextColorStylePolicy
 import com.lidesheng.hyperlyric.common.RootConstants
 import com.lidesheng.hyperlyric.common.lyric.LyricContentDisplaySettings
+import com.lidesheng.hyperlyric.root.island.effects.color.StatusBarTextColorHooker
 import com.lidesheng.hyperlyric.root.island.host.IslandProbeUtils
 import com.lidesheng.hyperlyric.root.island.sizing.IslandSlotGeometryConfig
 import com.lidesheng.hyperlyric.root.presentation.LyricPresentationScheduler
@@ -50,6 +51,21 @@ internal data class IslandSlotRuntimeConfig(
     val amllDuetPerformance: Boolean,
     val lyricContentDisplay: LyricContentDisplaySettings,
     val textColorStyle: Int,
+    val adaptiveBackgroundTone: Boolean = RootConstants.DEFAULT_HOOK_ISLAND_ADAPTIVE_BG_TONE,
+    val primaryTextOpacity: Float = RootConstants.DEFAULT_HOOK_PRIMARY_TEXT_OPACITY,
+    val secondaryTextOpacity: Float = RootConstants.DEFAULT_HOOK_SECONDARY_TEXT_OPACITY,
+    val primaryTextOpacityDarkBg: Float = RootConstants.DEFAULT_HOOK_PRIMARY_TEXT_OPACITY,
+    val primaryTextOpacityLightBg: Float = RootConstants.DEFAULT_HOOK_PRIMARY_TEXT_OPACITY,
+    val secondaryTextOpacityDarkBg: Float = RootConstants.DEFAULT_HOOK_SECONDARY_TEXT_OPACITY,
+    val secondaryTextOpacityLightBg: Float = RootConstants.DEFAULT_HOOK_SECONDARY_TEXT_OPACITY,
+    val primaryTextColor: Int = RootConstants.DEFAULT_HOOK_PRIMARY_TEXT_COLOR,
+    val secondaryTextColor: Int = RootConstants.DEFAULT_HOOK_SECONDARY_TEXT_COLOR,
+    val primaryTextColorDarkBg: Int = RootConstants.DEFAULT_HOOK_TEXT_COLOR_DARK_BG,
+    val primaryTextColorLightBg: Int = RootConstants.DEFAULT_HOOK_TEXT_COLOR_LIGHT_BG,
+    val secondaryTextColorDarkBg: Int = RootConstants.DEFAULT_HOOK_TEXT_COLOR_DARK_BG,
+    val secondaryTextColorLightBg: Int = RootConstants.DEFAULT_HOOK_TEXT_COLOR_LIGHT_BG,
+    val primaryTextColorStyle: Int = RootConstants.DEFAULT_HOOK_LINE_TEXT_COLOR_STYLE,
+    val secondaryTextColorStyle: Int = RootConstants.DEFAULT_HOOK_LINE_TEXT_COLOR_STYLE,
     val customFontPath: String,
     val narrowLatinFont: Boolean,
     val wordMotionEnabled: Boolean,
@@ -66,13 +82,24 @@ internal data class IslandSlotRuntimeConfig(
         get() = activeMode == 1
 
     val extractCoverTextColor: Boolean
-        get() = LyricTextColorStylePolicy.usesCoverColor(textColorStyle)
+        get() = LyricTextColorStylePolicy.usesCoverColor(textColorStyle) ||
+                LyricTextColorStylePolicy.lineStyleUsesCoverColor(primaryTextColorStyle) ||
+                LyricTextColorStylePolicy.lineStyleUsesCoverColor(secondaryTextColorStyle)
 
     val extractCoverTextGradient: Boolean
-        get() = LyricTextColorStylePolicy.usesCoverGradient(textColorStyle)
+        get() = LyricTextColorStylePolicy.usesCoverGradient(textColorStyle) ||
+                LyricTextColorStylePolicy.lineStyleUsesCoverGradient(primaryTextColorStyle) ||
+                LyricTextColorStylePolicy.lineStyleUsesCoverGradient(secondaryTextColorStyle)
 
     val followStatusBarTextColor: Boolean
         get() = LyricTextColorStylePolicy.followsStatusBar(textColorStyle)
+
+    val effectiveBackgroundIsDark: Boolean
+        get() = if (adaptiveBackgroundTone) {
+            StatusBarTextColorHooker.currentBackgroundIsDark()
+        } else {
+            true
+        }
 
     val styleSignature: String = listOf(
         activeMode,
@@ -124,7 +151,22 @@ internal data class IslandSlotRuntimeConfig(
         wordMotionLatinLift,
         wordMotionLatinWave,
         wordHighlightUnsungOpacity,
-        wordHighlightSungOpacity
+        wordHighlightSungOpacity,
+        primaryTextOpacity,
+        secondaryTextOpacity,
+        primaryTextOpacityDarkBg,
+        primaryTextOpacityLightBg,
+        secondaryTextOpacityDarkBg,
+        secondaryTextOpacityLightBg,
+        primaryTextColor,
+        secondaryTextColor,
+        primaryTextColorDarkBg,
+        primaryTextColorLightBg,
+        secondaryTextColorDarkBg,
+        secondaryTextColorLightBg,
+        primaryTextColorStyle,
+        secondaryTextColorStyle,
+        adaptiveBackgroundTone
     ).joinToString("|")
 
     fun modeForTag(tag: String): Int {

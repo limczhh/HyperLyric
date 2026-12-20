@@ -41,7 +41,9 @@ import com.lidesheng.hyperlyric.ui.utils.AdaptiveTopAppBar
 import top.yukonga.miuix.kmp.blur.layerBackdrop
 import top.yukonga.miuix.kmp.icon.MiuixIcons
 import com.lidesheng.hyperlyric.ui.utils.AdaptiveOverlayDropdownPreference
+import top.yukonga.miuix.kmp.preference.RadioButtonLocation
 import top.yukonga.miuix.kmp.preference.RadioButtonPreference
+import top.yukonga.miuix.kmp.preference.SwitchPreference
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 
 private val animLabelResMap = mapOf(
@@ -119,11 +121,19 @@ fun LyricAnimationPage() {
 }
 
 private fun LazyListScope.animationPageSections() {
-    item(key = "anim_speed") {
+    item(key = "anim_controls") {
         val context = LocalContext.current
         val prefs =
             remember { context.getSharedPreferences(UIConstants.PREF_NAME, Context.MODE_PRIVATE) }
 
+        var animEnable by remember {
+            mutableStateOf(
+                prefs.getBoolean(
+                    RootConstants.KEY_HOOK_ANIM_ENABLE,
+                    RootConstants.DEFAULT_HOOK_ANIM_ENABLE
+                )
+            )
+        }
         var animSpeedRate by remember {
             mutableIntStateOf(
                 RootConstants.normalizeHookAnimSpeedRate(
@@ -147,20 +157,33 @@ private fun LazyListScope.animationPageSections() {
                 .padding(bottom = 12.dp)
                 .fillMaxWidth()
         ) {
-            AdaptiveOverlayDropdownPreference(
-                title = stringResource(id = R.string.title_anim_speed),
-                items = animSpeedOptions,
-                selectedIndex = RootConstants.HOOK_ANIM_SPEED_RATES.indexOf(animSpeedRate),
-                onSelectedIndexChange = { index ->
-                    RootConstants.HOOK_ANIM_SPEED_RATES.getOrNull(index)?.let { value ->
-                        animSpeedRate = value
+            Column {
+                SwitchPreference(
+                    title = stringResource(id = R.string.title_enable),
+                    checked = animEnable,
+                    onCheckedChange = { enabled ->
+                        animEnable = enabled
                         prefs.edit {
-                            putInt(RootConstants.KEY_HOOK_ANIM_SPEED_RATE, value)
+                            putBoolean(RootConstants.KEY_HOOK_ANIM_ENABLE, enabled)
                         }
-                        PrefsBridge.putInt(RootConstants.KEY_HOOK_ANIM_SPEED_RATE, value)
+                        PrefsBridge.putBoolean(RootConstants.KEY_HOOK_ANIM_ENABLE, enabled)
                     }
-                }
-            )
+                )
+                AdaptiveOverlayDropdownPreference(
+                    title = stringResource(id = R.string.title_anim_speed),
+                    items = animSpeedOptions,
+                    selectedIndex = RootConstants.HOOK_ANIM_SPEED_RATES.indexOf(animSpeedRate),
+                    onSelectedIndexChange = { index ->
+                        RootConstants.HOOK_ANIM_SPEED_RATES.getOrNull(index)?.let { value ->
+                            animSpeedRate = value
+                            prefs.edit {
+                                putInt(RootConstants.KEY_HOOK_ANIM_SPEED_RATE, value)
+                            }
+                            PrefsBridge.putInt(RootConstants.KEY_HOOK_ANIM_SPEED_RATE, value)
+                        }
+                    }
+                )
+            }
         }
     }
     item(key = "animation_options") {
@@ -168,14 +191,6 @@ private fun LazyListScope.animationPageSections() {
         val prefs =
             remember { context.getSharedPreferences(UIConstants.PREF_NAME, Context.MODE_PRIVATE) }
 
-        var animEnable by remember {
-            mutableStateOf(
-                prefs.getBoolean(
-                    RootConstants.KEY_HOOK_ANIM_ENABLE,
-                    RootConstants.DEFAULT_HOOK_ANIM_ENABLE
-                )
-            )
-        }
         var animId by remember {
             mutableStateOf(
                 prefs.getString(
@@ -185,18 +200,12 @@ private fun LazyListScope.animationPageSections() {
             )
         }
 
-        val saveConfig = remember {
-            { key: String, value: Any ->
+        val saveAnimId = remember {
+            { value: String ->
                 prefs.edit {
-                    when (value) {
-                        is Boolean -> putBoolean(key, value)
-                        is String -> putString(key, value)
-                    }
+                    putString(RootConstants.KEY_HOOK_ANIM_ID, value)
                 }
-                when (value) {
-                    is Boolean -> PrefsBridge.putBoolean(key, value)
-                    is String -> PrefsBridge.putString(key, value)
-                }
+                PrefsBridge.putString(RootConstants.KEY_HOOK_ANIM_ID, value)
             }
         }
 
@@ -206,26 +215,17 @@ private fun LazyListScope.animationPageSections() {
                 .fillMaxWidth()
         ) {
             Column {
-                RadioButtonPreference(
-                    title = stringResource(id = R.string.option_anim_none),
-                    selected = !animEnable,
-                    onClick = {
-                        animEnable = false
-                        saveConfig(RootConstants.KEY_HOOK_ANIM_ENABLE, false)
-                    }
-                )
                 YoYoPresets.registry.keys.forEach { key ->
                     val labelRes = animLabelResMap[key]
                     val label = if (labelRes != null) stringResource(id = labelRes) else key
                     RadioButtonPreference(
                         title = label,
-                        selected = animEnable && animId == key,
+                        selected = animId == key,
                         onClick = {
-                            animEnable = true
-                            saveConfig(RootConstants.KEY_HOOK_ANIM_ENABLE, true)
                             animId = key
-                            saveConfig(RootConstants.KEY_HOOK_ANIM_ID, key)
-                        }
+                            saveAnimId(key)
+                        },
+                        radioButtonLocation = RadioButtonLocation.End
                     )
                 }
             }

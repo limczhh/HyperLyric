@@ -543,7 +543,8 @@ internal object IslandSlotStructureInjector {
                 mode,
                 force = true,
                 playbackActive = playbackActive,
-                suppressAnimation = true
+                suppressAnimation = true,
+                coverPaletteBackgroundIsDark = config.effectiveBackgroundIsDark
             )
         }
         return view

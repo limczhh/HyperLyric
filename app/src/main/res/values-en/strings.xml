@@ -1,4 +1,4 @@
-﻿<?xml version="1.0" encoding="utf-8"?>
+<?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">HyperLyric</string>
     <string name="app_description">Brings system-level lyrics to Xiaomi devices</string>
@@ -17,14 +17,12 @@
     <string name="dialog_restart_summary">Remember to restart your music app after restarting System UI</string>
     <string name="cancel">Cancel</string>
     <string name="confirm">Confirm</string>
+    <string name="reset">Reset</string>
     <string name="toast_no_root">App does not have root access</string>
     <string name="title_basic_features">Basic Features</string>
-    <string name="title_super_island_lyrics">Xiaomi HyperIsland Lyrics</string>
-    <string name="summary_super_island_lyrics">Only supports HyperOS 3 / 4 devices with LSPosed v2.0 installed</string>
     <string name="title_dynamic_island_lyrics">Notification Dynamic Island Lyrics</string>
     <string name="summary_dynamic_island_lyrics">Uses notifications for Dynamic Island lyric effects, suitable for non-rooted devices</string>
     <string name="title_special_features">Special Features</string>
-    <string name="title_restart_ui">Restart System UI</string>
     <string name="title_remove_focus_whitelist">Unlock Notification Spotlight Whitelist</string>
     <string name="summary_remove_focus_whitelist">Do not use with similar features from other modules</string>
     <string name="title_remove_island_whitelist">Unlock Mini Window Whitelist</string>
@@ -60,13 +58,8 @@
 <string name="title_theme_settings">Theme Settings</string>
 <string name="title_theme_follow_system">Follow System</string>
 <string name="title_theme_enable_monet">Monet</string>
-    <string name="theme_system">Follow System</string>
     <string name="theme_light">Light</string>
     <string name="theme_dark">Dark</string>
-    <string name="theme_system_monet">Follow System (Monet)</string>
-    <string name="theme_light_monet">Light (Monet)</string>
-    <string name="theme_dark_monet">Dark (Monet)</string>
-    <string name="title_theme">Theme Color</string>
     <string name="title_app_language">Display Language</string>
     <string name="language_system">Follow System</string>
     <string name="language_simplified_chinese">简体中文</string>
@@ -86,6 +79,11 @@
     <string name="title_enable_blur">Blur Effect</string>
     <string name="title_exclude_from_recents">Hide from Recents</string>
     <string name="title_hide_launcher_icon">Hide Launcher Icon</string>
+    <string name="title_geek_mode">Geek Mode</string>
+    <string name="dialog_disable_geek_mode_title">Disable Geek Mode</string>
+    <string name="dialog_disable_geek_mode_summary">Some advanced settings have non-default values. Reset them to defaults?</string>
+    <string name="action_keep">Keep</string>
+    <string name="action_reset">Reset</string>
     <string name="title_hide_home_poetry_card">Hide Homepage Poetry Card</string>
     <string name="title_config_management">Configuration Management</string>
     <string name="toast_restore_empty">File content is empty</string>
@@ -350,11 +348,24 @@
     <string name="title_text">Text Style</string>
     <string name="title_basic_style">Basic Style</string>
     <string name="title_text_color">Text Color</string>
+    <string name="title_adaptive_background_tone">Adaptive Light/Dark Background</string>
     <string name="option_text_color_default">Default</string>
     <string name="option_text_color_cover_color">Cover color</string>
     <string name="option_text_color_cover_gradient">Cover gradient</string>
-    <string name="option_text_color_follow_status_bar">Follow status bar color</string>
-    <string name="title_font_style">Font Style</string>
+    <string name="option_text_color_custom">Custom</string>
+    <string name="title_primary_text_style">Primary Text</string>
+    <string name="title_secondary_text_style">Secondary Text</string>
+    <string name="title_text_opacity">Opacity</string>
+    <string name="title_text_color_short">Color</string>
+    <string name="title_custom_text_color">Custom color</string>
+    <string name="title_custom_text_color_dark_bg">Dark background</string>
+    <string name="title_custom_text_color_light_bg">Light background</string>
+    <string name="title_primary_text_opacity">Primary Text Opacity</string>
+    <string name="title_secondary_text_opacity">Secondary Text Opacity</string>
+    <string name="label_text_opacity_range">0.00 ~ 1.00</string>
+    <string name="title_primary_text_color">Primary Text Color</string>
+    <string name="title_secondary_text_color">Secondary Text Color</string>
+    <string name="label_hex_color">hex</string>
     <string name="title_placeholder_format">Placeholder Format</string>
     <string name="option_placeholder_none">None</string>
     <string name="option_placeholder_title_artist">Title - Artist</string>
@@ -422,7 +433,6 @@
     <string name="title_syllable_highlight">Simulate Word-by-Word Lyrics</string>
     <string name="title_syllable_line_display">Simulate Line-by-Line Lyrics</string>
     <string name="summary_syllable_line_display">Downgrade lyrics with word-level timing to a line timeline</string>
-    <string name="format_percent">%1$d%%</string>
     <string name="format_ms">%1$dms</string>
     <string name="title_double_line_content">Two-Line Lyrics</string>
     <string name="title_translation">Translation</string>
@@ -445,12 +455,10 @@
     <string name="summary_default_font">Default</string>
     <string name="title_verbatim_lyric">Verbatim Lyrics</string>
     <string name="title_lyric_effects">Lyric Effects</string>
-    <string name="title_word_highlight_sung_opacity">Sung Lyric Opacity</string>
-    <string name="summary_word_highlight_sung_opacity">0 is fully transparent; 1 is fully opaque</string>
-    <string name="label_word_highlight_sung_opacity_range">Range: 0.00 ~ 1.00</string>
-    <string name="title_word_highlight_unsung_opacity">Unsung Lyric Opacity</string>
-    <string name="summary_word_highlight_unsung_opacity">0 is fully transparent; 1 matches sung lyrics</string>
-    <string name="label_word_highlight_unsung_opacity_range">Range: 0.00 ~ 1.00</string>
+    <string name="title_word_highlight_opacity">Word Lyric Opacity</string>
+    <string name="tab_word_highlight_sung">Sung Progress</string>
+    <string name="tab_word_highlight_unsung">Unsung Progress</string>
+    <string name="label_word_highlight_sung_opacity_range">0.00 ~ 1.00</string>
 
     <!-- ———————————————————————— LyricProviderPage ———————————————————————— -->
     <string name="refresh_pull_down">Pull down to refresh</string>
@@ -634,7 +642,6 @@
     <string name="summary_help_source_lyricon">Using Lyricon requires installing the LyricProvider for your music app. After enabling the related modules, restart SystemUI and the music app. If no lyrics appear, check whether the lyric provider is passing lyrics properly.</string>
     <string name="summary_help_source_superlyric">Install and enable SuperLyric only. Restart the phone after first injection. If lyrics are missing, first check that it sent lyrics to the music app and that the versions are compatible.</string>
     <string name="summary_help_source_lyricinfo">Install either module below to write lyrics into system MediaSession metadata; skip it if the music app already outputs lyric metadata itself.</string>
-    <string name="tag_download_lyricon">Download Lyricon Central</string>
     <string name="tag_download_providers">Download LyricProvider</string>
     <string name="tag_download_superlyric">Download SuperLyric</string>
     <string name="tag_download_lyricinfo">Download LyricInfo</string>
@@ -674,9 +681,6 @@
     <string name="format_export_failed">Export failed: %1$s</string>
     <string name="tag_lsposed">LSPosed</string>
     <string name="tag_logger">Logger</string>
-    <string name="lsposed_not_found">LSPosed log directory not found, ensure LSPosed is installed</string>
-    <string name="format_log_files_not_found">Log directory exists (%1$s) but no .log files found</string>
-    <string name="format_logs_scanned_no_match">Scanned %1$d log files, no HyperLyric records found.\nLog directory: %2$s</string>
     <string name="format_log_read_failed">Failed to read LSPosed logs: %1$s</string>
     <string name="export_header">========== HyperLyric Debug Logs ==========</string>
     <string name="format_export_time">Export Time: %1$s</string>
@@ -697,30 +701,17 @@
     <string name="setup_app_list_permission_summary">Used to manage and configure lyric providers in one place. The app remains usable without this access.</string>
     <string name="setup_root_permission_title">Root access</string>
     <string name="setup_root_permission_summary">Lets you restart SystemUI from the app for convenience. The app remains usable without root, but SystemUI must be restarted manually.</string>
-    <string name="title_select_work_mode">Select Work Mode</string>
-    <string name="title_grant_permissions">Grant Permissions</string>
-    <string name="summary_permission_listener">Read playback state and music info</string>
-    <string name="summary_permission_post_notification">Allow the app to send notifications to display lyrics</string>
-    <string name="summary_add_whitelist">Select music apps to display lyrics</string>
     <string name="title_setup_complete">Configuration complete</string>
     <string name="setup_lyric_settings_title">Lyric Settings</string>
     <string name="title_disclaimer">Disclaimer</string>
     <string name="title_disclaimer_notice">Notice</string>
     <string name="summary_disclaimer">Hook mode relies on a system-level injection framework.\n\nEnabling it modifies SystemUI and may cause SystemUI to crash, display incorrectly, or encounter other issues.\n\nPlease be aware: the developer is not responsible for data loss or system failures caused by using this module.</string>
-    <string name="setup_completion_dynamic_island">Grant notification listener and send notification permissions to start using</string>
 
-    <string name="setup_select_lyric_source">Select Lyric Source</string>
-    <string name="setup_download_lyric_core">Download Lyricon Central</string>
-    <string name="setup_download_lyric_core_summary">Required by HyperLyric 6.0 and later to manage LyricProvider registration and event dispatch</string>
     <string name="setup_download_provider">Download Lyric Provider</string>
     <string name="setup_download_provider_summary">Download the LyricProvider for your music app from GitHub</string>
     <string name="setup_download_superlyric">Download SuperLyric Module</string>
     <string name="setup_download_superlyric_summary">Install and enable this module in LSPosed</string>
-    <string name="setup_no_dependency">LyricInfo is recommended</string>
     <string name="setup_no_dependency_summary">Most mainstream music apps do not output lyric metadata; skip it only when the app provides the metadata itself</string>
-    <string name="setup_completion_lyricon">Enable HyperLyric and LyricProvider modules in LSPosed, then restart SystemUI and your music app</string>
-    <string name="setup_completion_superlyric">Please enable the SuperLyric module in LSPosed, then restart your phone</string>
-    <string name="setup_completion_lyricinfo">LyricInfo is recommended: enable it in LSPosed, select your music app, and restart the music app; skip LyricInfo when the app provides lyric metadata itself</string>
     <string name="no_lyric_data">No lyric data</string>
 
     <string name="title_lyric_enhancement">Lyric Enhancement</string>
@@ -729,8 +720,6 @@
     <string name="summary_amll_ttml">Fetch high-quality word-level lyrics (background vocals/translation/roma) from the AMLL TTML database; falls back to the current lyric source on miss</string>
     <string name="summary_lyric_enhancement_unavailable">This lyric enhancement is currently unavailable</string>
     <string name="title_ai_settings">AI Settings</string>
-    <string name="title_lyric_enhancement_basic_settings">Basic Settings</string>
-    <string name="title_lyric_enhancement_advanced_settings">Advanced Settings</string>
     <string name="title_lyric_enhancement_cache">Cache</string>
 <string name="label_lyric_enhancement_cache_count">Cached Songs</string>
 <string name="label_lyric_enhancement_cache_size">Storage Used</string>
@@ -811,7 +800,6 @@
     <string name="open_link_failed">Unable to open the link correctly. Please visit it manually.</string>
     <string name="copy_link">Copy</string>
 
-    <string name="open_system_settings_failed">Unable to open system settings. Please open them manually.</string>
 
     <string name="title_ui_style">UI style</string>
     <string name="ui_style_follow_system">Follow system</string>

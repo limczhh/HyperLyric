@@ -9,6 +9,7 @@ import android.view.ViewGroup
 import com.lidesheng.hyperlyric.common.LyricTypePreference
 import com.lidesheng.hyperlyric.common.LyricTextColorStylePolicy
 import com.lidesheng.hyperlyric.common.RootConstants
+import com.lidesheng.hyperlyric.common.color.LyricColorSettings
 import com.lidesheng.hyperlyric.common.StatusBarLyricPreferences
 import com.lidesheng.hyperlyric.hook.HookEntry
 import com.lidesheng.hyperlyric.root.LyriconDataBridge
@@ -231,7 +232,8 @@ internal object StatusBarLyricRenderer {
             }
             val lyricPrefs = StatusBarLyricPreferences.scoped(prefs)
             val style = StatusBarLyricPreferences.effectiveStatusBarTextColorStyle(lyricPrefs)
-            if (!LyricTextColorStylePolicy.usesCoverColor(style)) return@runOnMain
+            val colorSettings = LyricColorSettings.read(lyricPrefs)
+            if (!colorSettings.needsBackgroundToneRefresh(style)) return@runOnMain
 
             StatusBarLyricHostRegistry.liveHosts().forEach { host ->
                 host.refreshTextStyle(prefs, forceStyle = false)

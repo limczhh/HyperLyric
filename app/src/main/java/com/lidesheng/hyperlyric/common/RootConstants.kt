@@ -312,6 +312,21 @@ object RootConstants {
 
     // ================= COLOR KEYS =================
     const val KEY_HOOK_TEXT_COLOR_STYLE = "key_hook_text_color_style"
+    const val KEY_HOOK_ISLAND_ADAPTIVE_BG_TONE = "key_hook_island_adaptive_bg_tone"
+    const val KEY_HOOK_PRIMARY_TEXT_OPACITY = "key_hook_primary_text_opacity"
+    const val KEY_HOOK_SECONDARY_TEXT_OPACITY = "key_hook_secondary_text_opacity"
+    const val KEY_HOOK_PRIMARY_TEXT_OPACITY_DARK_BG = "key_hook_primary_text_opacity_dark_bg"
+    const val KEY_HOOK_PRIMARY_TEXT_OPACITY_LIGHT_BG = "key_hook_primary_text_opacity_light_bg"
+    const val KEY_HOOK_SECONDARY_TEXT_OPACITY_DARK_BG = "key_hook_secondary_text_opacity_dark_bg"
+    const val KEY_HOOK_SECONDARY_TEXT_OPACITY_LIGHT_BG = "key_hook_secondary_text_opacity_light_bg"
+    const val KEY_HOOK_PRIMARY_TEXT_COLOR = "key_hook_primary_text_color"
+    const val KEY_HOOK_SECONDARY_TEXT_COLOR = "key_hook_secondary_text_color"
+    const val KEY_HOOK_PRIMARY_TEXT_COLOR_DARK_BG = "key_hook_primary_text_color_dark_bg"
+    const val KEY_HOOK_PRIMARY_TEXT_COLOR_LIGHT_BG = "key_hook_primary_text_color_light_bg"
+    const val KEY_HOOK_SECONDARY_TEXT_COLOR_DARK_BG = "key_hook_secondary_text_color_dark_bg"
+    const val KEY_HOOK_SECONDARY_TEXT_COLOR_LIGHT_BG = "key_hook_secondary_text_color_light_bg"
+    const val KEY_HOOK_PRIMARY_TEXT_COLOR_STYLE = "key_hook_primary_text_color_style"
+    const val KEY_HOOK_SECONDARY_TEXT_COLOR_STYLE = "key_hook_secondary_text_color_style"
     const val KEY_HOOK_ISLAND_GLOW_EXTRACT_COLOR = "key_hook_island_glow_extract_color"
     const val KEY_HOOK_ISLAND_PROGRESS_GLOW = "key_hook_island_progress_glow"
     const val KEY_HOOK_ISLAND_PROGRESS_STYLE = "key_hook_island_progress_style"
@@ -784,6 +799,24 @@ object RootConstants {
     const val TEXT_COLOR_STYLE_COVER_GRADIENT = 2
     const val TEXT_COLOR_STYLE_FOLLOW_STATUS_BAR = 3
     const val DEFAULT_HOOK_TEXT_COLOR_STYLE = TEXT_COLOR_STYLE_DEFAULT
+    const val DEFAULT_HOOK_ISLAND_ADAPTIVE_BG_TONE = false
+    const val LINE_TEXT_COLOR_STYLE_DEFAULT = 0
+    const val LINE_TEXT_COLOR_STYLE_COVER_COLOR = 1
+    const val LINE_TEXT_COLOR_STYLE_COVER_GRADIENT = 2
+    const val LINE_TEXT_COLOR_STYLE_CUSTOM = 3
+    const val DEFAULT_HOOK_LINE_TEXT_COLOR_STYLE = LINE_TEXT_COLOR_STYLE_DEFAULT
+    const val MIN_HOOK_TEXT_OPACITY = 0f
+    const val MAX_HOOK_TEXT_OPACITY = 1f
+    const val DEFAULT_HOOK_PRIMARY_TEXT_OPACITY = 1f
+    const val DEFAULT_HOOK_SECONDARY_TEXT_OPACITY = 1f
+    /** 0 表示未自定义，仅用于兼容旧单色偏好键。 */
+    const val DEFAULT_HOOK_PRIMARY_TEXT_COLOR = 0
+    /** 0 表示未自定义，仅用于兼容旧单色偏好键。 */
+    const val DEFAULT_HOOK_SECONDARY_TEXT_COLOR = 0
+    /** 深色背景自定义文字默认色：纯白 #FFFFFF。 */
+    const val DEFAULT_HOOK_TEXT_COLOR_DARK_BG = 0xFFFFFFFF.toInt()
+    /** 浅色背景自定义文字默认色：纯黑 #000000。 */
+    const val DEFAULT_HOOK_TEXT_COLOR_LIGHT_BG = 0xFF000000.toInt()
     const val DEFAULT_HOOK_ISLAND_GLOW_EXTRACT_COLOR = false
     const val DEFAULT_HOOK_ISLAND_PROGRESS_GLOW = false
     const val DEFAULT_HOOK_ISLAND_PROGRESS_GRADIENT = false
@@ -801,11 +834,11 @@ object RootConstants {
     const val DEFAULT_HOOK_WORD_MOTION_LATIN_BY_CHARACTER = false
     const val DEFAULT_HOOK_WORD_MOTION_LATIN_LIFT = 0.12f
     const val DEFAULT_HOOK_WORD_MOTION_LATIN_WAVE = 0.8f
-    /** 未演唱歌词的不透明度：0 为全透明，1 为与已演唱歌词一致。 */
+    /** 未演唱歌词的不透明度：0.00 为完全透明，1.00 为与已演唱歌词一致。 */
     const val MIN_HOOK_WORD_HIGHLIGHT_UNSUNG_OPACITY = 0f
     const val MAX_HOOK_WORD_HIGHLIGHT_UNSUNG_OPACITY = 1f
     const val DEFAULT_HOOK_WORD_HIGHLIGHT_UNSUNG_OPACITY = 0.50f
-    /** 已演唱歌词的不透明度：0 为完全透明，1 为完全不透明。 */
+    /** 已演唱歌词的不透明度：0.00 为完全透明，1.00 为完全不透明。 */
     const val MIN_HOOK_WORD_HIGHLIGHT_SUNG_OPACITY = 0f
     const val MAX_HOOK_WORD_HIGHLIGHT_SUNG_OPACITY = 1f
     const val DEFAULT_HOOK_WORD_HIGHLIGHT_SUNG_OPACITY = 1f

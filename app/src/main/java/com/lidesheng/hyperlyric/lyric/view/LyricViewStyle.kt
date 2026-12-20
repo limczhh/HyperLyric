@@ -14,9 +14,11 @@ data class LyricViewStyle(
     val primary: TextLook = TextLook(),
     val secondary: TextLook = TextLook(size = 14f),
     val highlight: Highlight = Highlight(),
+    val secondaryHighlight: Highlight? = null,
     val marquee: Marquee = Marquee(),
     val wordMotion: WordMotion = WordMotion(),
     val wordHighlight: WordHighlight = WordHighlight(),
+    val secondaryWordHighlight: WordHighlight? = null,
     val gradient: Boolean = true,
     val wordReveal: Boolean = false,
     val wordRevealAnimation: WordRevealAnimation = WordRevealAnimation.NONE,
@@ -92,9 +94,9 @@ data class WordMotion(
 )
 
 data class WordHighlight(
-    /** 未演唱部分的绝对不透明度：0f 完全透明，1f 与已演唱颜色一致。 */
+    /** 未演唱部分的绝对不透明度：0.00 完全透明，1.00 与已演唱颜色一致。 */
     val unsungOpacity: Float = DEFAULT_UNSUNG_OPACITY,
-    /** 已演唱（高亮）部分的绝对不透明度：0f 完全透明，1f 保持高亮色原样。 */
+    /** 已演唱（高亮）部分的绝对不透明度：0.00 完全透明，1.00 为完全不透明（保持高亮色原样）。 */
     val sungOpacity: Float = DEFAULT_SUNG_OPACITY,
 ) {
     companion object {

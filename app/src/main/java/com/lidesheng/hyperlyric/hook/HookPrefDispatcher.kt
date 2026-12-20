@@ -13,6 +13,7 @@ import com.lidesheng.hyperlyric.root.island.config.IslandSlotRuntimeConfigReader
 import com.lidesheng.hyperlyric.root.island.effects.album.IslandAlbumCoverStyleHooker
 import com.lidesheng.hyperlyric.root.island.effects.color.IslandMusicWaveColorHooker
 import com.lidesheng.hyperlyric.root.island.effects.color.StatusBarTextColorHooker
+import com.lidesheng.hyperlyric.root.island.renderer.BaseIslandRenderer
 import com.lidesheng.hyperlyric.root.island.renderer.IslandSettingsRefreshCoordinator
 import com.lidesheng.hyperlyric.root.island.renderer.SystemUiLyricRenderer
 import com.lidesheng.hyperlyric.root.source.LyriconSource
@@ -125,6 +126,11 @@ internal class HookPrefDispatcher(
             RootConstants.KEY_HOOK_ISLAND_MUSIC_INFO_HIDE_TITLE_ALIAS -> {
                 mainHandler.post {
                     SystemUiLyricRenderer.updateMetadata()
+                }
+            }
+            RootConstants.KEY_HOOK_ISLAND_ADAPTIVE_BG_TONE -> {
+                mainHandler.post {
+                    BaseIslandRenderer.updateTextColors()
                 }
             }
             RootConstants.KEY_HOOK_TEXT_COLOR_STYLE -> {
@@ -297,6 +303,20 @@ internal class HookPrefDispatcher(
             RootConstants.KEY_HOOK_WORD_MOTION_LATIN_WAVE,
             RootConstants.KEY_HOOK_WORD_HIGHLIGHT_UNSUNG_OPACITY,
             RootConstants.KEY_HOOK_WORD_HIGHLIGHT_SUNG_OPACITY,
+            RootConstants.KEY_HOOK_PRIMARY_TEXT_OPACITY,
+            RootConstants.KEY_HOOK_SECONDARY_TEXT_OPACITY,
+            RootConstants.KEY_HOOK_PRIMARY_TEXT_OPACITY_DARK_BG,
+            RootConstants.KEY_HOOK_PRIMARY_TEXT_OPACITY_LIGHT_BG,
+            RootConstants.KEY_HOOK_SECONDARY_TEXT_OPACITY_DARK_BG,
+            RootConstants.KEY_HOOK_SECONDARY_TEXT_OPACITY_LIGHT_BG,
+            RootConstants.KEY_HOOK_PRIMARY_TEXT_COLOR,
+            RootConstants.KEY_HOOK_SECONDARY_TEXT_COLOR,
+            RootConstants.KEY_HOOK_PRIMARY_TEXT_COLOR_DARK_BG,
+            RootConstants.KEY_HOOK_PRIMARY_TEXT_COLOR_LIGHT_BG,
+            RootConstants.KEY_HOOK_SECONDARY_TEXT_COLOR_DARK_BG,
+            RootConstants.KEY_HOOK_SECONDARY_TEXT_COLOR_LIGHT_BG,
+            RootConstants.KEY_HOOK_PRIMARY_TEXT_COLOR_STYLE,
+            RootConstants.KEY_HOOK_SECONDARY_TEXT_COLOR_STYLE,
         )
     }
 }

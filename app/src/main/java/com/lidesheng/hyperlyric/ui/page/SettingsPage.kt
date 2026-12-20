@@ -4,9 +4,11 @@ import com.lidesheng.hyperlyric.ui.utils.pageContentPadding
 import android.content.Context
 import android.content.pm.PackageManager
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
@@ -25,8 +27,13 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.core.content.edit
 import com.lidesheng.hyperlyric.R
+import com.lidesheng.hyperlyric.common.GeekModePolicy
 import com.lidesheng.hyperlyric.common.PrefsBridge
 import com.lidesheng.hyperlyric.common.UIConstants
+import com.lidesheng.hyperlyric.ui.component.AdaptiveDialog
+import com.lidesheng.hyperlyric.ui.component.AdaptiveDialogButton
+import com.lidesheng.hyperlyric.ui.component.AdaptiveDialogButtonRole
+import com.lidesheng.hyperlyric.ui.component.dialogButtonSpacing
 import com.lidesheng.hyperlyric.ui.navigation.LocalNavigator
 import com.lidesheng.hyperlyric.ui.navigation.Route
 import com.lidesheng.hyperlyric.ui.utils.BlurredBar
@@ -195,6 +202,63 @@ private fun LazyListScope.settingsSections(
                             com.lidesheng.hyperlyric.common.RootConstants.KEY_HOOK_DISABLE_BUILTIN_LYRICON_CENTRAL,
                             it
                         )
+                    }
+                )
+                var geekMode by remember {
+                    mutableStateOf(
+                        prefs.getBoolean(
+                            UIConstants.KEY_GEEK_MODE,
+                            UIConstants.DEFAULT_GEEK_MODE
+                        )
+                    )
+                }
+                var showDisableGeekModeDialog by remember { mutableStateOf(false) }
+                AdaptiveDialog(
+                    title = stringResource(R.string.dialog_disable_geek_mode_title),
+                    summary = stringResource(R.string.dialog_disable_geek_mode_summary),
+                    show = showDisableGeekModeDialog,
+                    onDismissRequest = { showDisableGeekModeDialog = false },
+                ) {
+                    Row(
+                        horizontalArrangement = Arrangement.spacedBy(dialogButtonSpacing()),
+                        modifier = Modifier.fillMaxWidth(),
+                    ) {
+                        AdaptiveDialogButton(
+                            text = stringResource(R.string.action_reset),
+                            onClick = {
+                                showDisableGeekModeDialog = false
+                                GeekModePolicy.resetSettings(PrefsBridge.getPrefs())
+                                geekMode = false
+                                prefs.edit { putBoolean(UIConstants.KEY_GEEK_MODE, false) }
+                            },
+                            modifier = Modifier.weight(1f),
+                            contentColor = MiuixTheme.colorScheme.error,
+                        )
+                        AdaptiveDialogButton(
+                            text = stringResource(R.string.action_keep),
+                            onClick = {
+                                showDisableGeekModeDialog = false
+                                geekMode = false
+                                prefs.edit { putBoolean(UIConstants.KEY_GEEK_MODE, false) }
+                            },
+                            modifier = Modifier.weight(1f),
+                            role = AdaptiveDialogButtonRole.Primary,
+                        )
+                    }
+                }
+                SwitchPreference(
+                    title = stringResource(R.string.title_geek_mode),
+                    checked = geekMode,
+                    onCheckedChange = { enabled ->
+                        if (enabled) {
+                            geekMode = true
+                            prefs.edit { putBoolean(UIConstants.KEY_GEEK_MODE, true) }
+                        } else if (GeekModePolicy.hasNonDefaultSettings(PrefsBridge.getPrefs())) {
+                            showDisableGeekModeDialog = true
+                        } else {
+                            geekMode = false
+                            prefs.edit { putBoolean(UIConstants.KEY_GEEK_MODE, false) }
+                        }
                     }
                 )
             }

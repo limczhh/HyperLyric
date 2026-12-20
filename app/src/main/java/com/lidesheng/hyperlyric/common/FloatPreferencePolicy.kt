@@ -31,6 +31,30 @@ object FloatPreferencePolicy {
         put(RootConstants.KEY_HOOK_MULTI_LINE_SCALE, multiLineScale)
         put(StatusBarLyricPreferences.scopedKey(RootConstants.KEY_HOOK_MULTI_LINE_SCALE), multiLineScale)
 
+        val primaryTextOpacity = Rule(
+            RootConstants.DEFAULT_HOOK_PRIMARY_TEXT_OPACITY,
+            RootConstants.MIN_HOOK_TEXT_OPACITY,
+            RootConstants.MAX_HOOK_TEXT_OPACITY
+        )
+        put(RootConstants.KEY_HOOK_PRIMARY_TEXT_OPACITY, primaryTextOpacity)
+        put(StatusBarLyricPreferences.scopedKey(RootConstants.KEY_HOOK_PRIMARY_TEXT_OPACITY), primaryTextOpacity)
+        put(RootConstants.KEY_HOOK_PRIMARY_TEXT_OPACITY_DARK_BG, primaryTextOpacity)
+        put(StatusBarLyricPreferences.scopedKey(RootConstants.KEY_HOOK_PRIMARY_TEXT_OPACITY_DARK_BG), primaryTextOpacity)
+        put(RootConstants.KEY_HOOK_PRIMARY_TEXT_OPACITY_LIGHT_BG, primaryTextOpacity)
+        put(StatusBarLyricPreferences.scopedKey(RootConstants.KEY_HOOK_PRIMARY_TEXT_OPACITY_LIGHT_BG), primaryTextOpacity)
+
+        val secondaryTextOpacity = Rule(
+            RootConstants.DEFAULT_HOOK_SECONDARY_TEXT_OPACITY,
+            RootConstants.MIN_HOOK_TEXT_OPACITY,
+            RootConstants.MAX_HOOK_TEXT_OPACITY
+        )
+        put(RootConstants.KEY_HOOK_SECONDARY_TEXT_OPACITY, secondaryTextOpacity)
+        put(StatusBarLyricPreferences.scopedKey(RootConstants.KEY_HOOK_SECONDARY_TEXT_OPACITY), secondaryTextOpacity)
+        put(RootConstants.KEY_HOOK_SECONDARY_TEXT_OPACITY_DARK_BG, secondaryTextOpacity)
+        put(StatusBarLyricPreferences.scopedKey(RootConstants.KEY_HOOK_SECONDARY_TEXT_OPACITY_DARK_BG), secondaryTextOpacity)
+        put(RootConstants.KEY_HOOK_SECONDARY_TEXT_OPACITY_LIGHT_BG, secondaryTextOpacity)
+        put(StatusBarLyricPreferences.scopedKey(RootConstants.KEY_HOOK_SECONDARY_TEXT_OPACITY_LIGHT_BG), secondaryTextOpacity)
+
         val padding = Rule(
             RootConstants.DEFAULT_HOOK_STATUS_BAR_LYRIC_PADDING_DP,
             RootConstants.MIN_HOOK_STATUS_BAR_LYRIC_PADDING_DP,

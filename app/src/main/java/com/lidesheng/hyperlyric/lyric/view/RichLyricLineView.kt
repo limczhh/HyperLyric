@@ -292,12 +292,12 @@ class RichLyricLineView(
         applyLineStyle(
             secondary,
             style.secondary,
-            style.highlight,
+            style.secondaryHighlight ?: style.highlight,
             style.marquee,
             style.gradient,
             style.fadingEdge,
             style.wordMotion,
-            style.wordHighlight,
+            style.secondaryWordHighlight ?: style.wordHighlight,
             style.centerIfPossible,
             style.rightIfPossible
         )

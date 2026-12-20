@@ -62,6 +62,10 @@ internal object IslandSlotStyleAssembler {
         ).joinToString("|")
         val colorSignature = listOf(
             config.textColorStyle,
+            config.primaryTextColorStyle,
+            config.secondaryTextColorStyle,
+            config.primaryTextColor,
+            config.secondaryTextColor,
             coverPaletteBackgroundIsDark,
             statusBarTextColor,
             colorSession?.revision,
@@ -96,10 +100,18 @@ internal object IslandSlotStyleAssembler {
                     view.secondaryContentOrder = lyricContentDisplay.order
                     view.setStyle(style)
                 } else {
-                    view.updateColor(
+                    val secondaryHighlight = style.secondaryHighlight ?: style.highlight
+                    view.main.wordHighlight = style.wordHighlight
+                    view.secondary.wordHighlight = style.secondaryWordHighlight ?: style.wordHighlight
+                    view.main.updateColor(
                         style.primary.color,
                         style.highlight.background,
                         style.highlight.foreground
+                    )
+                    view.secondary.updateColor(
+                        style.secondary.color,
+                        secondaryHighlight.background,
+                        secondaryHighlight.foreground
                     )
                 }
             }
@@ -116,10 +128,18 @@ internal object IslandSlotStyleAssembler {
                         useSplitAlignment = mode == RootConstants.ISLAND_CONTENT_MODE_LYRIC
                     )
                 } else {
-                    view.updateColor(
+                    val secondaryHighlight = style.secondaryHighlight ?: style.highlight
+                    view.main.wordHighlight = style.wordHighlight
+                    view.secondary.wordHighlight = style.secondaryWordHighlight ?: style.wordHighlight
+                    view.main.updateColor(
                         style.primary.color,
                         style.highlight.background,
                         style.highlight.foreground
+                    )
+                    view.secondary.updateColor(
+                        style.secondary.color,
+                        secondaryHighlight.background,
+                        secondaryHighlight.foreground
                     )
                 }
             }

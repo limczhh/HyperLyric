@@ -10,6 +10,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.lidesheng.hyperlyric.R
 import com.lidesheng.hyperlyric.common.RootConstants
+import java.util.Locale
 import top.yukonga.miuix.kmp.basic.Card
 import top.yukonga.miuix.kmp.basic.SmallTitle
 import top.yukonga.miuix.kmp.basic.Text
@@ -28,9 +29,8 @@ fun LazyListScope.verbatimLyricSections(
     gradientStyle: Boolean,
     onGradientStyleChange: (Boolean) -> Unit,
     wordHighlightSungOpacity: Float,
-    onWordHighlightSungOpacityClick: () -> Unit,
     wordHighlightUnsungOpacity: Float,
-    onWordHighlightUnsungOpacityClick: () -> Unit,
+    onWordHighlightOpacityClick: () -> Unit,
     lineDisplay: Boolean,
     onLineDisplayChange: (Boolean) -> Unit,
     syllableRelative: Boolean,
@@ -48,7 +48,8 @@ fun LazyListScope.verbatimLyricSections(
     wordMotionLatinLift: Float,
     onWordMotionLatinLiftClick: () -> Unit,
     wordMotionLatinWave: Float,
-    onWordMotionLatinWaveClick: () -> Unit
+    onWordMotionLatinWaveClick: () -> Unit,
+    geekMode: Boolean = false
 ) {
     item(key = "verbatim_lyric") {
         val animationSpeedOptions = RootConstants.HOOK_WORD_REVEAL_SPEED_RATES.map { rate ->
@@ -111,38 +112,26 @@ fun LazyListScope.verbatimLyricSections(
                         .fillMaxWidth()
                 ) {
                     Column {
-                        ArrowPreference(
-                            title = stringResource(
-                                id = R.string.title_word_highlight_sung_opacity
-                            ),
-                            summary = stringResource(
-                                id = R.string.summary_word_highlight_sung_opacity
-                            ),
-                            onClick = onWordHighlightSungOpacityClick,
-                            endActions = {
-                                Text(
-                                    String.format("%.2f", wordHighlightSungOpacity),
-                                    fontSize = MiuixTheme.textStyles.body2.fontSize,
-                                    color = MiuixTheme.colorScheme.onSurfaceVariantActions
-                                )
-                            }
-                        )
-                        ArrowPreference(
-                            title = stringResource(
-                                id = R.string.title_word_highlight_unsung_opacity
-                            ),
-                            summary = stringResource(
-                                id = R.string.summary_word_highlight_unsung_opacity
-                            ),
-                            onClick = onWordHighlightUnsungOpacityClick,
-                            endActions = {
-                                Text(
-                                    String.format("%.2f", wordHighlightUnsungOpacity),
-                                    fontSize = MiuixTheme.textStyles.body2.fontSize,
-                                    color = MiuixTheme.colorScheme.onSurfaceVariantActions
-                                )
-                            }
-                        )
+                        AnimatedVisibility(visible = geekMode) {
+                            ArrowPreference(
+                                title = stringResource(
+                                    id = R.string.title_word_highlight_opacity
+                                ),
+                                onClick = onWordHighlightOpacityClick,
+                                endActions = {
+                                    Text(
+                                        String.format(
+                                            Locale.US,
+                                            "%.2f / %.2f",
+                                            wordHighlightUnsungOpacity,
+                                            wordHighlightSungOpacity,
+                                        ),
+                                        fontSize = MiuixTheme.textStyles.body2.fontSize,
+                                        color = MiuixTheme.colorScheme.onSurfaceVariantActions
+                                    )
+                                }
+                            )
+                        }
                         SwitchPreference(
                             title = stringResource(id = R.string.title_gradient_progress),
                             checked = gradientStyle,
@@ -165,50 +154,54 @@ fun LazyListScope.verbatimLyricSections(
                                     checked = wordMotionLatinByCharacter,
                                     onCheckedChange = onWordMotionLatinByCharacterChange
                                 )
-                                ArrowPreference(
-                                    title = stringResource(id = R.string.title_word_motion_cjk_lift),
-                                    onClick = onWordMotionCjkLiftClick,
-                                    endActions = {
-                                        Text(
-                                            String.format("%.2f", wordMotionCjkLift),
-                                            fontSize = MiuixTheme.textStyles.body2.fontSize,
-                                            color = MiuixTheme.colorScheme.onSurfaceVariantActions
+                                AnimatedVisibility(visible = geekMode) {
+                                    Column {
+                                        ArrowPreference(
+                                            title = stringResource(id = R.string.title_word_motion_cjk_lift),
+                                            onClick = onWordMotionCjkLiftClick,
+                                            endActions = {
+                                                Text(
+                                                    String.format("%.2f", wordMotionCjkLift),
+                                                    fontSize = MiuixTheme.textStyles.body2.fontSize,
+                                                    color = MiuixTheme.colorScheme.onSurfaceVariantActions
+                                                )
+                                            }
+                                        )
+                                        ArrowPreference(
+                                            title = stringResource(id = R.string.title_word_motion_cjk_wave),
+                                            endActions = {
+                                                Text(
+                                                    String.format("%.2f", wordMotionCjkWave),
+                                                    fontSize = MiuixTheme.textStyles.body2.fontSize,
+                                                    color = MiuixTheme.colorScheme.onSurfaceVariantActions
+                                                )
+                                            },
+                                            onClick = onWordMotionCjkWaveClick
+                                        )
+                                        ArrowPreference(
+                                            title = stringResource(id = R.string.title_word_motion_latin_lift),
+                                            endActions = {
+                                                Text(
+                                                    String.format("%.2f", wordMotionLatinLift),
+                                                    fontSize = MiuixTheme.textStyles.body2.fontSize,
+                                                    color = MiuixTheme.colorScheme.onSurfaceVariantActions
+                                                )
+                                            },
+                                            onClick = onWordMotionLatinLiftClick
+                                        )
+                                        ArrowPreference(
+                                            title = stringResource(id = R.string.title_word_motion_latin_wave),
+                                            endActions = {
+                                                Text(
+                                                    String.format("%.2f", wordMotionLatinWave),
+                                                    fontSize = MiuixTheme.textStyles.body2.fontSize,
+                                                    color = MiuixTheme.colorScheme.onSurfaceVariantActions
+                                                )
+                                            },
+                                            onClick = onWordMotionLatinWaveClick
                                         )
                                     }
-                                )
-                                ArrowPreference(
-                                    title = stringResource(id = R.string.title_word_motion_cjk_wave),
-                                    endActions = {
-                                        Text(
-                                            String.format("%.2f", wordMotionCjkWave),
-                                            fontSize = MiuixTheme.textStyles.body2.fontSize,
-                                            color = MiuixTheme.colorScheme.onSurfaceVariantActions
-                                        )
-                                    },
-                                    onClick = onWordMotionCjkWaveClick
-                                )
-                                ArrowPreference(
-                                    title = stringResource(id = R.string.title_word_motion_latin_lift),
-                                    endActions = {
-                                        Text(
-                                            String.format("%.2f", wordMotionLatinLift),
-                                            fontSize = MiuixTheme.textStyles.body2.fontSize,
-                                            color = MiuixTheme.colorScheme.onSurfaceVariantActions
-                                        )
-                                    },
-                                    onClick = onWordMotionLatinLiftClick
-                                )
-                                ArrowPreference(
-                                    title = stringResource(id = R.string.title_word_motion_latin_wave),
-                                    endActions = {
-                                        Text(
-                                            String.format("%.2f", wordMotionLatinWave),
-                                            fontSize = MiuixTheme.textStyles.body2.fontSize,
-                                            color = MiuixTheme.colorScheme.onSurfaceVariantActions
-                                        )
-                                    },
-                                    onClick = onWordMotionLatinWaveClick
-                                )
+                                }
                             }
                         }
                     }

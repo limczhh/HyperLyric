@@ -303,6 +303,7 @@ internal object IslandContentUpdateCoordinator {
             // weight changes during a full island refresh.
             playbackActive = playbackActive,
             mediaInfo = mediaInfo,
+            coverPaletteBackgroundIsDark = config.effectiveBackgroundIsDark,
             onLineWillApply = { contentWidthPx ->
                 IslandDynamicWidthCoordinator.prepareLyricWidth(
                     view,
@@ -355,7 +356,8 @@ internal object IslandContentUpdateCoordinator {
             prefs = prefs,
             config = config,
             mode = mode,
-            mediaInfo = mediaInfo
+            mediaInfo = mediaInfo,
+            coverPaletteBackgroundIsDark = config.effectiveBackgroundIsDark
         )
         IslandDynamicWidthCoordinator.requestRefresh(view)
     }
@@ -369,10 +371,26 @@ internal object IslandContentUpdateCoordinator {
         mediaInfo: MediaMetadataHelper.MediaInfo,
         prefs: SharedPreferences
     ) {
+        val primaryLineColorStyle = LyricTextColorStylePolicy.readLineStyle(
+            prefs,
+            RootConstants.KEY_HOOK_PRIMARY_TEXT_COLOR_STYLE,
+            RootConstants.KEY_HOOK_PRIMARY_TEXT_COLOR,
+            RootConstants.KEY_HOOK_PRIMARY_TEXT_COLOR_DARK_BG,
+            RootConstants.KEY_HOOK_PRIMARY_TEXT_COLOR_LIGHT_BG
+        )
+        val secondaryLineColorStyle = LyricTextColorStylePolicy.readLineStyle(
+            prefs,
+            RootConstants.KEY_HOOK_SECONDARY_TEXT_COLOR_STYLE,
+            RootConstants.KEY_HOOK_SECONDARY_TEXT_COLOR,
+            RootConstants.KEY_HOOK_SECONDARY_TEXT_COLOR_DARK_BG,
+            RootConstants.KEY_HOOK_SECONDARY_TEXT_COLOR_LIGHT_BG
+        )
         val usesCoverPalette =
             LyricTextColorStylePolicy.usesCoverColor(
                 LyricTextColorStylePolicy.read(prefs)
             ) ||
+                    LyricTextColorStylePolicy.lineStyleUsesCoverColor(primaryLineColorStyle) ||
+                    LyricTextColorStylePolicy.lineStyleUsesCoverColor(secondaryLineColorStyle) ||
                     SuperIslandContentStylePolicy.usesMusicWaveCoverColor(
                         SuperIslandContentStylePolicy.readMusicWaveStyle(prefs)
                     ) ||

@@ -1,4 +1,4 @@
-﻿<?xml version="1.0" encoding="utf-8"?>
+<?xml version="1.0" encoding="utf-8"?>
 <resources xmlns:tools="http://schemas.android.com/tools" tools:ignore="MissingTranslation">
     <string name="app_name">HyperLyric</string>
     <string name="app_description">为小米设备带来系统级歌词</string>
@@ -17,14 +17,12 @@
     <string name="dialog_restart_summary">重启后也要重启音乐软件哦</string>
     <string name="cancel">取消</string>
     <string name="confirm">确认</string>
+    <string name="reset">重置</string>
     <string name="toast_no_root">应用未获取root权限</string>
     <string name="title_basic_features">基础功能</string>
-    <string name="title_super_island_lyrics">小米超级岛歌词</string>
-    <string name="summary_super_island_lyrics">仅支持已安装LSPosed v2.0的HyperOS 3 / 4设备</string>
     <string name="title_dynamic_island_lyrics">通知型灵动岛歌词</string>
     <string name="summary_dynamic_island_lyrics">利用通知实现灵动岛歌词效果，适用于无root设备</string>
     <string name="title_special_features">特殊功能</string>
-    <string name="title_restart_ui">重启系统界面</string>
     <string name="title_remove_focus_whitelist">移除焦点通知白名单</string>
     <string name="summary_remove_focus_whitelist">不要和其他模块的相同功能冲突使用</string>
     <string name="title_remove_island_whitelist">移除下拉小窗白名单</string>
@@ -60,13 +58,8 @@
 <string name="title_theme_settings">主题设置</string>
 <string name="title_theme_follow_system">跟随系统</string>
 <string name="title_theme_enable_monet">莫奈色</string>
-    <string name="theme_system">跟随系统</string>
     <string name="theme_light">浅色</string>
     <string name="theme_dark">深色</string>
-    <string name="theme_system_monet">跟随系统（莫奈）</string>
-    <string name="theme_light_monet">浅色（莫奈）</string>
-    <string name="theme_dark_monet">深色（莫奈）</string>
-    <string name="title_theme">主题颜色</string>
     <string name="title_app_language">应用显示语言</string>
     <string name="language_system">跟随系统</string>
     <string name="language_simplified_chinese">简体中文</string>
@@ -86,6 +79,11 @@
     <string name="title_enable_blur">模糊效果</string>
     <string name="title_exclude_from_recents">隐藏后台卡片</string>
     <string name="title_hide_launcher_icon">隐藏桌面图标</string>
+    <string name="title_geek_mode">极客模式</string>
+    <string name="dialog_disable_geek_mode_title">关闭极客模式</string>
+    <string name="dialog_disable_geek_mode_summary">检测到进阶配置中有非默认值，是否重置为默认？</string>
+    <string name="action_keep">保留</string>
+    <string name="action_reset">重置</string>
     <string name="title_hide_home_poetry_card">隐藏主页诗词卡片</string>
     <string name="title_config_management">配置管理</string>
     <string name="toast_restore_empty">文件内容为空</string>
@@ -350,11 +348,24 @@
     <string name="title_text">文字样式</string>
     <string name="title_basic_style">基础样式</string>
     <string name="title_text_color">文字颜色</string>
+    <string name="title_adaptive_background_tone">深浅背景自适应</string>
     <string name="option_text_color_default">默认</string>
     <string name="option_text_color_cover_color">封面色</string>
     <string name="option_text_color_cover_gradient">封面渐变色</string>
-    <string name="option_text_color_follow_status_bar">跟随状态栏颜色</string>
-    <string name="title_font_style">字体样式</string>
+    <string name="option_text_color_custom">自定义</string>
+    <string name="title_primary_text_style">主行文字</string>
+    <string name="title_secondary_text_style">副行文字</string>
+    <string name="title_text_opacity">不透明度</string>
+    <string name="title_text_color_short">颜色</string>
+    <string name="title_custom_text_color">自定义颜色</string>
+    <string name="title_custom_text_color_dark_bg">深色背景</string>
+    <string name="title_custom_text_color_light_bg">浅色背景</string>
+    <string name="title_primary_text_opacity">主行文字不透明度</string>
+    <string name="title_secondary_text_opacity">副行文字不透明度</string>
+    <string name="label_text_opacity_range">0.00 ~ 1.00</string>
+    <string name="title_primary_text_color">主行文字颜色</string>
+    <string name="title_secondary_text_color">副行文字颜色</string>
+    <string name="label_hex_color">hex</string>
     <string name="title_placeholder_format">占位符格式</string>
     <string name="option_placeholder_none">无</string>
     <string name="option_placeholder_title_artist">歌名 - 歌手</string>
@@ -422,7 +433,6 @@
     <string name="title_syllable_highlight">模拟逐字歌词</string>
     <string name="title_syllable_line_display">模拟逐行歌词</string>
     <string name="summary_syllable_line_display">将带有字词时间轴的歌词降级为整行时间轴显示</string>
-    <string name="format_percent">%1$d%%</string>
     <string name="format_ms">%1$dms</string>
     <string name="title_double_line_content">双行歌词</string>
     <string name="title_background_vocal">和声</string>
@@ -449,12 +459,10 @@
     <string name="summary_default_font">默认</string>
     <string name="title_verbatim_lyric">逐字歌词</string>
     <string name="title_lyric_effects">歌词动效</string>
-    <string name="title_word_highlight_sung_opacity">已演唱歌词不透明度</string>
-    <string name="summary_word_highlight_sung_opacity">0 为完全透明，1 为完全不透明</string>
-    <string name="label_word_highlight_sung_opacity_range">范围：0.00 ~ 1.00</string>
-    <string name="title_word_highlight_unsung_opacity">未演唱歌词不透明度</string>
-    <string name="summary_word_highlight_unsung_opacity">0 为完全透明，1 与已演唱歌词一致</string>
-    <string name="label_word_highlight_unsung_opacity_range">范围：0.00 ~ 1.00</string>
+    <string name="title_word_highlight_opacity">逐字歌词不透明度</string>
+    <string name="tab_word_highlight_sung">已演唱进度</string>
+    <string name="tab_word_highlight_unsung">未演唱进度</string>
+    <string name="label_word_highlight_sung_opacity_range">0.00 ~ 1.00</string>
 
 
     <!-- ———————————————————————— LyricProviderPage ———————————————————————— -->
@@ -642,7 +650,6 @@
     <string name="summary_help_source_lyricon">使用 Lyricon 需要安装对应音乐软件的 LyricProvider。启用相关模块后，重启系统界面和音乐软件。如果没有歌词请检查歌词提供器是否正确传递歌词。</string>
     <string name="summary_help_source_superlyric">只需要安装并启用 SuperLyric。首次注入后重启手机。如果没有歌词，先检查它是否向音乐软件传出了歌词，以及版本是否兼容。</string>
     <string name="summary_help_source_lyricinfo">安装以下任一模块即可，能够将歌词写入系统 MediaSession 元数据；如果音乐软件自身能够输出歌词元数据，则可以不安装。</string>
-    <string name="tag_download_lyricon">下载 Lyricon Central</string>
     <string name="tag_download_providers">下载 LyricProvider</string>
     <string name="tag_download_superlyric">下载 SuperLyric</string>
     <string name="tag_download_lyricinfo">下载 LyricInfo</string>
@@ -683,9 +690,6 @@
     <string name="format_export_failed">导出失败: %1$s</string>
     <string name="tag_lsposed">LSPosed</string>
     <string name="tag_logger">Logger</string>
-    <string name="lsposed_not_found">未找到 LSPosed 日志目录，请确认 LSPosed 已正确安装</string>
-    <string name="format_log_files_not_found">日志目录存在 (%1$s) 但未找到 .log 文件</string>
-    <string name="format_logs_scanned_no_match">已扫描 %1$d 个日志文件，未发现包含 HyperLyric 的记录。\n日志目录: %2$s</string>
     <string name="format_log_read_failed">读取 LSPosed 日志失败: %1$s</string>
     <string name="export_header">========== HyperLyric 调试日志 ==========</string>
     <string name="format_export_time">导出时间: %1$s</string>
@@ -706,30 +710,17 @@
     <string name="setup_app_list_permission_summary">用于统一管理和配置歌词提供器。没有此权限也可以正常使用应用。</string>
     <string name="setup_root_permission_title">Root 权限</string>
     <string name="setup_root_permission_summary">用于在应用内重启系统界面，方便配置生效。没有 Root 权限也可以正常使用应用，但需要手动重启系统界面。</string>
-    <string name="title_select_work_mode">选择应用工作模式</string>
-    <string name="title_grant_permissions">授予必要权限</string>
-    <string name="summary_permission_listener">读取播放状态和音乐信息</string>
-    <string name="summary_permission_post_notification">允许app发送通知以显示歌词</string>
-    <string name="summary_add_whitelist">勾选需要显示歌词的音乐App</string>
     <string name="title_setup_complete">配置完成</string>
     <string name="setup_lyric_settings_title">歌词设置</string>
     <string name="title_disclaimer">免责声明</string>
     <string name="title_disclaimer_notice">温馨提示</string>
     <string name="summary_disclaimer">Hook 模式依赖系统级注入框架运行。\n\n启用后会修改系统界面，可能导致系统界面崩溃、显示异常或其他问题。\n\n请您务必知晓：因使用本模块导致的任何数据遗失或系统故障后果自负，开发者不承担任何直接或间接责任。</string>
-    <string name="setup_completion_dynamic_island">请授予通知监听和发送通知权限后即可使用</string>
 
-    <string name="setup_select_lyric_source">选择歌词源</string>
-    <string name="setup_download_lyric_core">下载 Lyricon Central</string>
-    <string name="setup_download_lyric_core_summary">HyperLyric 6.0 及之后的版本所需，负责管理 LyricProvider 注册和事件分发</string>
     <string name="setup_download_provider">下载歌词提供器</string>
     <string name="setup_download_provider_summary">请前往 GitHub 下载安装与音乐软件对应的 LyricProvider</string>
     <string name="setup_download_superlyric">下载 SuperLyric</string>
     <string name="setup_download_superlyric_summary">请前往 GitHub 下载安装并启用模块</string>
-    <string name="setup_no_dependency">建议安装 LyricInfo</string>
     <string name="setup_no_dependency_summary">主流音乐软件通常不会输出歌词元数据；只有软件自身支持时，才可以不安装</string>
-    <string name="setup_completion_lyricon">请前往 LSPosed 启用 HyperLyric 和 LyricProvider 模块，重启系统界面和音乐软件后即可使用</string>
-    <string name="setup_completion_superlyric">请前往 LSPosed 启用 SuperLyric 模块，重启手机后即可使用</string>
-    <string name="setup_completion_lyricinfo">建议在 LSPosed 中启用 LyricInfo 并勾选音乐软件，重启音乐软件后即可使用；如果软件自身支持歌词元数据，可跳过 LyricInfo</string>
     <string name="no_lyric_data">歌词源无数据</string>
 
     <string name="title_lyric_enhancement">歌词增强</string>
@@ -738,8 +729,6 @@
     <string name="summary_amll_ttml">从 AMLL TTML DataBase 获取高质量逐字歌词（背景人声/翻译/罗马音），未命中时保持当前歌词源</string>
     <string name="summary_lyric_enhancement_unavailable">此歌词增强功能当前不可用</string>
     <string name="title_ai_settings">AI 设置</string>
-    <string name="title_lyric_enhancement_basic_settings">基础设置</string>
-    <string name="title_lyric_enhancement_advanced_settings">高级设置</string>
     <string name="title_lyric_enhancement_cache">缓存</string>
 <string name="label_lyric_enhancement_cache_count">已缓存歌曲</string>
 <string name="label_lyric_enhancement_cache_size">占用空间</string>
@@ -818,7 +807,6 @@
     <string name="open_link_failed">无法正确打开链接，请手动前往</string>
     <string name="copy_link">复制</string>
 
-    <string name="open_system_settings_failed">无法打开系统设置，请手动前往</string>
 
     <string name="title_ui_style">UI 风格</string>
     <string name="ui_style_follow_system">跟随系统</string>

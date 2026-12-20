@@ -1,5 +1,6 @@
 package com.lidesheng.hyperlyric.ui.page.hooksettings.lyrics.verbatim
 
+import android.content.Context
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
@@ -7,13 +8,17 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import com.lidesheng.hyperlyric.R
 import com.lidesheng.hyperlyric.common.RootConstants
 import com.lidesheng.hyperlyric.common.SyllablePreferencePolicy
+import com.lidesheng.hyperlyric.common.UIConstants
 import com.lidesheng.hyperlyric.common.WordHighlightPreferencePolicy
 import com.lidesheng.hyperlyric.common.WordMotionPreferencePolicy
+import com.lidesheng.hyperlyric.ui.component.DualOpacityInputDialog
 import com.lidesheng.hyperlyric.ui.component.FloatInputDialog
+import top.yukonga.miuix.kmp.theme.MiuixTheme
 import com.lidesheng.hyperlyric.ui.page.hooksettings.lyrics.common.XposedLyricSettingPage
 import com.lidesheng.hyperlyric.ui.page.hooksettings.lyrics.common.rememberHookConfigSaver
 import com.lidesheng.hyperlyric.ui.page.hooksettings.lyrics.common.rememberHookPrefs
@@ -22,6 +27,11 @@ import com.lidesheng.hyperlyric.ui.page.hooksettings.lyrics.common.rememberHookP
 fun VerbatimLyricPage() {
     val prefs = rememberHookPrefs()
     val saveConfig = rememberHookConfigSaver(prefs)
+    val context = LocalContext.current
+    val geekMode = remember(context) {
+        context.getSharedPreferences(UIConstants.PREF_NAME, Context.MODE_PRIVATE)
+            .getBoolean(UIConstants.KEY_GEEK_MODE, UIConstants.DEFAULT_GEEK_MODE)
+    }
     val syllableSettings = remember(prefs) { SyllablePreferencePolicy.read(prefs) }
     val wordHighlightSettings = remember(prefs) { WordHighlightPreferencePolicy.read(prefs) }
     val wordMotionSettings = remember(prefs) { WordMotionPreferencePolicy.read(prefs) }
@@ -94,8 +104,7 @@ fun VerbatimLyricPage() {
     var showWordMotionCjkWaveDialog by remember { mutableStateOf(false) }
     var showWordMotionLatinLiftDialog by remember { mutableStateOf(false) }
     var showWordMotionLatinWaveDialog by remember { mutableStateOf(false) }
-    var showWordHighlightSungOpacityDialog by remember { mutableStateOf(false) }
-    var showWordHighlightUnsungOpacityDialog by remember { mutableStateOf(false) }
+    var showWordHighlightOpacityDialog by remember { mutableStateOf(false) }
 
     fun updateSyllableSettings(
         relativeProgress: Boolean = syllableRelative,
@@ -171,32 +180,28 @@ fun VerbatimLyricPage() {
             saveConfig(RootConstants.KEY_HOOK_WORD_MOTION_LATIN_WAVE, normalized)
         }
     )
-    FloatInputDialog(
-        show = showWordHighlightSungOpacityDialog,
-        title = stringResource(id = R.string.title_word_highlight_sung_opacity),
+    DualOpacityInputDialog(
+        show = showWordHighlightOpacityDialog,
+        title = stringResource(id = R.string.title_word_highlight_opacity),
         label = stringResource(id = R.string.label_word_highlight_sung_opacity_range),
-        initialValue = wordHighlightSungOpacity,
-        min = RootConstants.MIN_HOOK_WORD_HIGHLIGHT_SUNG_OPACITY,
-        max = RootConstants.MAX_HOOK_WORD_HIGHLIGHT_SUNG_OPACITY,
-        onDismiss = { showWordHighlightSungOpacityDialog = false },
-        onConfirm = { value ->
-            val normalized = WordHighlightPreferencePolicy.normalizeSungOpacity(value)
-            wordHighlightSungOpacity = normalized
-            saveConfig(RootConstants.KEY_HOOK_WORD_HIGHLIGHT_SUNG_OPACITY, normalized)
-        }
-    )
-    FloatInputDialog(
-        show = showWordHighlightUnsungOpacityDialog,
-        title = stringResource(id = R.string.title_word_highlight_unsung_opacity),
-        label = stringResource(id = R.string.label_word_highlight_unsung_opacity_range),
-        initialValue = wordHighlightUnsungOpacity,
+        firstTabValue = wordHighlightUnsungOpacity,
+        secondTabValue = wordHighlightSungOpacity,
         min = RootConstants.MIN_HOOK_WORD_HIGHLIGHT_UNSUNG_OPACITY,
-        max = RootConstants.MAX_HOOK_WORD_HIGHLIGHT_UNSUNG_OPACITY,
-        onDismiss = { showWordHighlightUnsungOpacityDialog = false },
-        onConfirm = { value ->
-            val normalized = WordHighlightPreferencePolicy.normalizeUnsungOpacity(value)
-            wordHighlightUnsungOpacity = normalized
-            saveConfig(RootConstants.KEY_HOOK_WORD_HIGHLIGHT_UNSUNG_OPACITY, normalized)
+        max = RootConstants.MAX_HOOK_WORD_HIGHLIGHT_SUNG_OPACITY,
+        firstTabPreviewColor = MiuixTheme.colorScheme.onSurface,
+        secondTabPreviewColor = MiuixTheme.colorScheme.onSurface,
+        tabTitles = listOf(
+            stringResource(id = R.string.tab_word_highlight_unsung),
+            stringResource(id = R.string.tab_word_highlight_sung),
+        ),
+        onDismiss = { showWordHighlightOpacityDialog = false },
+        onConfirm = { unsungValue, sungValue ->
+            val normalizedSung = WordHighlightPreferencePolicy.normalizeSungOpacity(sungValue)
+            val normalizedUnsung = WordHighlightPreferencePolicy.normalizeUnsungOpacity(unsungValue)
+            wordHighlightSungOpacity = normalizedSung
+            wordHighlightUnsungOpacity = normalizedUnsung
+            saveConfig(RootConstants.KEY_HOOK_WORD_HIGHLIGHT_SUNG_OPACITY, normalizedSung)
+            saveConfig(RootConstants.KEY_HOOK_WORD_HIGHLIGHT_UNSUNG_OPACITY, normalizedUnsung)
         }
     )
 
@@ -223,13 +228,11 @@ fun VerbatimLyricPage() {
                 saveConfig(RootConstants.KEY_HOOK_GRADIENT_PROGRESS, it)
             },
             wordHighlightSungOpacity = wordHighlightSungOpacity,
-            onWordHighlightSungOpacityClick = {
-                showWordHighlightSungOpacityDialog = true
-            },
             wordHighlightUnsungOpacity = wordHighlightUnsungOpacity,
-            onWordHighlightUnsungOpacityClick = {
-                showWordHighlightUnsungOpacityDialog = true
+            onWordHighlightOpacityClick = {
+                showWordHighlightOpacityDialog = true
             },
+            geekMode = geekMode,
             lineDisplay = lineDisplay,
             onLineDisplayChange = {
                 updateSyllableSettings(lineDisplayValue = it)

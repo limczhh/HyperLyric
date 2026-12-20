@@ -95,6 +95,7 @@ internal object IslandLyricContentRefresher {
             playbackActive = playbackActive,
             suppressAnimation = true,
             mediaInfo = mediaInfo,
+            coverPaletteBackgroundIsDark = config.effectiveBackgroundIsDark,
             onLineWillApply = { contentWidthPx ->
                 IslandDynamicWidthCoordinator.prepareLyricWidth(
                     rootView,

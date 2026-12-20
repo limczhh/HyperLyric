@@ -79,7 +79,7 @@ internal class TextDrawer {
     val isRainbowHl get() = hlColors.size > 1
 
     /**
-     * 未演唱（背景色）部分的绝对不透明度：0f 完全透明，1f 与已演唱颜色一致。
+     * 未演唱（背景色）部分的绝对不透明度：0.00 完全透明，1.00 与已演唱颜色一致。
      *
      * 变化时重建烘好 alpha 的背景色并清空 shader 缓存，绘制期不再做任何换算。
      */
@@ -97,7 +97,7 @@ internal class TextDrawer {
         }
 
     /**
-     * 已演唱（高亮色）部分的绝对不透明度：0f 完全透明，1f 保持高亮色原样。
+     * 已演唱（高亮色）部分的绝对不透明度：0.00 完全透明，1.00 为完全不透明（保持高亮色原样）。
      *
      * 变化时重建烘好 alpha 的高亮色并清空 shader 缓存，绘制期不再做任何换算。
      */
@@ -292,7 +292,7 @@ internal class TextDrawer {
                 }
             }
 
-            // 未演唱部分按 unsungOpacity 的绝对值绘制：透明度已烘进 effectiveBgColors。
+            // 未演唱部分按 unsungOpacity 的绝对值绘制：不透明度已烘进 effectiveBgColors。
             // 单色由画笔颜色承载 alpha；彩虹渐变由 shader 颜色承载 alpha，此时画笔 alpha 必须保持
             // 255，否则绘制时画笔 alpha 会与 shader 输出 alpha 再相乘一次（0.5 会变成 0.25）。
             if (isRainbowBg) {
@@ -350,7 +350,7 @@ internal class TextDrawer {
                     }
                     canvas.clipRect(0f, 0f, highlightClipEnd, clipBottom)
 
-                    // 已演唱部分按 sungOpacity 的绝对值绘制：透明度已烘进 effectiveHlColors。
+                    // 已演唱部分按 sungOpacity 的绝对值绘制：不透明度已烘进 effectiveHlColors。
                     // 与未演唱侧同一规则——用 shader 时 alpha 由 shader 颜色承载、画笔 alpha
                     // 保持 255；纯色时 alpha 写进画笔颜色，避免绘制时再相乘一次。
                     if (hasFeather) {

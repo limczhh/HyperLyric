@@ -16,12 +16,9 @@
   <string name="confirm">تأكيد</string>
   <string name="toast_no_root">لا يملك التطبيق صلاحيات root</string>
   <string name="title_basic_features">الميزات الأساسية</string>
-  <string name="title_super_island_lyrics">كلمات Xiaomi HyperIsland</string>
-  <string name="summary_super_island_lyrics">يدعم فقط أجهزة HyperOS 3 المثبّت عليها LSPosed v2.0</string>
   <string name="title_dynamic_island_lyrics">كلمات الجزيرة الديناميكية عبر الإشعارات</string>
   <string name="summary_dynamic_island_lyrics">يستخدم الإشعارات لتأثيرات كلمات الجزيرة الديناميكية، ومناسب للأجهزة غير المروّتة</string>
   <string name="title_special_features">الميزات الخاصة</string>
-  <string name="title_restart_ui">إعادة تشغيل واجهة النظام</string>
   <string name="title_remove_focus_whitelist">فتح قائمة السماح لإشعارات Spotlight</string>
   <string name="summary_remove_focus_whitelist">لا تستخدمها مع ميزة مماثلة من وحدة أخرى</string>
   <string name="title_remove_island_whitelist">فتح قائمة السماح للنوافذ المصغّرة</string>
@@ -52,13 +49,8 @@
   <string name="title_settings_page">إعدادات التطبيق</string>
   <string name="back">رجوع</string>
   <string name="title_personalization">التخصيص</string>
-  <string name="theme_system">اتباع النظام</string>
   <string name="theme_light">فاتح</string>
   <string name="theme_dark">داكن</string>
-  <string name="theme_system_monet">اتباع النظام (Monet)</string>
-  <string name="theme_light_monet">فاتح (Monet)</string>
-  <string name="theme_dark_monet">داكن (Monet)</string>
-  <string name="title_theme">لون السمة</string>
   <string name="title_app_language">لغة العرض</string>
   <string name="language_system">اتباع النظام</string>
   <string name="language_simplified_chinese">简体中文</string>
@@ -263,8 +255,6 @@
   <string name="option_text_color_default">افتراضي</string>
   <string name="option_text_color_cover_color">لون الغلاف</string>
   <string name="option_text_color_cover_gradient">تدرّج الغلاف</string>
-  <string name="option_text_color_follow_status_bar">اتباع لون شريط الحالة</string>
-  <string name="title_font_style">نمط الخط</string>
   <string name="title_placeholder_format">تنسيق النص البديل</string>
   <string name="option_placeholder_none">بدون</string>
   <string name="option_placeholder_title_artist">العنوان - الفنان</string>
@@ -312,7 +302,6 @@
   <string name="title_syllable_highlight">إظهار التمييز لكلمات التقدّم النسبي</string>
   <string name="title_syllable_line_display">محاكاة عرض كلمات الأغاني سطرًا بسطر</string>
   <string name="summary_syllable_line_display">تحويل كلمات الأغاني ذات التوقيت لكل كلمة إلى توقيت لكل سطر</string>
-  <string name="format_percent">%1$d%%</string>
   <string name="format_ms">%1$d مللي ثانية</string>
   <string name="title_double_line_content">محتوى السطرين</string>
   <string name="title_translation">الترجمة</string>
@@ -331,12 +320,7 @@
   <string name="summary_default_font">افتراضي</string>
   <string name="title_verbatim_lyric">الكلمات الحرفية</string>
   <string name="title_lyric_effects">تأثيرات كلمات الأغاني</string>
-  <string name="title_word_highlight_sung_opacity">شفافية الكلمات المُغنّاة</string>
-  <string name="summary_word_highlight_sung_opacity">0 شفاف تمامًا، و1 معتم تمامًا</string>
   <string name="label_word_highlight_sung_opacity_range">النطاق: 0.00 ~ 1.00</string>
-  <string name="title_word_highlight_unsung_opacity">شفافية الكلمات غير المُغنّاة</string>
-  <string name="summary_word_highlight_unsung_opacity">0 شفاف تمامًا، و1 مطابق للكلمات المُغنّاة</string>
-  <string name="label_word_highlight_unsung_opacity_range">النطاق: 0.00 ~ 1.00</string>
   <string name="refresh_pull_down">اسحب لتحت عشان تحدّث</string>
   <string name="refresh_release">سيب عشان يحدّث</string>
   <string name="refreshing">جارٍ التحديث…</string>
@@ -492,7 +476,6 @@
   <string name="summary_help_source_lyricon">HyperLyric 6.0 وما بعده محتاج Lyricon Central و LyricProvider الخاص بتطبيق الموسيقى بتاعك. فعّل الوحدات المرتبطة، بعدين أعد تشغيل واجهة النظام وتطبيق الموسيقى. لو الكلمات ناقصة، اتأكد الأول من توافق المصدر وإصدار تطبيق الموسيقى، بعدين اتأكد إن إعادة التشغيل المطلوبة اتعملت.</string>
   <string name="summary_help_source_superlyric">ثبّت وفعّل SuperLyric بس. أعد تشغيل الهاتف بعد أول حقن. SuperLyric مش بيدعم \"عرض السطر التالي من الكلمات\". لو الكلمات ناقصة، اتأكد الأول إنه بعت الكلمات لتطبيق الموسيقى وإن الإصدارات متوافقة.</string>
   <string name="summary_help_source_lyricinfo">يُنصح باستخدام LyricInfo لأن تطبيقات الموسيقى المشهورة عادةً مابتصدرش بيانات الكلمات. بيكتب الكلمات في بيانات MediaSession بتاعة النظام؛ تخطاه بس لو تطبيق الموسيقى بيوفّر البيانات دي بنفسه.</string>
-  <string name="tag_download_lyricon">تحميل Lyricon Central</string>
   <string name="tag_download_providers">تحميل LyricProvider</string>
   <string name="tag_download_superlyric">تحميل SuperLyric</string>
   <string name="tag_download_lyricinfo">تحميل LyricInfo</string>
@@ -520,9 +503,6 @@
   <string name="format_export_failed">فشل التصدير: %1$s</string>
   <string name="tag_lsposed">LSPosed</string>
   <string name="tag_logger">المسجّل</string>
-  <string name="lsposed_not_found">مالقيناش مجلد سجلات LSPosed، اتأكد إن LSPosed متثبّت</string>
-  <string name="format_log_files_not_found">مجلد السجلات موجود (%1$s) بس مفيش ملفات .log</string>
-  <string name="format_logs_scanned_no_match">تم فحص %1$d ملف سجل، ومالقيناش سجلات HyperLyric.\nمجلد السجلات: %2$s</string>
   <string name="format_log_read_failed">فشل قراءة سجلات LSPosed: %1$s</string>
   <string name="export_header">========== سجلات تصحيح HyperLyric ==========</string>
   <string name="format_export_time">وقت التصدير: %1$s</string>
@@ -541,28 +521,15 @@
   <string name="setup_app_list_permission_summary">يُستخدم لإدارة موفّرات الكلمات وإعدادها في مكان واحد. يظل التطبيق قابلاً للاستخدام بدون هذا الوصول.</string>
   <string name="setup_root_permission_title">صلاحيات Root</string>
   <string name="setup_root_permission_summary">تتيح إعادة تشغيل واجهة النظام من التطبيق بسهولة. يظل التطبيق قابلاً للاستخدام بدون Root، لكن يجب إعادة تشغيل واجهة النظام يدوياً.</string>
-  <string name="title_select_work_mode">اختيار وضع العمل</string>
-  <string name="title_grant_permissions">منح الأذونات</string>
-  <string name="summary_permission_listener">قراءة حالة التشغيل ومعلومات الموسيقى</string>
-  <string name="summary_permission_post_notification">السماح للتطبيق بإرسال إشعارات لعرض الكلمات</string>
-  <string name="summary_add_whitelist">اختيار تطبيقات الموسيقى لعرض الكلمات</string>
   <string name="title_setup_complete">اكتمل الإعداد</string>
   <string name="title_disclaimer">إخلاء المسؤولية</string>
   <string name="title_disclaimer_notice">تنبيه</string>
   <string name="summary_disclaimer">وضع Hook يعتمد على إطار حقن على مستوى النظام.\n\nتفعيله يعدّل واجهة النظام وقد يؤدي إلى تعطلها أو ظهورها بشكل غير صحيح أو حدوث مشكلات أخرى.\n\nيرجى العلم أن المطوّر غير مسؤول عن فقدان البيانات أو أعطال النظام الناتجة عن استخدام هذه الوحدة.</string>
-  <string name="setup_completion_dynamic_island">امنح إذن الوصول للإشعارات وإذن إرسال الإشعارات عشان تبدأ الاستخدام</string>
-  <string name="setup_select_lyric_source">اختيار مصدر الكلمات</string>
-  <string name="setup_download_lyric_core">تحميل Lyricon Central</string>
-  <string name="setup_download_lyric_core_summary">مطلوب من HyperLyric 6.0 وما بعده لإدارة تسجيل LyricProvider وتوزيع الأحداث</string>
   <string name="setup_download_provider">تحميل مزوّد الكلمات</string>
   <string name="setup_download_provider_summary">حمّل LyricProvider الخاص بتطبيق الموسيقى بتاعك من GitHub</string>
   <string name="setup_download_superlyric">تحميل وحدة SuperLyric</string>
   <string name="setup_download_superlyric_summary">ثبّت وفعّل الوحدة دي في LSPosed</string>
-  <string name="setup_no_dependency">يوصى باستخدام LyricInfo</string>
   <string name="setup_no_dependency_summary">معظم تطبيقات الموسيقى المشهورة مابتصدرش بيانات الكلمات؛ تخطاها بس لو التطبيق بيوفّر البيانات دي بنفسه</string>
-  <string name="setup_completion_lyricon">فعّل وحدات HyperLyric و Lyricon Central و LyricProvider في LSPosed، بعدين أعد تشغيل واجهة النظام وتطبيق الموسيقى</string>
-  <string name="setup_completion_superlyric">من فضلك فعّل وحدة SuperLyric في LSPosed، بعدين أعد تشغيل هاتفك</string>
-  <string name="setup_completion_lyricinfo">يُنصح باستخدام LyricInfo: فعّله في LSPosed، اختار تطبيق الموسيقى بتاعك، وأعد تشغيل تطبيق الموسيقى؛ تخطى LyricInfo لو التطبيق بيوفّر بيانات الكلمات بنفسه</string>
   <string name="no_lyric_data">لا توجد بيانات كلمات</string>
 
   <string name="title_lyric_enhancement">تحسين الكلمات</string>
@@ -576,8 +543,6 @@
   <string name="summary_amll_show_author">يعرض اسم مستخدم مؤلف الكلمات على GitHub بعد ثانية واحدة من انتهاء السطر الأخير وحتى انتهاء مهلة نهاية الأغنية، مع ذكر مصدر الكلمات في السطر الثاني</string>
   <string name="summary_lyric_enhancement_unavailable">ميزة تحسين الكلمات هذه غير متوفرة حالياً</string>
   <string name="title_ai_settings">إعدادات الذكاء الاصطناعي</string>
-  <string name="title_lyric_enhancement_basic_settings">الإعدادات الأساسية</string>
-  <string name="title_lyric_enhancement_advanced_settings">إعدادات متقدمة</string>
   <string name="title_lyric_enhancement_cache">ذاكرة التخزين المؤقت</string>
   <string name="title_lyric_enhancement_cache_manage">إدارة الذاكرة المؤقتة</string>
   <string name="summary_lyric_enhancement_cache_manage">عرض إدخالات ذاكرة التخزين المؤقت لتحسين الكلمات وإدارتها</string>
