@@ -16,6 +16,7 @@ import kotlin.math.abs
  * 6. Lyricon 歌词源时间偏移（所有 provider 动态前缀键）
  * 7. 音乐信息「隐藏歌名别名」「字段连接符」
  * 8. 歌词显示「仅显示翻译/罗马音」「原词和翻译/罗马音对调位置」「尾奏超时时长」「占位符时长」「长间奏时长」
+ * 9. 歌词增强缓存上限（AMLL TTML / AI 翻译）
  */
 object GeekModePolicy {
     private const val FLOAT_EPSILON = 0.0001f
@@ -58,6 +59,30 @@ object GeekModePolicy {
             prefs.getInt(
                 RootConstants.KEY_HOOK_LONG_INTERLUDE_MIN_GAP_SECONDS,
                 RootConstants.DEFAULT_HOOK_LONG_INTERLUDE_MIN_GAP_SECONDS
+            )
+        )
+    }
+
+    fun readEffectiveAmllCacheMaxEntries(prefs: SharedPreferences): Int {
+        if (!isActive(prefs)) {
+            return RootConstants.DEFAULT_HOOK_LYRIC_ENHANCEMENT_CACHE_MAX_ENTRIES
+        }
+        return RootConstants.normalizeLyricEnhancementCacheMaxEntries(
+            prefs.getInt(
+                RootConstants.KEY_HOOK_AMLL_TTML_CACHE_MAX_ENTRIES,
+                RootConstants.DEFAULT_HOOK_LYRIC_ENHANCEMENT_CACHE_MAX_ENTRIES
+            )
+        )
+    }
+
+    fun readEffectiveAiTranslationCacheMaxEntries(prefs: SharedPreferences): Int {
+        if (!isActive(prefs)) {
+            return RootConstants.DEFAULT_HOOK_LYRIC_ENHANCEMENT_CACHE_MAX_ENTRIES
+        }
+        return RootConstants.normalizeLyricEnhancementCacheMaxEntries(
+            prefs.getInt(
+                RootConstants.KEY_HOOK_AI_TRANS_CACHE_MAX_ENTRIES,
+                RootConstants.DEFAULT_HOOK_LYRIC_ENHANCEMENT_CACHE_MAX_ENTRIES
             )
         )
     }
@@ -155,6 +180,24 @@ object GeekModePolicy {
         if (longInterludeMinGap != RootConstants.DEFAULT_HOOK_LONG_INTERLUDE_MIN_GAP_SECONDS) {
             return true
         }
+        val amllCacheMax = RootConstants.normalizeLyricEnhancementCacheMaxEntries(
+            prefs.getInt(
+                RootConstants.KEY_HOOK_AMLL_TTML_CACHE_MAX_ENTRIES,
+                RootConstants.DEFAULT_HOOK_LYRIC_ENHANCEMENT_CACHE_MAX_ENTRIES
+            )
+        )
+        if (amllCacheMax != RootConstants.DEFAULT_HOOK_LYRIC_ENHANCEMENT_CACHE_MAX_ENTRIES) {
+            return true
+        }
+        val aiCacheMax = RootConstants.normalizeLyricEnhancementCacheMaxEntries(
+            prefs.getInt(
+                RootConstants.KEY_HOOK_AI_TRANS_CACHE_MAX_ENTRIES,
+                RootConstants.DEFAULT_HOOK_LYRIC_ENHANCEMENT_CACHE_MAX_ENTRIES
+            )
+        )
+        if (aiCacheMax != RootConstants.DEFAULT_HOOK_LYRIC_ENHANCEMENT_CACHE_MAX_ENTRIES) {
+            return true
+        }
 
         return false
     }
@@ -236,6 +279,14 @@ object GeekModePolicy {
         editor.putInt(
             RootConstants.KEY_HOOK_LONG_INTERLUDE_MIN_GAP_SECONDS,
             RootConstants.DEFAULT_HOOK_LONG_INTERLUDE_MIN_GAP_SECONDS
+        )
+        editor.putInt(
+            RootConstants.KEY_HOOK_AMLL_TTML_CACHE_MAX_ENTRIES,
+            RootConstants.DEFAULT_HOOK_LYRIC_ENHANCEMENT_CACHE_MAX_ENTRIES
+        )
+        editor.putInt(
+            RootConstants.KEY_HOOK_AI_TRANS_CACHE_MAX_ENTRIES,
+            RootConstants.DEFAULT_HOOK_LYRIC_ENHANCEMENT_CACHE_MAX_ENTRIES
         )
         editor.apply()
         PrefsBridge.syncAllToRemote()

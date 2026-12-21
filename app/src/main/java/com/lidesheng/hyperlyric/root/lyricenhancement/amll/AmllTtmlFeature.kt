@@ -1,7 +1,7 @@
 package com.lidesheng.hyperlyric.root.lyricenhancement.amll
 
 import android.content.SharedPreferences
-import com.lidesheng.hyperlyric.common.LyricEnhancementCacheEntry
+import com.lidesheng.hyperlyric.common.LyricEnhancementCachePageResult
 import com.lidesheng.hyperlyric.common.RootConstants
 import com.lidesheng.hyperlyric.common.media.MediaIdentity
 import com.lidesheng.hyperlyric.lyric.model.LyricWord
@@ -178,7 +178,8 @@ internal class AmllTtmlFeature(
         return cleared
     }
 
-    fun listCacheEntries(): List<LyricEnhancementCacheEntry> = cache.listEntries()
+    fun listCacheEntries(offset: Int, limit: Int): LyricEnhancementCachePageResult =
+        cache.listEntries(offset, limit)
 
     fun clearCacheEntry(entryId: String): Boolean = cache.clearEntry(entryId)
 
@@ -591,6 +592,7 @@ internal class AmllTtmlFeature(
             expectedGeneration = generation,
             title = title,
             artist = artist,
+            album = album,
             details = TtmlMetadataExtractor.extract(ttml)
         )
         return TtmlFetch(ttml, fromCache = false)

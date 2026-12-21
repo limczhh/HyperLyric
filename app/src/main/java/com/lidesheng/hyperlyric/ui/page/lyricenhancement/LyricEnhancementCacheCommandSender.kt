@@ -58,9 +58,15 @@ internal class LyricEnhancementCacheCommandSender(
         }.getOrDefault(LyricEnhancementCacheCommandResult.UNAVAILABLE)
     }
 
-    fun listEntries(featureId: String): LyricEnhancementCacheOperationOutcome = execute(
+    fun listEntries(
+        featureId: String,
+        offset: Int = 0,
+        limit: Int = LyricEnhancementCacheOperationCodec.DEFAULT_PAGE_SIZE,
+    ): LyricEnhancementCacheOperationOutcome = execute(
         featureId = featureId,
-        type = LyricEnhancementCacheOperationType.LIST
+        type = LyricEnhancementCacheOperationType.LIST,
+        offset = offset,
+        limit = limit,
     )
 
     fun clearAll(featureId: String): LyricEnhancementCacheOperationOutcome = execute(
@@ -81,6 +87,8 @@ internal class LyricEnhancementCacheCommandSender(
         featureId: String,
         type: LyricEnhancementCacheOperationType,
         entryId: String? = null,
+        offset: Int = 0,
+        limit: Int = LyricEnhancementCacheOperationCodec.DEFAULT_PAGE_SIZE,
     ): LyricEnhancementCacheOperationOutcome {
         if (!LyricEnhancementCacheCommand.isSupportedFeature(featureId)) {
             return LyricEnhancementCacheOperationOutcome.Failed("unsupported_feature")
@@ -93,7 +101,9 @@ internal class LyricEnhancementCacheCommandSender(
             responseToken = UUID.randomUUID().toString(),
             featureId = featureId,
             type = type,
-            entryId = entryId
+            entryId = entryId,
+            offset = offset,
+            limit = limit,
         )
         var remotePreferences: android.content.SharedPreferences? = null
         LyricEnhancementCacheResultChannel.registerPending(context, request)

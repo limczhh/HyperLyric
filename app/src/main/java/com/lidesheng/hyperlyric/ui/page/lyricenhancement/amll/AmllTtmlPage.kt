@@ -2,10 +2,11 @@
 
 import com.lidesheng.hyperlyric.ui.page.lyricenhancement.*
 
+import android.content.Context
+import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.layout.Column
 import android.text.format.Formatter
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -31,6 +32,7 @@ import com.lidesheng.hyperlyric.R
 import com.lidesheng.hyperlyric.common.AiTranslationLanguageSettings
 import com.lidesheng.hyperlyric.common.LyricEnhancementConstants
 import com.lidesheng.hyperlyric.common.RootConstants
+import com.lidesheng.hyperlyric.common.UIConstants
 import com.lidesheng.hyperlyric.common.getFloatCompat
 import com.lidesheng.hyperlyric.ui.component.FloatInputDialog
 import com.lidesheng.hyperlyric.ui.component.MultiSelectDialog
@@ -42,6 +44,7 @@ import com.lidesheng.hyperlyric.ui.navigation.Route
 import com.lidesheng.hyperlyric.ui.page.hooksettings.lyrics.common.XposedLyricSettingPage
 import com.lidesheng.hyperlyric.ui.utils.rememberExternalLinkOpener
 import top.yukonga.miuix.kmp.basic.Card
+import top.yukonga.miuix.kmp.basic.HorizontalDivider
 import top.yukonga.miuix.kmp.basic.SmallTitle
 import top.yukonga.miuix.kmp.basic.SnackbarHostState
 import top.yukonga.miuix.kmp.basic.Text
@@ -56,6 +59,7 @@ private const val AMLL_KEY_PLATFORM_PROBE = RootConstants.KEY_HOOK_AMLL_TTML_PLA
 private const val AMLL_KEY_API_BASE_URL = RootConstants.KEY_HOOK_AMLL_TTML_API_BASE_URL
 private const val AMLL_KEY_DUET_PERFORMANCE = RootConstants.KEY_HOOK_AMLL_TTML_DUET_PERFORMANCE
 private const val AMLL_KEY_SHOW_AUTHOR = RootConstants.KEY_HOOK_AMLL_TTML_SHOW_AUTHOR
+private const val AMLL_KEY_CACHE_MAX_ENTRIES = RootConstants.KEY_HOOK_AMLL_TTML_CACHE_MAX_ENTRIES
 
 private const val AMLL_READY_PLAYLIST_URL = "https://music.163.com/m/playlist?id=13303023713"
 private const val AMLL_TTML_DB_URL = "https://github.com/amll-dev/amll-ttml-db"
@@ -65,6 +69,11 @@ internal fun AmllTtmlSettingsPage() {
     val prefs = rememberLyricEnhancementPrefs()
     val saveConfig = rememberLyricEnhancementConfigSaver(prefs)
     val navigator = LocalNavigator.current
+    val context = LocalContext.current
+    val geekMode = remember(context) {
+        context.getSharedPreferences(UIConstants.PREF_NAME, Context.MODE_PRIVATE)
+            .getBoolean(UIConstants.KEY_GEEK_MODE, UIConstants.DEFAULT_GEEK_MODE)
+    }
     val snackbarHostState = remember { SnackbarHostState() }
     val onOpenLink = rememberExternalLinkOpener(snackbarHostState)
     var enabled by remember(prefs) {
@@ -97,7 +106,19 @@ internal fun AmllTtmlSettingsPage() {
             )
         )
     }
+    var cacheMaxEntries by remember(prefs) {
+        mutableIntStateOf(
+            RootConstants.normalizeLyricEnhancementCacheMaxEntries(
+                prefs.getInt(
+                    AMLL_KEY_CACHE_MAX_ENTRIES,
+                    RootConstants.DEFAULT_HOOK_LYRIC_ENHANCEMENT_CACHE_MAX_ENTRIES
+                )
+            )
+        )
+    }
     var showApiBaseUrlDialog by remember { mutableStateOf(false) }
+    var showCacheMaxDialog by remember { mutableStateOf(false) }
+    var holdCacheMaxDialog by remember { mutableStateOf(false) }
 
     XposedLyricSettingPage(title = stringResource(R.string.title_amll_ttml), snackbarHostState = snackbarHostState) {
         item(key = "amll_enable") {
@@ -176,12 +197,6 @@ internal fun AmllTtmlSettingsPage() {
         item(key = "amll_cache_title") {
             SmallTitle(text = stringResource(R.string.title_lyric_enhancement_cache))
         }
-        item(key = "amll_cache_preview") {
-            LyricEnhancementCacheSummaryCard(
-                featureId = LyricEnhancementConstants.AMLL_TTML_FEATURE_ID,
-                refreshTrigger = AmllTtmlCacheEntriesVersion.version
-            )
-        }
         item(key = "amll_cache") {
             Card(
                 modifier = Modifier
@@ -189,6 +204,25 @@ internal fun AmllTtmlSettingsPage() {
                     .padding(bottom = 12.dp)
                     .fillMaxWidth()
             ) {
+                LyricEnhancementCacheSummaryContent(
+                    featureId = LyricEnhancementConstants.AMLL_TTML_FEATURE_ID,
+                    refreshTrigger = AmllTtmlCacheEntriesVersion.version
+                )
+                HorizontalDivider(modifier = Modifier.padding(horizontal = 16.dp))
+                AnimatedVisibility(visible = geekMode) {
+                    ArrowPreference(
+                        title = stringResource(R.string.title_lyric_enhancement_cache_limit),
+                        endActions = {
+                            Text(
+                                text = stringResource(R.string.unit_lyric_enhancement_cache_songs, cacheMaxEntries),
+                                fontSize = MiuixTheme.textStyles.body2.fontSize,
+                                color = MiuixTheme.colorScheme.onSurfaceVariantActions
+                            )
+                        },
+                        holdDownState = holdCacheMaxDialog,
+                        onClick = { holdCacheMaxDialog = true; showCacheMaxDialog = true }
+                    )
+                }
                 ArrowPreference(
                     title = stringResource(R.string.title_lyric_enhancement_cache_manage),
                     summary = stringResource(R.string.summary_amll_ttml_cache),
@@ -197,6 +231,23 @@ internal fun AmllTtmlSettingsPage() {
             }
         }
     }
+
+    NumberInputDialog(
+        show = showCacheMaxDialog,
+        title = stringResource(R.string.title_lyric_enhancement_cache_limit),
+        label = "",
+        summary = stringResource(R.string.summary_lyric_enhancement_cache_limit),
+        initialValue = cacheMaxEntries,
+        min = RootConstants.MIN_HOOK_LYRIC_ENHANCEMENT_CACHE_MAX_ENTRIES,
+        max = RootConstants.MAX_HOOK_LYRIC_ENHANCEMENT_CACHE_MAX_ENTRIES,
+        onDismiss = { showCacheMaxDialog = false },
+        onDismissFinished = { if (!showCacheMaxDialog) holdCacheMaxDialog = false },
+        onConfirm = {
+            val normalized = RootConstants.normalizeLyricEnhancementCacheMaxEntries(it)
+            cacheMaxEntries = normalized
+            saveConfig(AMLL_KEY_CACHE_MAX_ENTRIES, normalized)
+        }
+    )
 
     TextInputDialog(
         show = showApiBaseUrlDialog,

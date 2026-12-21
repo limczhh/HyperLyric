@@ -45,6 +45,8 @@ internal data class AiTranslationConfig(
             RootConstants.KEY_HOOK_AI_TRANS_TEMPERATURE,
             RootConstants.KEY_HOOK_AI_TRANS_TOP_P,
             RootConstants.KEY_HOOK_AI_TRANS_MAX_TOKENS,
+            RootConstants.KEY_HOOK_AI_TRANS_CACHE_MAX_ENTRIES,
+            RootConstants.KEY_HOOK_GEEK_SETTINGS_ACTIVE,
         )
 
         fun from(preferences: SharedPreferences): AiTranslationConfig =

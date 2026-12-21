@@ -1,7 +1,7 @@
 package com.lidesheng.hyperlyric.root.lyricenhancement.translation
 
 import android.content.SharedPreferences
-import com.lidesheng.hyperlyric.common.LyricEnhancementCacheEntry
+import com.lidesheng.hyperlyric.common.LyricEnhancementCachePageResult
 import com.lidesheng.hyperlyric.common.RootConstants
 import com.lidesheng.hyperlyric.lyric.model.Song
 import com.lidesheng.hyperlyric.root.lyricenhancement.LyricEnhancementInput
@@ -49,7 +49,8 @@ internal class AiTranslationFeature(
         return cleared
     }
 
-    fun listCacheEntries(): List<LyricEnhancementCacheEntry> = engine.listCacheEntries()
+    fun listCacheEntries(offset: Int, limit: Int): LyricEnhancementCachePageResult =
+        engine.listCacheEntries(offset, limit)
 
     fun clearCacheEntry(entryId: String): Boolean = engine.clearCacheEntry(entryId)
 
@@ -123,7 +124,6 @@ internal class AiTranslationFeature(
             engine.translate(
                 song = querySong,
                 config = config,
-                sourcePackageName = input.mediaInfo?.sourcePackageName
             )?.let { translated ->
                 if (enhancedSong == null) {
                     song.copy(lyrics = translated.lyrics)

@@ -1,8 +1,8 @@
 package com.lidesheng.hyperlyric.root.lyricenhancement.translation
 
-import com.lidesheng.hyperlyric.lyric.model.Song
-import com.lidesheng.hyperlyric.common.LyricEnhancementCacheEntry
+import com.lidesheng.hyperlyric.common.LyricEnhancementCachePageResult
 import com.lidesheng.hyperlyric.common.RootConstants
+import com.lidesheng.hyperlyric.lyric.model.Song
 import com.lidesheng.hyperlyric.root.lyricenhancement.LyricEnhancementCacheStore
 import com.lidesheng.hyperlyric.root.utils.HookLogger
 
@@ -33,7 +33,6 @@ internal class AiTranslationEngine(
     fun translate(
         song: Song,
         config: AiTranslationConfig,
-        sourcePackageName: String? = null
     ): Song? {
         TranslationEligibility.skipReason(song)?.let { reason ->
             HookLogger.d(LOG_TAG, "跳过 AI 翻译: reason=${reason}, song=${song.name}")
@@ -41,7 +40,7 @@ internal class AiTranslationEngine(
         }
         val lyrics = song.lyrics ?: return null
         val originalLines = lyrics.map { it.text?.trim().orEmpty() }
-        val key = TranslationKey.calculate(song, originalLines, config, sourcePackageName)
+        val key = TranslationKey.calculate(originalLines, config.targetLanguage)
         val cacheGeneration = cache.currentGeneration()
 
         cache.get(key, title = song.name, artist = song.artist)?.let { cached ->
@@ -87,6 +86,7 @@ internal class AiTranslationEngine(
                         expectedGeneration = cacheGeneration,
                         title = song.name,
                         artist = song.artist,
+                        album = song.album,
                         targetLanguage = config.targetLanguage,
                         modelName = config.model
                     )
@@ -113,7 +113,8 @@ internal class AiTranslationEngine(
         return cache.clear()
     }
 
-    fun listCacheEntries(): List<LyricEnhancementCacheEntry> = cache.listEntries()
+    fun listCacheEntries(offset: Int, limit: Int): LyricEnhancementCachePageResult =
+        cache.listEntries(offset, limit)
 
     fun clearCacheEntry(entryId: String): Boolean = cache.clearEntry(entryId)
 

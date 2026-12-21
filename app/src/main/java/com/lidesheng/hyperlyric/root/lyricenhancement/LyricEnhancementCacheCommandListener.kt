@@ -3,7 +3,7 @@ package com.lidesheng.hyperlyric.root.lyricenhancement
 import android.content.Context
 import android.content.SharedPreferences
 import com.lidesheng.hyperlyric.common.LyricEnhancementCacheCommand
-import com.lidesheng.hyperlyric.common.LyricEnhancementCacheEntry
+import com.lidesheng.hyperlyric.common.LyricEnhancementCachePageResult
 import com.lidesheng.hyperlyric.common.LyricEnhancementCacheOperationCodec
 import com.lidesheng.hyperlyric.common.LyricEnhancementCacheOperationRequest
 import com.lidesheng.hyperlyric.common.LyricEnhancementCacheOperationResponse
@@ -25,7 +25,7 @@ internal class LyricEnhancementCacheCommandListener(
     private val remotePreferences: SharedPreferences?,
     private val scope: CoroutineScope,
     private val isClosed: () -> Boolean,
-    private val listFeatureCache: (String) -> List<LyricEnhancementCacheEntry>?,
+    private val listFeatureCache: (String, Int, Int) -> LyricEnhancementCachePageResult?,
     private val clearFeatureCache: (String) -> Boolean,
     private val clearCacheEntry: (String, String) -> Boolean,
 ) : AutoCloseable {
@@ -97,12 +97,16 @@ internal class LyricEnhancementCacheCommandListener(
         val response = runCatching {
             when (request.type) {
                 LyricEnhancementCacheOperationType.LIST -> {
-                    val entries = listFeatureCache(request.featureId)
+                    val page = listFeatureCache(request.featureId, request.offset, request.limit)
                         ?: return@runCatching failureResponse(request, "feature_unavailable")
                     LyricEnhancementCacheOperationResponse(
                         requestId = request.requestId,
                         success = true,
-                        entries = entries
+                        entries = page.entries,
+                        totalCount = page.totalCount,
+                        totalSizeBytes = page.totalSizeBytes,
+                        offset = page.offset,
+                        hasMore = page.hasMore,
                     )
                 }
 

@@ -2,9 +2,11 @@ package com.lidesheng.hyperlyric.root.lyricenhancement
 
 import android.app.Application
 import android.content.SharedPreferences
+import com.lidesheng.hyperlyric.common.GeekModePolicy
 import com.lidesheng.hyperlyric.common.LyricEnhancementCacheCommand
-import com.lidesheng.hyperlyric.common.LyricEnhancementCacheEntry
+import com.lidesheng.hyperlyric.common.LyricEnhancementCachePageResult
 import com.lidesheng.hyperlyric.common.LyricEnhancementConstants
+import com.lidesheng.hyperlyric.common.RootConstants
 import com.lidesheng.hyperlyric.common.UIConstants
 import com.lidesheng.hyperlyric.lyric.model.Song
 import com.lidesheng.hyperlyric.root.lyricenhancement.amll.AmllTtmlFeature
@@ -50,6 +52,8 @@ internal class LyricEnhancementCoordinator(
         HookLogger.w(LOG_TAG, "歌词增强缓存控制初始化失败", it)
     }.getOrNull()
 
+    private val amllCacheStore: LyricEnhancementCacheStore?
+    private val aiCacheStore: LyricEnhancementCacheStore?
     private val amllFeature: AmllTtmlFeature?
     private val aiTranslationFeature: AiTranslationFeature?
     private val cacheCommandListener: LyricEnhancementCacheCommandListener
@@ -58,8 +62,32 @@ internal class LyricEnhancementCoordinator(
     private var configChangedListener: (() -> Unit)? = null
 
     init {
-        amllFeature = createAmllFeature()
-        aiTranslationFeature = createAiTranslationFeature()
+        amllCacheStore = createCache(
+            featureId = LyricEnhancementConstants.AMLL_TTML_FEATURE_ID,
+            logTag = "$LOG_TAG/AmllTtml/Cache",
+            maxEntriesProvider = {
+                val prefs = remotePreferences
+                if (prefs != null) {
+                    GeekModePolicy.readEffectiveAmllCacheMaxEntries(prefs)
+                } else {
+                    RootConstants.DEFAULT_HOOK_LYRIC_ENHANCEMENT_CACHE_MAX_ENTRIES
+                }
+            },
+        )
+        aiCacheStore = createCache(
+            featureId = LyricEnhancementConstants.AI_TRANSLATION_FEATURE_ID,
+            logTag = "$LOG_TAG/AiTranslation/Cache",
+            maxEntriesProvider = {
+                val prefs = remotePreferences
+                if (prefs != null) {
+                    GeekModePolicy.readEffectiveAiTranslationCacheMaxEntries(prefs)
+                } else {
+                    RootConstants.DEFAULT_HOOK_LYRIC_ENHANCEMENT_CACHE_MAX_ENTRIES
+                }
+            },
+        )
+        amllFeature = createAmllFeature(amllCacheStore)
+        aiTranslationFeature = createAiTranslationFeature(aiCacheStore)
         cacheCommandListener = LyricEnhancementCacheCommandListener(
             application = application,
             remotePreferences = cacheRemotePreferences,
@@ -170,6 +198,8 @@ internal class LyricEnhancementCoordinator(
         }
         amllFeature?.close()
         aiTranslationFeature?.close()
+        amllCacheStore?.close()
+        aiCacheStore?.close()
         enhancementExecutor.shutdownNow()
         val executorStopped = runCatching {
                 enhancementExecutor.awaitTermination(2L, TimeUnit.SECONDS)
@@ -198,12 +228,18 @@ internal class LyricEnhancementCoordinator(
         }
     }
 
-    private fun listFeatureCache(featureId: String): List<LyricEnhancementCacheEntry>? {
+    private fun listFeatureCache(
+        featureId: String,
+        offset: Int,
+        limit: Int,
+    ): LyricEnhancementCachePageResult? {
         if (closed.get()) return null
         return when (featureId) {
-            LyricEnhancementConstants.AMLL_TTML_FEATURE_ID -> amllFeature?.listCacheEntries()
+            LyricEnhancementConstants.AMLL_TTML_FEATURE_ID ->
+                amllFeature?.listCacheEntries(offset, limit)
+
             LyricEnhancementConstants.AI_TRANSLATION_FEATURE_ID ->
-                aiTranslationFeature?.listCacheEntries()
+                aiTranslationFeature?.listCacheEntries(offset, limit)
 
             else -> null
         }
@@ -222,15 +258,13 @@ internal class LyricEnhancementCoordinator(
         }
     }
 
-    private fun createAmllFeature(): AmllTtmlFeature? {
+    private fun createAmllFeature(cacheStore: LyricEnhancementCacheStore?): AmllTtmlFeature? {
         val preferences = remotePreferences ?: return null
+        val store = cacheStore ?: return null
         return runCatching {
             AmllTtmlFeature(
                 preferences = preferences,
-                cacheStore = createCache(
-                    featureId = LyricEnhancementConstants.AMLL_TTML_FEATURE_ID,
-                    logTag = "$LOG_TAG/AmllTtml/Cache"
-                ),
+                cacheStore = store,
                 onConfigChanged = ::notifyConfigChanged
             )
         }.onFailure {
@@ -238,15 +272,15 @@ internal class LyricEnhancementCoordinator(
         }.getOrNull()
     }
 
-    private fun createAiTranslationFeature(): AiTranslationFeature? {
+    private fun createAiTranslationFeature(
+        cacheStore: LyricEnhancementCacheStore?,
+    ): AiTranslationFeature? {
         val preferences = remotePreferences ?: return null
+        val store = cacheStore ?: return null
         return runCatching {
             AiTranslationFeature(
                 preferences = preferences,
-                cacheStore = createCache(
-                    featureId = LyricEnhancementConstants.AI_TRANSLATION_FEATURE_ID,
-                    logTag = "$LOG_TAG/AiTranslation/Cache"
-                ),
+                cacheStore = store,
                 onConfigChanged = ::notifyConfigChanged
             )
         }.onFailure {
@@ -257,16 +291,28 @@ internal class LyricEnhancementCoordinator(
     private fun createCache(
         featureId: String,
         logTag: String,
-    ): LyricEnhancementCacheStore = FileLyricEnhancementCache(
-        directory = FileLyricEnhancementCache.directory(application, featureId),
-        logTag = logTag
-    )
+        maxEntriesProvider: () -> Int,
+    ): LyricEnhancementCacheStore? = runCatching {
+        SqliteLyricEnhancementCache(
+            directory = SqliteLyricEnhancementCache.directory(application, featureId),
+            featureId = featureId,
+            logTag = logTag,
+            maxEntriesProvider = maxEntriesProvider,
+        )
+    }.onFailure {
+        HookLogger.w(logTag, "SQLite 歌词增强缓存初始化失败: feature=$featureId", it)
+    }.getOrNull()
 
     private fun isFeatureEnabled(block: () -> Boolean): Boolean =
         runCatching(block).getOrDefault(false)
 
     private fun notifyConfigChanged() {
-        if (!closed.get()) configChangedListener?.invoke()
+        if (closed.get()) return
+        scope.launch {
+            amllCacheStore?.enforceLimit()
+            aiCacheStore?.enforceLimit()
+        }
+        configChangedListener?.invoke()
     }
 
     private suspend fun runFeature(

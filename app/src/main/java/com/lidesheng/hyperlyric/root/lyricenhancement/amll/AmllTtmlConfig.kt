@@ -15,6 +15,8 @@ internal data class AmllTtmlConfig(
             RootConstants.KEY_HOOK_AMLL_TTML_PLATFORM_PROBE,
             RootConstants.KEY_HOOK_AMLL_TTML_API_BASE_URL,
             RootConstants.KEY_HOOK_AMLL_TTML_DUET_PERFORMANCE,
+            RootConstants.KEY_HOOK_AMLL_TTML_CACHE_MAX_ENTRIES,
+            RootConstants.KEY_HOOK_GEEK_SETTINGS_ACTIVE,
         )
 
         fun from(preferences: SharedPreferences): AmllTtmlConfig = AmllTtmlConfig(

@@ -1,8 +1,9 @@
 package com.lidesheng.hyperlyric.root.lyricenhancement.translation
 
-import com.lidesheng.hyperlyric.common.LyricEnhancementCacheEntry
 import com.lidesheng.hyperlyric.common.LyricEnhancementCacheDetail
 import com.lidesheng.hyperlyric.common.LyricEnhancementCacheDetailLabels
+import com.lidesheng.hyperlyric.common.LyricEnhancementCachePageResult
+import com.lidesheng.hyperlyric.root.lyricenhancement.CacheEntryRecord
 import com.lidesheng.hyperlyric.root.lyricenhancement.LyricEnhancementCacheStore
 import com.lidesheng.hyperlyric.root.utils.HookLogger
 import org.json.JSONArray
@@ -10,22 +11,14 @@ import org.json.JSONObject
 import java.util.Collections
 
 /**
- * AI 翻译缓存。
- *
- * 翻译正文仍只由 SystemUI 持有；v2 索引保存缓存管理页面所需的歌曲和翻译配置元数据。
- * 新增字段均可缺省，旧的 v2 条目与 v1 key 数组仍可读取；旧条目缺少的翻译信息保持未知。
+ * AI 翻译缓存（基于 SQLite [LyricEnhancementCacheStore]）。
  */
 internal class TranslationCache(
     private val storage: LyricEnhancementCacheStore,
 ) {
     private companion object {
         const val LOG_TAG = "LyricEnhancement/AiTranslation/Cache"
-        const val MAX_ENTRIES = 1_000
-        const val MAX_LIST_ENTRIES = 100
-        const val INDEX_KEY = "cache.index.v2"
-        const val LEGACY_INDEX_KEY = "cache.index.v1"
-        const val ENTRY_PREFIX = "cache.entry.v1."
-        const val INDEX_VERSION = 2
+        const val MAX_MEMORY_ENTRIES = 1_000
         val KEY_PATTERN = Regex("[0-9a-f]{64}")
         const val UNKNOWN_TITLE = "未知歌曲"
     }
@@ -33,10 +26,10 @@ internal class TranslationCache(
     private val lock = Any()
     private val memory: MutableMap<String, List<TranslationItem>> =
         Collections.synchronizedMap(
-            object : LinkedHashMap<String, List<TranslationItem>>(MAX_ENTRIES, 0.75f, true) {
+            object : LinkedHashMap<String, List<TranslationItem>>(64, 0.75f, true) {
                 override fun removeEldestEntry(
                     eldest: MutableMap.MutableEntry<String, List<TranslationItem>>?
-                ): Boolean = size > MAX_ENTRIES
+                ): Boolean = size > MAX_MEMORY_ENTRIES
             }
         )
     private var generation: Long = 0L
@@ -49,21 +42,22 @@ internal class TranslationCache(
         artist: String? = null,
     ): CacheLookup? = synchronized(lock) {
         memory[key]?.let {
-            rememberHitMetadataLocked(key, title, artist)
+            if (!title.isNullOrBlank() || !artist.isNullOrBlank()) {
+                storage.touchEntryMetadata(key, title = title, artist = artist)
+            }
             return@synchronized CacheLookup(it, fromMemory = true)
         }
-        val raw = runCatching { storage.getString(entryKey(key)) }.getOrElse {
-            HookLogger.w(LOG_TAG, "读取翻译缓存失败", it)
-            return@synchronized null
-        } ?: return@synchronized null
+        val raw = storage.getBody(key) ?: return@synchronized null
         val items = decode(raw)
         if (items.isNullOrEmpty()) {
             HookLogger.w(LOG_TAG, "翻译缓存内容损坏，已删除")
-            storage.remove(entryKey(key))
+            storage.removeEntry(key)
             return@synchronized null
         }
         memory[key] = items
-        rememberHitMetadataLocked(key, title, artist)
+        if (!title.isNullOrBlank() || !artist.isNullOrBlank()) {
+            storage.touchEntryMetadata(key, title = title, artist = artist)
+        }
         CacheLookup(items, fromMemory = false)
     }
 
@@ -73,6 +67,7 @@ internal class TranslationCache(
         expectedGeneration: Long = currentGeneration(),
         title: String? = null,
         artist: String? = null,
+        album: String? = null,
         targetLanguage: String? = null,
         modelName: String? = null,
     ) {
@@ -83,30 +78,35 @@ internal class TranslationCache(
                 return
             }
             val encoded = encode(items)
-            runCatching { storage.putString(entryKey(key), encoded) }.onFailure {
-                HookLogger.w(LOG_TAG, "写入翻译缓存失败", it)
-                return
+            val details = buildList {
+                targetLanguage?.trim()?.takeIf { it.isNotBlank() }?.let {
+                    add(
+                        LyricEnhancementCacheDetail(
+                            LyricEnhancementCacheDetailLabels.AI_TRANSLATION_LANGUAGE,
+                            it,
+                        ),
+                    )
+                }
+                modelName?.trim()?.takeIf { it.isNotBlank() }?.let {
+                    add(
+                        LyricEnhancementCacheDetail(
+                            LyricEnhancementCacheDetailLabels.AI_TRANSLATION_MODEL,
+                            it,
+                        ),
+                    )
+                }
             }
-            memory[key] = items
-            val record = CacheRecord(
+            val record = CacheEntryRecord(
                 key = key,
                 title = title.orEmpty().ifBlank { UNKNOWN_TITLE },
                 artist = artist.orEmpty().ifBlank { null },
-                targetLanguage = targetLanguage.orEmpty().trim().takeIf { it.isNotBlank() },
-                modelName = modelName.orEmpty().trim().takeIf { it.isNotBlank() }
+                album = album.orEmpty().ifBlank { null },
+                updatedAtEpochMs = System.currentTimeMillis(),
+                details = details,
             )
-            val updated = readIndexLocked().toMutableList().apply {
-                removeAll { it.key == key }
-                add(0, record)
-                while (size > MAX_ENTRIES) {
-                    val removed = removeAt(lastIndex)
-                    memory.remove(removed.key)
-                    runCatching { storage.remove(entryKey(removed.key)) }.onFailure {
-                        HookLogger.w(LOG_TAG, "删除翻译缓存失败", it)
-                    }
-                }
+            if (storage.putEntry(record, encoded)) {
+                memory[key] = items
             }
-            writeIndexLocked(updated)
         }
     }
 
@@ -114,160 +114,24 @@ internal class TranslationCache(
     fun remove(key: String) = synchronized(lock) {
         generation++
         memory.remove(key)
-        storage.remove(entryKey(key))
-        writeIndexLocked(readIndexLocked().filterNot { it.key == key })
+        storage.removeEntry(key)
     }
 
-    fun listEntries(): List<LyricEnhancementCacheEntry> = synchronized(lock) {
-        readIndexLocked().asSequence()
-            .take(MAX_LIST_ENTRIES)
-            .mapNotNull { record ->
-                val storageKey = entryKey(record.key)
-                val body = runCatching { storage.getString(storageKey) }
-                    .onFailure { HookLogger.w(LOG_TAG, "读取翻译缓存条目失败", it) }
-                    .getOrNull() ?: return@mapNotNull null
-                val lastModifiedEpochMs = runCatching {
-                    storage.getLastModifiedEpochMs(storageKey)
-                }
-                    .onFailure { HookLogger.w(LOG_TAG, "读取翻译缓存文件时间失败", it) }
-                    .getOrNull()
-                LyricEnhancementCacheEntry(
-                    id = record.key,
-                    title = record.title,
-                    artist = record.artist,
-                    sizeBytes = body.toByteArray(Charsets.UTF_8).size.toLong(),
-                    updatedAtEpochMs = lastModifiedEpochMs,
-                    details = buildList {
-                        record.targetLanguage?.let {
-                            add(
-                                LyricEnhancementCacheDetail(
-                                    LyricEnhancementCacheDetailLabels.AI_TRANSLATION_LANGUAGE,
-                                    it
-                                )
-                            )
-                        }
-                        record.modelName?.let {
-                            add(
-                                LyricEnhancementCacheDetail(
-                                    LyricEnhancementCacheDetailLabels.AI_TRANSLATION_MODEL,
-                                    it
-                                )
-                            )
-                        }
-                    }
-                )
-            }
-            .toList()
+    fun listEntries(offset: Int, limit: Int): LyricEnhancementCachePageResult = synchronized(lock) {
+        storage.listEntries(offset, limit)
     }
 
     fun clearEntry(entryId: String): Boolean = synchronized(lock) {
         if (!KEY_PATTERN.matches(entryId)) return@synchronized false
-        val index = readIndexLocked()
-        if (index.none { it.key == entryId }) return@synchronized false
-
         generation++
         memory.remove(entryId)
-        val removed = runCatching {
-            storage.remove(entryKey(entryId))
-            true
-        }.onFailure { error ->
-            HookLogger.w(LOG_TAG, "删除翻译缓存失败", error)
-        }.getOrDefault(false)
-        val indexWritten = writeIndexLocked(index.filterNot { it.key == entryId })
-        removed && indexWritten
+        storage.removeEntry(entryId)
     }
 
     fun clear(): Boolean = synchronized(lock) {
         generation++
         memory.clear()
-        return storage.clear()
-    }
-
-    private fun readIndexLocked(): List<CacheRecord> {
-        val current = runCatching { storage.getString(INDEX_KEY) }.getOrElse {
-            HookLogger.w(LOG_TAG, "读取翻译缓存索引失败", it)
-            null
-        }
-        if (current != null) return parseCurrentIndex(current)
-
-        val legacy = runCatching { storage.getString(LEGACY_INDEX_KEY) }.getOrElse {
-            HookLogger.w(LOG_TAG, "读取旧翻译缓存索引失败", it)
-            null
-        } ?: return emptyList()
-        return parseLegacyIndex(legacy)
-    }
-
-    private fun parseCurrentIndex(raw: String): List<CacheRecord> = runCatching {
-        val json = JSONObject(raw)
-        require(json.optInt("version") == INDEX_VERSION) {
-            "Unsupported translation cache index"
-        }
-        val entries = json.optJSONArray("entries") ?: JSONArray()
-        buildList(entries.length()) {
-            for (index in 0 until entries.length()) {
-                decodeRecord(entries.optJSONObject(index))?.let(::add)
-            }
-        }.distinctBy { it.key }.take(MAX_ENTRIES)
-    }.getOrElse { error ->
-        HookLogger.w(LOG_TAG, "翻译缓存索引损坏，按空列表处理", error)
-        storage.remove(INDEX_KEY)
-        emptyList()
-    }
-
-    private fun parseLegacyIndex(raw: String): List<CacheRecord> = runCatching {
-        val array = JSONArray(raw)
-        buildList(array.length()) {
-            for (index in 0 until array.length()) {
-                val key = array.optString(index, "")
-                if (KEY_PATTERN.matches(key)) {
-                    add(CacheRecord(key, UNKNOWN_TITLE, null))
-                }
-            }
-        }.distinctBy { it.key }.take(MAX_ENTRIES)
-    }.getOrElse { error ->
-        HookLogger.w(LOG_TAG, "旧翻译缓存索引损坏，按空列表处理", error)
-        storage.remove(LEGACY_INDEX_KEY)
-        emptyList()
-    }
-
-    private fun decodeRecord(json: JSONObject?): CacheRecord? {
-        val key = json?.optString("key", "")?.takeIf(KEY_PATTERN::matches) ?: return null
-        val title = json.optString("title", "").trim().ifBlank { UNKNOWN_TITLE }
-        return CacheRecord(
-            key = key,
-            title = title,
-            artist = json.optString("artist", "").trim().takeIf { it.isNotBlank() },
-            targetLanguage = json.optString("targetLanguage", "")
-                .trim().takeIf { it.isNotBlank() },
-            modelName = json.optString("modelName", "").trim().takeIf { it.isNotBlank() }
-        )
-    }
-
-    private fun writeIndexLocked(index: List<CacheRecord>): Boolean = runCatching {
-        storage.putString(INDEX_KEY, encodeIndex(index.take(MAX_ENTRIES)))
-        storage.remove(LEGACY_INDEX_KEY)
-        true
-    }.onFailure { error ->
-        HookLogger.w(LOG_TAG, "写入翻译缓存索引失败", error)
-    }.getOrDefault(false)
-
-    private fun rememberHitMetadataLocked(
-        key: String,
-        title: String?,
-        artist: String?,
-    ) {
-        if (title.isNullOrBlank() && artist.isNullOrBlank()) return
-        val index = readIndexLocked()
-        val existing = index.firstOrNull { it.key == key }
-        val record = CacheRecord(
-            key = key,
-            title = title.orEmpty().ifBlank { existing?.title ?: UNKNOWN_TITLE },
-            artist = artist.orEmpty().ifBlank { existing?.artist },
-            targetLanguage = existing?.targetLanguage,
-            modelName = existing?.modelName
-        )
-        if (existing == record) return
-        writeIndexLocked(index.filterNot { it.key == key }.let { listOf(record) + it })
+        storage.clear()
     }
 
     private fun encode(items: List<TranslationItem>): String = JSONArray().apply {
@@ -287,34 +151,6 @@ internal class TranslationCache(
             }
         }.takeIf { it.isNotEmpty() }
     }.getOrNull()
-
-    private fun encodeIndex(records: List<CacheRecord>): String = JSONObject()
-        .put("version", INDEX_VERSION)
-        .put("entries", JSONArray().apply {
-            records.forEach { record ->
-                put(
-                    JSONObject()
-                        .put("key", record.key)
-                        .put("title", record.title)
-                        .also { item ->
-                            record.artist?.let { item.put("artist", it) }
-                            record.targetLanguage?.let { item.put("targetLanguage", it) }
-                            record.modelName?.let { item.put("modelName", it) }
-                        }
-                )
-            }
-        })
-        .toString()
-
-    private fun entryKey(key: String): String = ENTRY_PREFIX + key
-
-    private data class CacheRecord(
-        val key: String,
-        val title: String,
-        val artist: String?,
-        val targetLanguage: String? = null,
-        val modelName: String? = null,
-    )
 
     data class CacheLookup(
         val items: List<TranslationItem>,

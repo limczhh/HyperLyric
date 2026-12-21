@@ -99,7 +99,7 @@
     <string name="title_lyric_type">Lyric type</string>
     <string name="option_lyric_type_super_island">HyperIsland lyrics</string>
     <string name="option_lyric_type_status_bar">Status bar lyrics</string>
-    <string name="title_lyric_settings">Lyric Settings</string>
+    <string name="title_lyric_settings">System Lyrics</string>
     <string name="title_lyric_source">Lyric Source</string>
     <string name="disable_builtin_lyricon_central_title">Disable Built-in Lyricon Central</string>
     <string name="hot_reload_succeeded">SystemUI hot-reloaded</string>
@@ -736,6 +736,8 @@
 <string name="label_lyric_enhancement_cache_size">Storage Used</string>
 <string name="unit_lyric_enhancement_cache_songs">%1$d</string>
     <string name="title_lyric_enhancement_cache_manage">Manage Cache</string>
+    <string name="title_lyric_enhancement_cache_limit">Cache Limit</string>
+    <string name="summary_lyric_enhancement_cache_limit">Removes oldest entries when exceeded</string>
     <string name="summary_lyric_enhancement_cache_manage">View and delete the cache for individual songs</string>
     <string name="toast_lyric_enhancement_cache_failed">Failed to clear cache</string>
     <string name="toast_lyric_enhancement_cache_unavailable">Xposed service is unavailable; restart SystemUI and try again</string>

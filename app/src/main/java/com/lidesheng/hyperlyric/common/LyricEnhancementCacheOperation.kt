@@ -6,13 +6,13 @@ import org.json.JSONObject
 /**
  * Bounded protocol for cache management requests sent from the App to SystemUI.
  *
- * The cache body never crosses this boundary.  Only the small amount of metadata needed by the
- * management pages is returned, and the cache entry id is treated as an opaque capability.
+ * The cache body never crosses this boundary. Only paginated metadata plus exact
+ * SQL aggregate totals (`totalCount` / `totalSizeBytes`) are returned.
  */
 internal enum class LyricEnhancementCacheOperationType(val wireName: String) {
     LIST("list"),
-    CLEAR_ALL("clearAll"),
-    CLEAR_ENTRY("clearEntry");
+    CLEAR_ALL("clear_all"),
+    CLEAR_ENTRY("clear_entry");
 
     companion object {
         fun fromWireName(value: String): LyricEnhancementCacheOperationType? =
@@ -26,6 +26,8 @@ internal data class LyricEnhancementCacheOperationRequest(
     val featureId: String,
     val type: LyricEnhancementCacheOperationType,
     val entryId: String? = null,
+    val offset: Int = 0,
+    val limit: Int = LyricEnhancementCacheOperationCodec.DEFAULT_PAGE_SIZE,
     val createdAtEpochMs: Long = System.currentTimeMillis(),
 )
 
@@ -49,10 +51,22 @@ internal data class LyricEnhancementCacheEntry(
     val details: List<LyricEnhancementCacheDetail> = emptyList(),
 )
 
+internal data class LyricEnhancementCachePageResult(
+    val entries: List<LyricEnhancementCacheEntry>,
+    val totalCount: Int,
+    val totalSizeBytes: Long,
+    val offset: Int,
+    val hasMore: Boolean,
+)
+
 internal data class LyricEnhancementCacheOperationResponse(
     val requestId: String,
     val success: Boolean,
     val entries: List<LyricEnhancementCacheEntry> = emptyList(),
+    val totalCount: Int? = null,
+    val totalSizeBytes: Long? = null,
+    val offset: Int? = null,
+    val hasMore: Boolean? = null,
     val entryCleared: Boolean? = null,
     val errorCode: String? = null,
     val completedAtEpochMs: Long = System.currentTimeMillis(),
@@ -61,6 +75,7 @@ internal data class LyricEnhancementCacheOperationResponse(
 internal object LyricEnhancementCacheOperationCodec {
     const val MAX_REQUEST_BYTES = 4 * 1024
     const val MAX_RESPONSE_BYTES = 32 * 1024
+    const val DEFAULT_PAGE_SIZE = 50
     const val MAX_ENTRY_COUNT = 100
     const val MAX_ID_LENGTH = 128
     const val MAX_TITLE_LENGTH = 160
@@ -80,6 +95,8 @@ internal object LyricEnhancementCacheOperationCodec {
             .put("responseToken", request.responseToken)
             .put("featureId", request.featureId)
             .put("type", request.type.wireName)
+            .put("offset", request.offset.coerceAtLeast(0))
+            .put("limit", request.limit.coerceIn(1, MAX_ENTRY_COUNT))
             .put("createdAtEpochMs", request.createdAtEpochMs)
             .also { json -> request.entryId?.let { json.put("entryId", it) } }
             .toString()
@@ -98,22 +115,41 @@ internal object LyricEnhancementCacheOperationCodec {
             featureId = json.requiredString("featureId"),
             type = type,
             entryId = json.optionalString("entryId"),
+            offset = json.optInt("offset", 0).coerceAtLeast(0),
+            limit = json.optInt("limit", DEFAULT_PAGE_SIZE).coerceIn(1, MAX_ENTRY_COUNT),
             createdAtEpochMs = json.optLong("createdAtEpochMs", 0L)
         ).also(::validateRequest)
     }.getOrNull()
 
     fun encodeResponse(response: LyricEnhancementCacheOperationResponse): String {
-        val safe = response.copy(entries = sanitizeEntries(response.entries))
-        var entries = safe.entries
-        while (true) {
-            val encoded = encodeResponseJson(safe.copy(entries = entries))
-            if (encoded.toByteArray(Charsets.UTF_8).size <= MAX_RESPONSE_BYTES) return encoded
-            if (entries.isEmpty()) {
-                requireResponseSize(encoded)
-                return encoded
+        val safeEntries = sanitizeEntries(response.entries)
+        val base = response.copy(entries = emptyList())
+        val baseBytes = encodeResponseJson(base).toByteArray(Charsets.UTF_8).size
+        // Incremental O(N) packing under MAX_RESPONSE_BYTES, marking hasMore if trimmed.
+        val overheadBytes = 64
+        var usedBytes = baseBytes + overheadBytes
+        val packed = ArrayList<LyricEnhancementCacheEntry>(safeEntries.size)
+        var trimmed = false
+        for (entry in safeEntries) {
+            val itemBytes = encodeEntryJson(entry).toString().toByteArray(Charsets.UTF_8).size + 1
+            if (packed.isNotEmpty() && usedBytes + itemBytes > MAX_RESPONSE_BYTES) {
+                trimmed = true
+                break
             }
-            entries = entries.dropLast(1)
+            if (usedBytes + itemBytes > MAX_RESPONSE_BYTES) {
+                trimmed = true
+                break
+            }
+            packed.add(entry)
+            usedBytes += itemBytes
         }
+        val finalResponse = response.copy(
+            entries = packed,
+            hasMore = if (trimmed) true else response.hasMore,
+        )
+        val encoded = encodeResponseJson(finalResponse)
+        requireResponseSize(encoded)
+        return encoded
     }
 
     fun decodeResponse(encoded: String): LyricEnhancementCacheOperationResponse? = runCatching {
@@ -125,6 +161,10 @@ internal object LyricEnhancementCacheOperationCodec {
             requestId = requestId,
             success = json.optBoolean("success", false),
             entries = decodeEntries(json.optJSONArray("entries")),
+            totalCount = if (json.has("totalCount")) json.optInt("totalCount").coerceAtLeast(0) else null,
+            totalSizeBytes = if (json.has("totalSizeBytes")) json.optLong("totalSizeBytes").coerceAtLeast(0L) else null,
+            offset = if (json.has("offset")) json.optInt("offset").coerceAtLeast(0) else null,
+            hasMore = if (json.has("hasMore")) json.optBoolean("hasMore") else null,
             entryCleared = if (json.has("entryCleared")) {
                 json.optBoolean("entryCleared")
             } else {
@@ -169,6 +209,27 @@ internal object LyricEnhancementCacheOperationCodec {
     ): Boolean = response.completedAtEpochMs <= 0L ||
             nowEpochMs - response.completedAtEpochMs > RESPONSE_TTL_MS
 
+    private fun encodeEntryJson(entry: LyricEnhancementCacheEntry): JSONObject =
+        JSONObject()
+            .put("id", entry.id)
+            .put("title", entry.title)
+            .also { item ->
+                entry.artist?.let { item.put("artist", it) }
+                entry.sizeBytes?.let { item.put("sizeBytes", it) }
+                entry.updatedAtEpochMs?.let { item.put("updatedAtEpochMs", it) }
+                if (entry.details.isNotEmpty()) {
+                    item.put("details", JSONArray().apply {
+                        entry.details.forEach { detail ->
+                            put(
+                                JSONObject()
+                                    .put("label", detail.label)
+                                    .put("value", detail.value)
+                            )
+                        }
+                    })
+                }
+            }
+
     private fun encodeResponseJson(
         response: LyricEnhancementCacheOperationResponse,
     ): String = JSONObject()
@@ -176,6 +237,10 @@ internal object LyricEnhancementCacheOperationCodec {
         .put("success", response.success)
         .put("completedAtEpochMs", response.completedAtEpochMs)
         .also { json ->
+            response.totalCount?.let { json.put("totalCount", it) }
+            response.totalSizeBytes?.let { json.put("totalSizeBytes", it) }
+            response.offset?.let { json.put("offset", it) }
+            response.hasMore?.let { json.put("hasMore", it) }
             response.entryCleared?.let { json.put("entryCleared", it) }
             response.errorCode?.takeIf { it.isNotBlank() }?.let {
                 json.put("errorCode", it.take(80))
@@ -183,29 +248,7 @@ internal object LyricEnhancementCacheOperationCodec {
             if (response.entries.isNotEmpty()) {
                 json.put("entries", JSONArray().apply {
                     response.entries.forEach { entry ->
-                        put(
-                            JSONObject()
-                                .put("id", entry.id)
-                                .put("title", entry.title)
-                                .also { item ->
-                                    entry.artist?.let { item.put("artist", it) }
-                                    entry.sizeBytes?.let { item.put("sizeBytes", it) }
-                                    entry.updatedAtEpochMs?.let {
-                                        item.put("updatedAtEpochMs", it)
-                                    }
-                                    if (entry.details.isNotEmpty()) {
-                                        item.put("details", JSONArray().apply {
-                                            entry.details.forEach { detail ->
-                                                put(
-                                                    JSONObject()
-                                                        .put("label", detail.label)
-                                                        .put("value", detail.value)
-                                                )
-                                            }
-                                        })
-                                    }
-                                }
-                        )
+                        put(encodeEntryJson(entry))
                     }
                 })
             }
