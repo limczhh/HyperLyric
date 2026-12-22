@@ -8,13 +8,7 @@
 
 <p align="center">
   <a href="https://github.com/limczhh/HyperLyric/blob/main/LICENSE"><img src="https://img.shields.io/badge/License-GPL--3.0-blue.svg" alt="License GPL-3.0"/></a>
-  <a href="https://android.com"><img src="https://img.shields.io/badge/Android-13.0%20--%2017-3DDC84.svg" alt="Android Support"/></a>
-  <a href="https://github.com/compose-miuix-ui/miuix"><img src="https://img.shields.io/badge/UI--Framework-Miuix--Compose-0084FF.svg" alt="Miuix UI"/></a>
-  <a href="https://github.com/libxposed/api"><img src="https://img.shields.io/badge/Hook--Framework-libxposed%20102-purple.svg" alt="libxposed"/></a>
   <a href="https://github.com/limczhh/HyperLyric/releases"><img src="https://img.shields.io/github/downloads/limczhh/HyperLyric/total?style=flat&color=orange" alt="Downloads"/></a>
-</p>
-
-<p align="center">
   <a href="https://qm.qq.com/q/5ZiRlGtvkQ"><img src="https://img.shields.io/badge/QQ 交流群-0084FF?style=flat&logo=qq&logoColor=white" alt="QQ Group"/></a>
   <a href="https://t.me/MiniLeaf"><img src="https://img.shields.io/badge/Telegram 频道-26A5E4?style=flat&logo=telegram&logoColor=white" alt="Telegram"/></a>
 </p>
@@ -32,6 +26,8 @@
 </p>
 
 ## 歌词
+
+<p><img src="assets/statusbar-island.gif" width="360" alt="Status bar and Super Island lyrics"/></p>
 
 歌词可以选择显示在**状态栏或超级岛**，两种方式二选一。支持逐行、逐字、双行和分离歌词，也能显示翻译、罗马音、和声与对唱。通过 AMLL 歌词增强与 AI 翻译，还可以补充逐字歌词和翻译内容。
 
@@ -74,12 +70,10 @@
   <tr>
     <td><img src="https://github.com/limczhh/HyperLyric/blob/main/assets/001.webp?raw=true" width="300" alt="截图 001"/></td>
     <td><img src="https://github.com/limczhh/HyperLyric/blob/main/assets/002.webp?raw=true" width="300" alt="截图 002"/></td>
-    <td><img src="https://github.com/limczhh/HyperLyric/blob/main/assets/003.webp?raw=true" width="300" alt="截图 003"/></td>
   </tr>
   <tr>
+    <td><img src="https://github.com/limczhh/HyperLyric/blob/main/assets/003.webp?raw=true" width="300" alt="截图 003"/></td>
     <td><img src="https://github.com/limczhh/HyperLyric/blob/main/assets/004.webp?raw=true" width="300" alt="截图 004"/></td>
-    <td><img src="https://github.com/limczhh/HyperLyric/blob/main/assets/005.webp?raw=true" width="300" alt="截图 005"/></td>
-    <td><img src="https://github.com/limczhh/HyperLyric/blob/main/assets/006.webp?raw=true" width="300" alt="截图 006"/></td>
   </tr>
 </table>
 
