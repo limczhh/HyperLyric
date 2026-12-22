@@ -3,4 +3,9 @@
     <color name="app_window_background">#FF000000</color>
     <color name="ic_launcher_foreground">@android:color/system_accent1_800</color>
     <color name="ic_launcher_background">@android:color/system_accent1_200</color>
+
+    <color name="ic_launcher_v2_background">@android:color/system_accent1_200</color>
+    <color name="ic_launcher_v2_screen">@android:color/system_accent1_200</color>
+    <color name="ic_launcher_v2_bezel">@android:color/system_accent1_800</color>
+    <color name="ic_launcher_v2_line">@android:color/system_accent1_900</color>
 </resources>

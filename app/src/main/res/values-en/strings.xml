@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">HyperLyric</string>
-    <string name="app_description">Brings system-level lyrics to Xiaomi devices</string>
+    <string name="app_description">Brings system-level lyrics to Xiaomi HyperOS 3/4</string>
     <string name="label_lyric_listener_service">Media Information Listener</string>
     <string name="label_lyric_enable_service">HyperLyric Media Monitor</string>
 
@@ -61,6 +61,8 @@
     <string name="theme_light">Light</string>
     <string name="theme_dark">Dark</string>
     <string name="title_app_language">Display Language</string>
+    <string name="title_app_icon">App icon</string>
+    <string name="title_app_icon_monet">Monet color</string>
     <string name="language_system">Follow System</string>
     <string name="language_simplified_chinese">简体中文</string>
     <string name="language_english">English</string>

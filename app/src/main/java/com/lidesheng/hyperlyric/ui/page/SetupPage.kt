@@ -42,6 +42,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.core.content.edit
 import com.lidesheng.hyperlyric.R
+import com.lidesheng.hyperlyric.ui.utils.AppIconManager
 import com.lidesheng.hyperlyric.common.LyricTypePreference
 import com.lidesheng.hyperlyric.common.PrefsBridge
 import com.lidesheng.hyperlyric.common.RootConstants
@@ -238,6 +239,8 @@ private fun SetupPageIndicator(currentPage: Int, pageCount: Int) {
 
 @Composable
 private fun SetupIntroPage() {
+    val context = LocalContext.current
+    val appIconV2 = remember { AppIconManager.selectedIcon(context) == AppIconManager.ICON_V2 }
     LazyColumn(
         modifier = Modifier.fillMaxSize(),
         contentPadding = PaddingValues(horizontal = 24.dp, vertical = 20.dp),
@@ -257,14 +260,14 @@ private fun SetupIntroPage() {
                             shape = RoundedCornerShape(24.dp)
                         }
                         .squircleClip(24.dp)
-                        .background(colorResource(R.color.app_icon_red)),
+                        .background(if (appIconV2) Color.White else colorResource(R.color.app_icon_red)),
                     contentAlignment = Alignment.Center
                 ) {
                     Image(
-                        painter = painterResource(R.drawable.ic_launcher_foreground),
+                        painter = painterResource(if (appIconV2) R.drawable.ic_launcher_v2_foreground_plain else R.drawable.ic_launcher_foreground),
                         contentDescription = stringResource(R.string.app_name),
                         contentScale = ContentScale.Fit,
-                        colorFilter = ColorFilter.tint(Color.White),
+                        colorFilter = if (appIconV2) null else ColorFilter.tint(Color.White),
                         modifier = Modifier
                             .fillMaxSize()
                             .scale(1.5f)

@@ -1,7 +1,9 @@
-﻿<h1 align="center">HyperLyric</h1>
+<p align="center"><img src="assets/ic_launcher_v2.png" width="128" alt="HyperLyric"/></p>
+
+<h1 align="center">HyperLyric</h1>
 
 <p align="center">
-  <strong>为小米设备带来系统级歌词</strong>
+  <strong>为小米 HyperOS 3/4 带来系统级歌词</strong>
 </p>
 
 <p align="center">

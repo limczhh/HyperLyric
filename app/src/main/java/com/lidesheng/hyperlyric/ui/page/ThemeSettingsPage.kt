@@ -4,14 +4,22 @@ import android.content.Context
 import androidx.activity.compose.LocalActivity
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -21,14 +29,19 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.scale
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.colorResource
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
@@ -38,14 +51,21 @@ import androidx.core.content.edit
 import com.lidesheng.hyperlyric.R
 import com.lidesheng.hyperlyric.common.UIConstants
 import com.lidesheng.hyperlyric.ui.page.hooksettings.lyrics.common.XposedLyricSettingPage
+import com.lidesheng.hyperlyric.ui.utils.AdaptiveBottomSheet
+import com.lidesheng.hyperlyric.ui.utils.adaptiveBottomSheetCardColors
 import com.lidesheng.hyperlyric.ui.utils.AdaptiveOverlayDropdownPreference
+import com.lidesheng.hyperlyric.ui.utils.AppIconManager
 import com.lidesheng.hyperlyric.ui.utils.AppUtils
 import com.lidesheng.hyperlyric.ui.utils.LocalGlassStyle
 import com.lidesheng.hyperlyric.ui.utils.LocalUiStyle
 import top.yukonga.miuix.kmp.basic.Card
+import top.yukonga.miuix.kmp.basic.BasicComponent
 import top.yukonga.miuix.kmp.basic.CardDefaults
 import top.yukonga.miuix.kmp.basic.Text
+import top.yukonga.miuix.kmp.preference.ArrowPreference
 import top.yukonga.miuix.kmp.preference.SwitchPreference
+import top.yukonga.miuix.kmp.squircle.squircleBorder
+import top.yukonga.miuix.kmp.squircle.squircleClip
 import top.yukonga.miuix.kmp.theme.ColorSchemeMode
 import top.yukonga.miuix.kmp.theme.Colors
 import top.yukonga.miuix.kmp.theme.MiuixTheme
@@ -128,6 +148,9 @@ internal fun ThemeSettingsPage() {
             )
         )
     }
+    var appIcon by remember { mutableIntStateOf(AppIconManager.selectedIcon(context)) }
+    var appIconMonet by remember { mutableStateOf(AppIconManager.isMonetEnabled(context)) }
+    var showAppIconSheet by remember { mutableStateOf(false) }
     var hideHomePoetryCard by remember {
         mutableStateOf(
             prefs.getBoolean(
@@ -227,6 +250,10 @@ internal fun ThemeSettingsPage() {
                     .padding(bottom = 12.dp)
                     .fillMaxWidth()
             ) {
+                ArrowPreference(
+                    title = stringResource(R.string.title_app_icon),
+                    onClick = { showAppIconSheet = true }
+                )
                 AdaptiveOverlayDropdownPreference(
                     title = stringResource(R.string.title_app_language),
                     items = languageOptions,
@@ -293,6 +320,67 @@ internal fun ThemeSettingsPage() {
                         prefs.edit { putBoolean(UIConstants.KEY_HIDE_HOME_POETRY_CARD, it) }
                     }
                 )
+            }
+        }
+    }
+
+    AdaptiveBottomSheet(
+        show = showAppIconSheet,
+        title = stringResource(R.string.title_app_icon),
+        onDismissRequest = { showAppIconSheet = false },
+    ) { innerPadding ->
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(innerPadding)
+                .navigationBarsPadding()
+                .padding(bottom = 16.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            Card(
+                modifier = Modifier.fillMaxWidth(),
+                colors = adaptiveBottomSheetCardColors(),
+            ) {
+                SwitchPreference(
+                    title = stringResource(R.string.title_app_icon_monet),
+                    checked = appIconMonet,
+                    onCheckedChange = { enabled ->
+                        appIconMonet = enabled
+                        AppIconManager.setMonetEnabled(context, enabled)
+                    }
+                )
+            }
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(vertical = 8.dp),
+                horizontalArrangement = Arrangement.spacedBy(4.dp),
+            ) {
+                AppIconPreview(
+                    modifier = Modifier.weight(1f),
+                    label = "v1",
+                    selected = appIcon == AppIconManager.ICON_CLASSIC,
+                    background = colorResource(R.color.app_icon_red),
+                    foreground = R.drawable.ic_launcher_foreground_plain,
+                    tintWhite = true,
+                    onClick = {
+                        appIcon = AppIconManager.ICON_CLASSIC
+                        AppIconManager.selectIcon(context, appIcon)
+                    }
+                )
+                AppIconPreview(
+                    modifier = Modifier.weight(1f),
+                    label = "v2",
+                    selected = appIcon == AppIconManager.ICON_V2,
+                    background = Color.White,
+                    foreground = R.drawable.ic_launcher_v2_foreground_plain,
+                    tintWhite = false,
+                    onClick = {
+                        appIcon = AppIconManager.ICON_V2
+                        AppIconManager.selectIcon(context, appIcon)
+                    }
+                )
+                Spacer(modifier = Modifier.weight(1f))
             }
         }
     }
@@ -406,5 +494,50 @@ private fun ThemeModeIllustration(
                 )
             }
         }
+    }
+}
+
+@Composable
+private fun AppIconPreview(
+    modifier: Modifier = Modifier,
+    label: String,
+    selected: Boolean,
+    background: Color,
+    foreground: Int,
+    tintWhite: Boolean,
+    onClick: () -> Unit,
+) {
+    val accent = MiuixTheme.colorScheme.primary
+    Column(
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(6.dp),
+        modifier = modifier.aspectRatio(1f).selectable(
+            selected = selected,
+            interactionSource = null,
+            indication = null,
+            role = Role.RadioButton,
+            onClick = onClick,
+        ),
+    ) {
+        Box(
+            modifier = Modifier
+                .weight(1f).aspectRatio(1f)
+                .squircleBorder(2.dp, if (selected) accent else Color.Transparent, 21.dp)
+                .padding(4.dp)
+                .squircleClip(17.dp)
+                .background(background),
+        ) {
+            Image(
+                painter = painterResource(foreground),
+                contentDescription = label,
+                colorFilter = if (tintWhite) ColorFilter.tint(Color.White) else null,
+                modifier = Modifier.fillMaxSize().scale(1.5f),
+            )
+        }
+        Text(
+            text = label,
+            fontSize = MiuixTheme.textStyles.body2.fontSize,
+            color = if (selected) accent else MiuixTheme.colorScheme.onSurfaceVariantSummary,
+        )
     }
 }

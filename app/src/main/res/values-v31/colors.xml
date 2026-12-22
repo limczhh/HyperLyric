@@ -2,4 +2,9 @@
 <resources>
     <color name="ic_launcher_foreground">@android:color/system_accent1_0</color>
     <color name="ic_launcher_background">@android:color/system_accent1_600</color>
+
+    <color name="ic_launcher_v2_background">@android:color/system_accent1_600</color>
+    <color name="ic_launcher_v2_screen">@android:color/system_accent1_600</color>
+    <color name="ic_launcher_v2_bezel">@android:color/system_accent1_0</color>
+    <color name="ic_launcher_v2_line">@android:color/system_accent1_0</color>
 </resources>

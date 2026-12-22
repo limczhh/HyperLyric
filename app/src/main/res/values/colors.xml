@@ -6,4 +6,9 @@
     <color name="quote_special_text_red">@color/app_icon_red</color>
     <color name="ic_launcher_background">@color/app_icon_red</color>
     <color name="ic_launcher_foreground">#FFFFFFFF</color>
+
+    <color name="ic_launcher_v2_background">#FFFFFFFF</color>
+    <color name="ic_launcher_v2_screen">#FFFFFFFF</color>
+    <color name="ic_launcher_v2_bezel">#FF000000</color>
+    <color name="ic_launcher_v2_line">#FFE60012</color>
 </resources>

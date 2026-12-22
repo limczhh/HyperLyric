@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources xmlns:tools="http://schemas.android.com/tools" tools:ignore="MissingTranslation">
     <string name="app_name">HyperLyric</string>
-    <string name="app_description">为小米设备带来系统级歌词</string>
+    <string name="app_description">为小米 HyperOS 3/4 带来系统级歌词</string>
     <string name="label_lyric_listener_service">获取媒体信息权限</string>
     <string name="label_lyric_enable_service">HyperLyric媒体信息监听</string>
 
@@ -61,6 +61,8 @@
     <string name="theme_light">浅色</string>
     <string name="theme_dark">深色</string>
     <string name="title_app_language">应用显示语言</string>
+    <string name="title_app_icon">桌面图标</string>
+    <string name="title_app_icon_monet">莫奈色</string>
     <string name="language_system">跟随系统</string>
     <string name="language_simplified_chinese">简体中文</string>
     <string name="language_english">English</string>

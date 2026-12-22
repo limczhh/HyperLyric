@@ -23,8 +23,8 @@
         android:supportsRtl="true"
         android:testOnly="false"
         android:theme="@style/Theme.HyperLyric.Startup"
-        android:icon="@mipmap/ic_launcher"
-        android:roundIcon="@mipmap/ic_launcher_round">
+        android:icon="@mipmap/ic_launcher_v2_plain"
+        android:roundIcon="@mipmap/ic_launcher_v2_plain_round">
 
 
 
@@ -46,10 +46,53 @@
         <activity-alias
             android:name=".launcher"
             android:targetActivity=".ui.MainActivity"
+            android:enabled="false"
+            android:exported="true"
+            android:label="HyperLyric"
+            android:icon="@mipmap/ic_launcher_plain"
+            android:roundIcon="@mipmap/ic_launcher_plain_round">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity-alias>
+
+        <activity-alias
+            android:name=".launcher_monet"
+            android:targetActivity=".ui.MainActivity"
+            android:enabled="false"
             android:exported="true"
             android:label="HyperLyric"
             android:icon="@mipmap/ic_launcher"
             android:roundIcon="@mipmap/ic_launcher_round">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity-alias>
+
+        <activity-alias
+            android:name=".launcher_v2"
+            android:targetActivity=".ui.MainActivity"
+            android:enabled="true"
+            android:exported="true"
+            android:label="HyperLyric"
+            android:icon="@mipmap/ic_launcher_v2_plain"
+            android:roundIcon="@mipmap/ic_launcher_v2_plain_round">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity-alias>
+
+        <activity-alias
+            android:name=".launcher_v2_monet"
+            android:targetActivity=".ui.MainActivity"
+            android:enabled="false"
+            android:exported="true"
+            android:label="HyperLyric"
+            android:icon="@mipmap/ic_launcher_v2"
+            android:roundIcon="@mipmap/ic_launcher_v2_round">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />

@@ -4,6 +4,7 @@ import android.content.Context
 import android.content.pm.PackageManager
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
@@ -36,6 +37,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.lidesheng.hyperlyric.R
+import com.lidesheng.hyperlyric.ui.utils.AppIconManager
 import top.yukonga.miuix.kmp.basic.BasicComponent
 import top.yukonga.miuix.kmp.basic.Card
 import top.yukonga.miuix.kmp.basic.Icon
@@ -61,6 +63,8 @@ fun AboutHeader(
     onHeightChanged: (Dp) -> Unit,
 ) {
     val density = LocalDensity.current
+    val context = LocalContext.current
+    val appIconV2 = remember { AppIconManager.selectedIcon(context) == AppIconManager.ICON_V2 }
     val version = aboutAppVersion ?: stringResource(R.string.version_unknown)
 
     Column(
@@ -90,14 +94,19 @@ fun AboutHeader(
                         scaleY = 1f - (iconProgress * 0.05f)
                     }
                     .squircleClip(24.dp)
-                    .background(colorResource(R.color.app_icon_red)),
+                    .background(if (appIconV2) Color.White else colorResource(R.color.app_icon_red))
+                    .border(
+                        width = 0.5.dp,
+                        color = Color.Gray.copy(alpha = 0.18f),
+                        shape = RoundedCornerShape(24.dp)
+                    ),
                 contentAlignment = Alignment.Center,
             ) {
                 Image(
-                    painter = painterResource(R.drawable.ic_launcher_foreground),
+                    painter = painterResource(if (appIconV2) R.drawable.ic_launcher_v2_foreground_plain else R.drawable.ic_launcher_foreground),
                     contentDescription = null,
                     contentScale = ContentScale.Fit,
-                    colorFilter = ColorFilter.tint(Color.White),
+                    colorFilter = if (appIconV2) null else ColorFilter.tint(Color.White),
                     modifier = Modifier
                         .fillMaxSize()
                         .scale(1.5f),

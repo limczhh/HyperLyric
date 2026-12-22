@@ -1,7 +1,9 @@
-﻿<h1 align="center">HyperLyric</h1>
+<p align="center"><img src="assets/ic_launcher_v2.png" width="128" alt="HyperLyric"/></p>
+
+<h1 align="center">HyperLyric</h1>
 
 <p align="center">
-  <strong>System-level lyrics for Xiaomi devices</strong>
+  <strong>System-level lyrics for Xiaomi HyperOS 3/4</strong>
 </p>
 
 <p align="center">

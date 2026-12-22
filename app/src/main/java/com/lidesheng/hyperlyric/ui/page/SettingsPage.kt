@@ -1,5 +1,6 @@
 package com.lidesheng.hyperlyric.ui.page
 
+import com.lidesheng.hyperlyric.ui.utils.AppIconManager
 import com.lidesheng.hyperlyric.ui.utils.pageContentPadding
 import android.content.Context
 import android.content.pm.PackageManager
@@ -161,28 +162,14 @@ private fun LazyListScope.settingsSections(
                     }; setExcludeFromRecents(context, it)
                     })
                 var hideLauncherIcon by remember {
-                    mutableStateOf(
-                        context.packageManager.getComponentEnabledSetting(
-                            android.content.ComponentName(
-                                context,
-                                "${com.lidesheng.hyperlyric.BuildConfig.APPLICATION_ID}.launcher"
-                            )
-                        ) == PackageManager.COMPONENT_ENABLED_STATE_DISABLED
-                    )
+                    mutableStateOf(AppIconManager.isHidden(context))
                 }
                 SwitchPreference(
                     title = stringResource(R.string.title_hide_launcher_icon),
                     checked = hideLauncherIcon,
                     onCheckedChange = { isHidden ->
                         hideLauncherIcon = isHidden
-                        context.packageManager.setComponentEnabledSetting(
-                            android.content.ComponentName(
-                                context,
-                                "${com.lidesheng.hyperlyric.BuildConfig.APPLICATION_ID}.launcher"
-                            ),
-                            if (isHidden) PackageManager.COMPONENT_ENABLED_STATE_DISABLED else PackageManager.COMPONENT_ENABLED_STATE_ENABLED,
-                            PackageManager.DONT_KILL_APP
-                        )
+                        AppIconManager.setHidden(context, isHidden)
                     }
                 )
                 var disableBuiltinCentral by remember {
