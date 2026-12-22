@@ -35,6 +35,8 @@ import com.lidesheng.hyperlyric.ui.utils.pageScrollModifiers
 import com.lidesheng.hyperlyric.ui.utils.rememberBlurBackdrop
 import kotlinx.coroutines.launch
 import top.yukonga.miuix.kmp.basic.Card
+import top.yukonga.miuix.kmp.basic.HorizontalDivider
+import top.yukonga.miuix.kmp.basic.SmallTitle
 import top.yukonga.miuix.kmp.basic.Icon
 import com.lidesheng.hyperlyric.ui.utils.AdaptiveIconButton
 import com.lidesheng.hyperlyric.ui.utils.AdaptiveTopBarIcon
@@ -79,6 +81,9 @@ fun MediaCardSettingsPage() {
                 RootConstants.NOTIFICATION_MEDIA_CARD_SWITCHER_MODE_MULTI
             )
         )
+    }
+    val geekMode = remember(prefs) {
+        prefs.getBoolean(UIConstants.KEY_GEEK_MODE, UIConstants.DEFAULT_GEEK_MODE)
     }
     var mediaCardSwitcherMaxCount by remember {
         mutableIntStateOf(
@@ -230,6 +235,9 @@ fun MediaCardSettingsPage() {
                         )
                     }
                 }
+                item(key = "media_card_switcher_title") {
+                    SmallTitle(text = stringResource(R.string.title_notification_media_card_switcher))
+                }
                 item(key = "media_card_switcher") {
                     Card(
                         modifier = Modifier
@@ -239,8 +247,7 @@ fun MediaCardSettingsPage() {
                     ) {
                         Column {
                             SwitchPreference(
-                                title = stringResource(R.string.title_notification_media_card_switcher),
-                                summary = stringResource(R.string.summary_notification_media_card_switcher),
+                                title = stringResource(R.string.summary_notification_media_card_switcher),
                                 checked = mediaCardSwitcherEnabled,
                                 onCheckedChange = { enabled ->
                                     mediaCardSwitcherEnabled = enabled
@@ -279,35 +286,26 @@ fun MediaCardSettingsPage() {
                                             )
                                         }
                                     )
-                                    ArrowPreference(
-                                        title = stringResource(
-                                            R.string.title_notification_media_card_switcher_max_count
-                                        ),
-                                        endActions = {
-                                            Text(
-                                                text = "$mediaCardSwitcherMaxCount",
-                                                fontSize = MiuixTheme.textStyles.body2.fontSize,
-                                                color = MiuixTheme.colorScheme.onSurfaceVariantActions
-                                            )
-                                        },
-                                        onClick = { showMaxCountDialog = true }
-                                    )
+                                    if (geekMode) {
+                                        ArrowPreference(
+                                            title = stringResource(
+                                                R.string.title_notification_media_card_switcher_max_count
+                                            ),
+                                            endActions = {
+                                                Text(
+                                                    text = "$mediaCardSwitcherMaxCount",
+                                                    fontSize = MiuixTheme.textStyles.body2.fontSize,
+                                                    color = MiuixTheme.colorScheme.onSurfaceVariantActions
+                                                )
+                                            },
+                                            onClick = { showMaxCountDialog = true }
+                                        )
+                                    }
                                 }
                             }
-                        }
-                    }
-                }
-                item(key = "island_media_card_switcher") {
-                    Card(
-                        modifier = Modifier
-                            .padding(horizontal = 12.dp)
-                            .padding(bottom = 12.dp)
-                            .fillMaxWidth()
-                    ) {
-                        Column {
+                            HorizontalDivider(modifier = Modifier.padding(horizontal = 16.dp))
                             SwitchPreference(
-                                title = stringResource(R.string.title_notification_media_card_switcher),
-                                summary = stringResource(R.string.summary_remove_island_whitelist),
+                                title = stringResource(R.string.summary_remove_island_whitelist),
                                 checked = islandMediaCardSwitcherEnabled,
                                 onCheckedChange = { enabled ->
                                     islandMediaCardSwitcherEnabled = enabled
@@ -347,21 +345,21 @@ fun MediaCardSettingsPage() {
                                             )
                                         }
                                     )
-                                    ArrowPreference(
-                                        title = stringResource(
-                                            R.string.title_notification_media_card_switcher_max_count
-                                        ),
-                                        endActions = {
-                                            Text(
-                                                text = islandMediaCardSwitcherMaxCount.toString(),
-                                                fontSize = MiuixTheme.textStyles.body2.fontSize,
-                                                color = MiuixTheme.colorScheme.onSurfaceVariantActions
-                                            )
-                                        },
-                                        onClick = {
-                                            showIslandMediaCardSwitcherMaxCountDialog = true
-                                        }
-                                    )
+                                    if (geekMode) {
+                                        ArrowPreference(
+                                            title = stringResource(
+                                                R.string.title_notification_media_card_switcher_max_count
+                                            ),
+                                            endActions = {
+                                                Text(
+                                                    text = islandMediaCardSwitcherMaxCount.toString(),
+                                                    fontSize = MiuixTheme.textStyles.body2.fontSize,
+                                                    color = MiuixTheme.colorScheme.onSurfaceVariantActions
+                                                )
+                                            },
+                                            onClick = { showIslandMediaCardSwitcherMaxCountDialog = true }
+                                        )
+                                    }
                                 }
                             }
                         }

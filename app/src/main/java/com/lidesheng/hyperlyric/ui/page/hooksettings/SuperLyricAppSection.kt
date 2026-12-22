@@ -5,6 +5,7 @@ import android.content.pm.PackageManager
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -28,10 +29,12 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.lidesheng.hyperlyric.R
@@ -42,6 +45,7 @@ import com.lidesheng.hyperlyric.utils.SuperLyricAppManager
 import kotlinx.coroutines.launch
 import top.yukonga.miuix.kmp.basic.Card
 import top.yukonga.miuix.kmp.basic.HorizontalDivider
+import top.yukonga.miuix.kmp.basic.Icon
 import top.yukonga.miuix.kmp.basic.InfiniteProgressIndicator
 import top.yukonga.miuix.kmp.basic.PullToRefresh
 import top.yukonga.miuix.kmp.basic.ScrollBehavior
@@ -50,6 +54,9 @@ import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.basic.rememberPullToRefreshState
 import top.yukonga.miuix.kmp.blur.LayerBackdrop
 import top.yukonga.miuix.kmp.blur.layerBackdrop
+import top.yukonga.miuix.kmp.icon.MiuixIcons
+import com.lidesheng.hyperlyric.ui.icon.InstallationPackageCleanup
+import top.yukonga.miuix.kmp.symbol.rememberSymbolPainter
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 
 private val APP_ICON_SIZE = 40.dp
@@ -163,30 +170,90 @@ internal fun SuperLyricAppSection(
                     }
                     if (!isInstalled) {
                         item(key = "superlyric_not_installed", contentType = "not_installed") {
-                            Card(
-                                modifier = Modifier
-                                    .padding(horizontal = 12.dp)
-                                    .padding(bottom = APP_CARD_BOTTOM_PADDING)
-                                    .fillMaxWidth()
+                            Column(
+                                modifier = Modifier.fillParentMaxSize()
                             ) {
-                                BasicComponent(
-                                    title = stringResource(R.string.title_superlyric_not_installed),
-                                    summary = stringResource(R.string.summary_superlyric_not_installed)
-                                )
+                                Box(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .weight(1f),
+                                    contentAlignment = Alignment.Center
+                                ) {
+                                    val emptyColor = MiuixTheme.colorScheme.onSurfaceSecondary
+                                    Column(
+                                        modifier = Modifier
+                                            .alpha(0.55f)
+                                            .padding(horizontal = 32.dp),
+                                        horizontalAlignment = Alignment.CenterHorizontally,
+                                        verticalArrangement = Arrangement.spacedBy(8.dp)
+                                    ) {
+                                        Icon(
+                                            painter = rememberSymbolPainter(
+                                                symbol = MiuixIcons.Symbol.InstallationPackageCleanup,
+                                                defaultSize = 64.dp,
+                                            ),
+                                            contentDescription = null,
+                                            tint = emptyColor,
+                                            modifier = Modifier.size(64.dp)
+                                        )
+                                        Text(
+                                            text = stringResource(R.string.title_superlyric_not_installed),
+                                            style = MiuixTheme.textStyles.headline1,
+                                            color = emptyColor,
+                                            textAlign = TextAlign.Center
+                                        )
+                                        Text(
+                                            text = stringResource(R.string.summary_superlyric_not_installed),
+                                            style = MiuixTheme.textStyles.footnote2,
+                                            color = emptyColor.copy(alpha = 0.7f),
+                                            textAlign = TextAlign.Center
+                                        )
+                                    }
+                                }
                             }
                         }
                     } else if (uiState.apiApps.isEmpty() && uiState.hookApps.isEmpty()) {
                         item(key = "superlyric_empty", contentType = "empty_state") {
-                            Card(
-                                modifier = Modifier
-                                    .padding(horizontal = 12.dp)
-                                    .padding(bottom = APP_CARD_BOTTOM_PADDING)
-                                    .fillMaxWidth()
+                            Column(
+                                modifier = Modifier.fillParentMaxSize()
                             ) {
-                                BasicComponent(
-                                    title = stringResource(R.string.title_no_superlyric_apps),
-                                    summary = stringResource(R.string.summary_no_superlyric_apps)
-                                )
+                                Box(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .weight(1f),
+                                    contentAlignment = Alignment.Center
+                                ) {
+                                    val emptyColor = MiuixTheme.colorScheme.onSurfaceSecondary
+                                    Column(
+                                        modifier = Modifier
+                                            .alpha(0.55f)
+                                            .padding(horizontal = 32.dp),
+                                        horizontalAlignment = Alignment.CenterHorizontally,
+                                        verticalArrangement = Arrangement.spacedBy(8.dp)
+                                    ) {
+                                        Icon(
+                                            painter = rememberSymbolPainter(
+                                                symbol = MiuixIcons.Symbol.InstallationPackageCleanup,
+                                                defaultSize = 64.dp,
+                                            ),
+                                            contentDescription = null,
+                                            tint = emptyColor,
+                                            modifier = Modifier.size(64.dp)
+                                        )
+                                        Text(
+                                            text = stringResource(R.string.title_no_superlyric_apps),
+                                            style = MiuixTheme.textStyles.headline1,
+                                            color = emptyColor,
+                                            textAlign = TextAlign.Center
+                                        )
+                                        Text(
+                                            text = stringResource(R.string.summary_no_superlyric_apps),
+                                            style = MiuixTheme.textStyles.footnote2,
+                                            color = emptyColor.copy(alpha = 0.7f),
+                                            textAlign = TextAlign.Center
+                                        )
+                                    }
+                                }
                             }
                         }
                     } else {

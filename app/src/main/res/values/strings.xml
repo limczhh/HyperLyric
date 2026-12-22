@@ -111,7 +111,7 @@
     <string name="title_status_bar_lyric_insertion_order">插入位置</string>
     <string name="option_status_bar_lyric_before_clock">时钟之前</string>
     <string name="option_status_bar_lyric_after_clock">时钟之后</string>
-    <string name="title_status_bar_lyric_icon">歌词图标</string>
+    <string name="title_status_bar_lyric_icon">音乐图标</string>
     <string name="title_status_bar_lyric_icon_style">样式</string>
     <string name="option_status_bar_lyric_icon_music_cover">音乐封面</string>
     <string name="option_status_bar_lyric_icon_circle_cover">圆形音乐封面</string>
@@ -159,7 +159,7 @@
     <string name="option_status_bar_lyric_gesture_toggle_playback">暂停/播放</string>
     <string name="option_status_bar_lyric_gesture_temporary_clock">临时显示时钟</string>
     <string name="option_status_bar_lyric_gesture_open_media_app_freeform">小窗打开媒体应用</string>
-    <string name="option_status_bar_lyric_gesture_open_miplay">打开小米妙播界面</string>
+    <string name="option_status_bar_lyric_gesture_toggle_content_mode">切换歌词/音乐信息</string>
     <string name="option_status_bar_lyric_gesture_temporary_hide_lyric">临时隐藏歌词</string>
     <string name="option_status_bar_lyric_gesture_hide_lyric">隐藏歌词</string>
     <string name="option_status_bar_lyric_gesture_previous_track">上一首</string>
@@ -175,7 +175,7 @@
     <string name="title_notification_center">通知中心</string>
     <string name="title_always_on_display">息屏显示</string>
     <string name="title_disable_media_card_collapsing">禁用媒体卡片折叠</string>
-    <string name="title_notification_media_card_switcher">多媒体卡片切换功能</string>
+    <string name="title_notification_media_card_switcher">多媒体卡片切换</string>
     <string name="summary_notification_media_card_switcher">通知中心媒体卡片</string>
     <string name="title_notification_media_card_switcher_mode">卡片显示模式</string>
     <string name="option_notification_media_card_switcher_single">单卡片视图</string>
@@ -615,7 +615,8 @@
     <string name="title_island_modification_scope">超级岛修改范围</string>
     <string name="option_island_modification_scope_all_media">全部媒体超级岛</string>
     <string name="option_island_modification_scope_injected_lyric">已注入歌词的超级岛</string>
-    <string name="title_interaction">交互</string>
+    <string name="title_interaction">交互手势</string>
+    <string name="title_status_bar_lyric_gesture_custom">交互手势自定义</string>
     <string name="title_island_swipe_behavior">超级岛滑动行为</string>
     <string name="option_island_swipe_default">默认</string>
     <string name="option_island_swipe_track_switch">左滑上一首、右滑下一首</string>
@@ -629,7 +630,10 @@
     <string name="option_island_long_press_default">默认</string>
     <string name="option_island_long_press_lyric_share">拖拽分享</string>
     <string name="option_island_long_press_toggle_playback">播放/暂停</string>
-    <string name="title_glow_cover_color">边缘光效封面色</string>
+    <string name="title_glow_cover_color">边缘光效</string>
+    <string name="option_edge_glow_default">默认</string>
+    <string name="option_edge_glow_cover_color">封面色</string>
+    <string name="option_edge_glow_cover_gradient">封面渐变色</string>
     <string name="title_island_progress_glow">边缘光效进度条</string>
     <string name="title_island_progress_style">进度轨道样式</string>
     <string name="title_island_progress_gradient">边缘光效进度条封面渐变色</string>

@@ -5,6 +5,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.text.input.InputTransformation
@@ -22,11 +23,13 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import com.lidesheng.hyperlyric.R
 import com.lidesheng.hyperlyric.common.RootConstants
+import com.lidesheng.hyperlyric.common.UIConstants
 import com.lidesheng.hyperlyric.ui.component.NumberInputDialog
 import com.lidesheng.hyperlyric.ui.component.AdaptiveTextField
 import com.lidesheng.hyperlyric.ui.page.hooksettings.lyrics.common.rememberHookConfigSaver
@@ -39,6 +42,8 @@ import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.preference.ArrowPreference
 import com.lidesheng.hyperlyric.ui.utils.AdaptiveOverlayDropdownPreference
 import top.yukonga.miuix.kmp.preference.SwitchPreference
+import com.lidesheng.hyperlyric.ui.utils.AdaptiveBottomSheet
+import com.lidesheng.hyperlyric.ui.utils.adaptiveBottomSheetCardColors
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 import com.lidesheng.hyperlyric.ui.component.AdaptiveDialog
 import com.lidesheng.hyperlyric.ui.component.AdaptiveDialogButton
@@ -67,6 +72,11 @@ private data class StatusBarLyricGestureDropdown(
 @Composable
 fun StatusBarLyricSettingsPage() {
     val prefs = rememberHookPrefs(statusBarLyrics = true)
+    val context = LocalContext.current
+    val geekMode = remember(context) {
+        context.getSharedPreferences(UIConstants.PREF_NAME, android.content.Context.MODE_PRIVATE)
+            .getBoolean(UIConstants.KEY_GEEK_MODE, UIConstants.DEFAULT_GEEK_MODE)
+    }
     val saveConfig = rememberHookConfigSaver(prefs)
     val portraitWidthLimit = RootConstants.STATUS_BAR_LYRIC_PORTRAIT_MAX_WIDTH_DP
     val landscapeWidthLimit = RootConstants.STATUS_BAR_LYRIC_LANDSCAPE_MAX_WIDTH_DP
@@ -243,7 +253,7 @@ fun StatusBarLyricSettingsPage() {
         RootConstants.STATUS_BAR_LYRIC_GESTURE_ACTION_TOGGLE_PLAYBACK,
         RootConstants.STATUS_BAR_LYRIC_GESTURE_ACTION_TEMPORARY_CLOCK,
         RootConstants.STATUS_BAR_LYRIC_GESTURE_ACTION_OPEN_MEDIA_APP,
-        RootConstants.STATUS_BAR_LYRIC_GESTURE_ACTION_OPEN_MIPLAY,
+        RootConstants.STATUS_BAR_LYRIC_GESTURE_ACTION_TOGGLE_CONTENT_MODE,
         RootConstants.STATUS_BAR_LYRIC_GESTURE_ACTION_OPEN_MEDIA_APP_FREEFORM,
         RootConstants.STATUS_BAR_LYRIC_GESTURE_ACTION_TEMPORARY_HIDE_LYRIC,
         RootConstants.STATUS_BAR_LYRIC_GESTURE_ACTION_HIDE_LYRIC,
@@ -253,7 +263,7 @@ fun StatusBarLyricSettingsPage() {
         stringResource(R.string.option_status_bar_lyric_gesture_toggle_playback),
         stringResource(R.string.option_status_bar_lyric_gesture_temporary_clock),
         stringResource(R.string.option_click_open_media),
-        stringResource(R.string.option_status_bar_lyric_gesture_open_miplay),
+        stringResource(R.string.option_status_bar_lyric_gesture_toggle_content_mode),
         stringResource(R.string.option_status_bar_lyric_gesture_open_media_app_freeform),
         stringResource(R.string.option_status_bar_lyric_gesture_temporary_hide_lyric),
         stringResource(R.string.option_status_bar_lyric_gesture_hide_lyric),
@@ -299,6 +309,14 @@ fun StatusBarLyricSettingsPage() {
             swipeActionValues,
             RootConstants.DEFAULT_HOOK_STATUS_BAR_LYRIC_SWIPE_RIGHT_ACTION,
         ))
+    }
+    var gestureEnabled by remember(prefs) {
+        mutableStateOf(
+            prefs.getBoolean(
+                RootConstants.KEY_HOOK_STATUS_BAR_LYRIC_GESTURE_ENABLED,
+                RootConstants.DEFAULT_HOOK_STATUS_BAR_LYRIC_GESTURE_ENABLED,
+            )
+        )
     }
     var gestureHapticFeedbackEnabled by remember(prefs) {
         mutableStateOf(
@@ -356,6 +374,7 @@ fun StatusBarLyricSettingsPage() {
         content = {
             item(key = "status_bar_lyric_layout") {
                 statusBarLyricLayoutSections(
+                    geekMode = geekMode,
                     insertionOrder = insertionOrder,
                     onInsertionOrderChange = { order ->
                         insertionOrder = order
@@ -396,6 +415,7 @@ fun StatusBarLyricSettingsPage() {
             }
             item(key = "status_bar_lyric_display_behavior") {
                 statusBarLyricVisibilitySections(
+                    geekMode = geekMode,
                     clockHideBehavior = clockHideBehavior,
                     onClockHideBehaviorChange = { behavior ->
                         clockHideBehavior = behavior
@@ -437,21 +457,9 @@ fun StatusBarLyricSettingsPage() {
                     },
                 )
             }
-            item(key = "status_bar_lyric_interaction") {
-                statusBarLyricInteractionSection(
-                    dropdowns = interactionDropdowns,
-                    hapticFeedbackEnabled = gestureHapticFeedbackEnabled,
-                    onHapticFeedbackEnabledChange = { enabled ->
-                        gestureHapticFeedbackEnabled = enabled
-                        saveConfig(
-                            RootConstants.KEY_HOOK_STATUS_BAR_LYRIC_GESTURE_HAPTIC_FEEDBACK,
-                            enabled,
-                        )
-                    },
-                )
-            }
             item(key = "status_bar_lyric_icon") {
                 statusBarLyricIconSections(
+                    geekMode = geekMode,
                     iconEnabled = iconEnabled,
                     onIconEnabledChange = { enabled ->
                         iconEnabled = enabled
@@ -471,6 +479,27 @@ fun StatusBarLyricSettingsPage() {
                     onIconSizeClick = { showIconSizeDialog = true },
                     iconSpacingDp = iconSpacingDp,
                     onIconSpacingClick = { showIconSpacingDialog = true },
+                )
+            }
+            item(key = "status_bar_lyric_interaction") {
+                statusBarLyricInteractionSection(
+                    gestureEnabled = gestureEnabled,
+                    onGestureEnabledChange = { enabled ->
+                        gestureEnabled = enabled
+                        saveConfig(
+                            RootConstants.KEY_HOOK_STATUS_BAR_LYRIC_GESTURE_ENABLED,
+                            enabled,
+                        )
+                    },
+                    dropdowns = interactionDropdowns,
+                    hapticFeedbackEnabled = gestureHapticFeedbackEnabled,
+                    onHapticFeedbackEnabledChange = { enabled ->
+                        gestureHapticFeedbackEnabled = enabled
+                        saveConfig(
+                            RootConstants.KEY_HOOK_STATUS_BAR_LYRIC_GESTURE_HAPTIC_FEEDBACK,
+                            enabled,
+                        )
+                    },
                 )
             }
         },
@@ -561,6 +590,7 @@ fun StatusBarLyricSettingsPage() {
 @Suppress("LongParameterList")
 @Composable
 private fun statusBarLyricIconSections(
+    geekMode: Boolean,
     iconEnabled: Boolean,
     onIconEnabledChange: (Boolean) -> Unit,
     iconStyle: Int,
@@ -572,7 +602,6 @@ private fun statusBarLyricIconSections(
     iconSpacingDp: Int,
     onIconSpacingClick: () -> Unit,
 ) {
-    SmallTitle(text = stringResource(R.string.title_status_bar_lyric_icon))
     val styles = listOf(
         RootConstants.STATUS_BAR_LYRIC_ICON_MUSIC_COVER,
         RootConstants.STATUS_BAR_LYRIC_ICON_CIRCLE_COVER,
@@ -599,7 +628,7 @@ private fun statusBarLyricIconSections(
     ) {
         Column {
             SwitchPreference(
-                title = stringResource(R.string.title_enable),
+                title = stringResource(R.string.title_status_bar_lyric_icon),
                 checked = iconEnabled,
                 onCheckedChange = onIconEnabledChange,
             )
@@ -611,7 +640,7 @@ private fun statusBarLyricIconSections(
                     styles.getOrNull(index)?.let(onIconStyleChange)
                 },
             )
-            AdaptiveOverlayDropdownPreference(
+            if (geekMode) AdaptiveOverlayDropdownPreference(
                 title = stringResource(R.string.title_status_bar_lyric_insertion_order),
                 items = orderItems,
                 selectedIndex = iconOrder.coerceIn(0, 1),
@@ -625,10 +654,12 @@ private fun statusBarLyricIconSections(
                 sizeDp = iconSizeDp,
                 onClick = onIconSizeClick,
             )
-            StatusBarLyricIconSpacingControl(
-                spacingDp = iconSpacingDp,
-                onClick = onIconSpacingClick,
-            )
+            if (geekMode) {
+                StatusBarLyricIconSpacingControl(
+                    spacingDp = iconSpacingDp,
+                    onClick = onIconSpacingClick,
+                )
+            }
         }
     }
 }
@@ -671,11 +702,13 @@ private fun StatusBarLyricIconSpacingControl(
 
 @Composable
 private fun statusBarLyricInteractionSection(
+    gestureEnabled: Boolean,
+    onGestureEnabledChange: (Boolean) -> Unit,
     dropdowns: List<StatusBarLyricGestureDropdown>,
     hapticFeedbackEnabled: Boolean,
     onHapticFeedbackEnabledChange: (Boolean) -> Unit,
 ) {
-    SmallTitle(text = stringResource(R.string.title_interaction))
+    var showGestureSheet by remember { mutableStateOf(false) }
     Card(
         modifier = Modifier
             .padding(horizontal = 12.dp)
@@ -684,22 +717,52 @@ private fun statusBarLyricInteractionSection(
     ) {
         Column {
             SwitchPreference(
-                title = stringResource(R.string.title_status_bar_lyric_haptic_feedback),
-                checked = hapticFeedbackEnabled,
-                onCheckedChange = onHapticFeedbackEnabledChange,
+                title = stringResource(R.string.title_interaction),
+                checked = gestureEnabled,
+                onCheckedChange = onGestureEnabledChange,
             )
-            dropdowns.forEach { dropdown ->
-                AdaptiveOverlayDropdownPreference(
-                    title = dropdown.title,
-                    items = dropdown.items,
-                    selectedIndex = dropdown.values.indexOf(dropdown.selectedValue)
-                        .coerceAtLeast(0),
-                    onSelectedIndexChange = { index ->
-                        dropdown.values.getOrNull(index)?.let(
-                            dropdown.onSelectedValueChange
+            ArrowPreference(
+                title = stringResource(R.string.title_status_bar_lyric_gesture_custom),
+                onClick = { showGestureSheet = true },
+            )
+        }
+    }
+    AdaptiveBottomSheet(
+        show = showGestureSheet,
+        title = stringResource(R.string.title_status_bar_lyric_gesture_custom),
+        onDismissRequest = { showGestureSheet = false },
+    ) { innerPadding ->
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(innerPadding)
+                .navigationBarsPadding()
+                .padding(bottom = 16.dp)
+        ) {
+            Card(
+                modifier = Modifier.fillMaxWidth(),
+                colors = adaptiveBottomSheetCardColors(),
+            ) {
+                Column {
+                    SwitchPreference(
+                        title = stringResource(R.string.title_status_bar_lyric_haptic_feedback),
+                        checked = hapticFeedbackEnabled,
+                        onCheckedChange = onHapticFeedbackEnabledChange,
+                    )
+                    dropdowns.forEach { dropdown ->
+                        AdaptiveOverlayDropdownPreference(
+                            title = dropdown.title,
+                            items = dropdown.items,
+                            selectedIndex = dropdown.values.indexOf(dropdown.selectedValue)
+                                .coerceAtLeast(0),
+                            onSelectedIndexChange = { index ->
+                                dropdown.values.getOrNull(index)?.let(
+                                    dropdown.onSelectedValueChange
+                                )
+                            },
                         )
-                    },
-                )
+                    }
+                }
             }
         }
     }
@@ -708,6 +771,7 @@ private fun statusBarLyricInteractionSection(
 @Suppress("LongParameterList")
 @Composable
 private fun statusBarLyricLayoutSections(
+    geekMode: Boolean,
     insertionOrder: Int,
     onInsertionOrderChange: (Int) -> Unit,
     portraitWidthLimit: Int,
@@ -737,8 +801,20 @@ private fun statusBarLyricLayoutSections(
             .padding(bottom = 12.dp)
             .fillMaxWidth()
     ) {
+        SwitchPreference(
+            title = stringResource(R.string.title_status_bar_lyric_adjust_width_for_super_island),
+            checked = adjustWidthForSuperIsland,
+            onCheckedChange = onAdjustWidthForSuperIslandChange,
+        )
+    }
+    Card(
+        modifier = Modifier
+            .padding(horizontal = 12.dp)
+            .padding(bottom = 12.dp)
+            .fillMaxWidth()
+    ) {
         Column {
-            AdaptiveOverlayDropdownPreference(
+            if (geekMode) AdaptiveOverlayDropdownPreference(
                 title = stringResource(R.string.title_status_bar_lyric_insertion_order),
                 items = insertionOptions,
                 selectedIndex = insertionOrder,
@@ -760,33 +836,24 @@ private fun statusBarLyricLayoutSections(
                 onMaxWidthClick = onLandscapeMaxWidthClick,
                 onMaxWidthCommit = onLandscapeMaxWidthCommit,
             )
-            ArrowPreference(
-                title = stringResource(R.string.title_status_bar_lyric_padding),
-                summary = stringResource(
-                    R.string.summary_status_bar_lyric_padding_values,
-                    formatStatusBarLyricPaddingDp(paddingLeftDp),
-                    formatStatusBarLyricPaddingDp(paddingRightDp),
-                ),
-                onClick = onPaddingClick,
-            )
+            if (geekMode) {
+                ArrowPreference(
+                    title = stringResource(R.string.title_status_bar_lyric_padding),
+                    summary = stringResource(
+                        R.string.summary_status_bar_lyric_padding_values,
+                        formatStatusBarLyricPaddingDp(paddingLeftDp),
+                        formatStatusBarLyricPaddingDp(paddingRightDp),
+                    ),
+                    onClick = onPaddingClick,
+                )
+            }
         }
-    }
-    Card(
-        modifier = Modifier
-            .padding(horizontal = 12.dp)
-            .padding(bottom = 12.dp)
-            .fillMaxWidth()
-    ) {
-        SwitchPreference(
-            title = stringResource(R.string.title_status_bar_lyric_adjust_width_for_super_island),
-            checked = adjustWidthForSuperIsland,
-            onCheckedChange = onAdjustWidthForSuperIslandChange,
-        )
     }
 }
 
 @Composable
 private fun statusBarLyricVisibilitySections(
+    geekMode: Boolean,
     clockHideBehavior: Int,
     onClockHideBehaviorChange: (Int) -> Unit,
     notificationIconHideBehavior: Int,
@@ -807,26 +874,19 @@ private fun statusBarLyricVisibilitySections(
             .padding(bottom = 12.dp)
             .fillMaxWidth()
     ) {
-        AdaptiveOverlayDropdownPreference(
-            title = stringResource(R.string.title_status_bar_lyric_content),
-            items = listOf(
-                stringResource(R.string.option_content_none),
-                stringResource(R.string.option_content_music_info),
-                stringResource(R.string.option_content_lyric),
-            ),
-            selectedIndex = contentModeIndex,
-            onSelectedIndexChange = { index ->
-                contentModeValues.getOrNull(index)?.let(onContentModeChange)
-            },
-        )
-    }
-    Card(
-        modifier = Modifier
-            .padding(horizontal = 12.dp)
-            .padding(bottom = 12.dp)
-            .fillMaxWidth()
-    ) {
         Column {
+            if (geekMode) AdaptiveOverlayDropdownPreference(
+                title = stringResource(R.string.title_status_bar_lyric_content),
+                items = listOf(
+                    stringResource(R.string.option_content_none),
+                    stringResource(R.string.option_content_music_info),
+                    stringResource(R.string.option_content_lyric),
+                ),
+                selectedIndex = contentModeIndex,
+                onSelectedIndexChange = { index ->
+                    contentModeValues.getOrNull(index)?.let(onContentModeChange)
+                },
+            )
             AdaptiveOverlayDropdownPreference(
                 title = stringResource(R.string.title_status_bar_lyric_clock_hide_behavior),
                 items = listOf(
@@ -862,7 +922,7 @@ private fun statusBarLyricVisibilitySections(
                 checked = hideOnLockScreen,
                 onCheckedChange = onHideOnLockScreenChange,
             )
-    }
+        }
     }
 }
 

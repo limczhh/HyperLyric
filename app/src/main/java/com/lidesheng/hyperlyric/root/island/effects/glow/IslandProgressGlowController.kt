@@ -242,11 +242,11 @@ internal object IslandProgressGlowController {
         packageName: String,
         mediaInfo: MediaMetadataHelper.MediaInfo?
     ): ProgressColors {
-        if (!prefs.getBoolean(
-                RootConstants.KEY_HOOK_ISLAND_GLOW_EXTRACT_COLOR,
-                RootConstants.DEFAULT_HOOK_ISLAND_GLOW_EXTRACT_COLOR
-            )
-        ) {
+        val glowColorMode = prefs.getInt(
+            RootConstants.KEY_HOOK_ISLAND_GLOW_COLOR_MODE,
+            RootConstants.DEFAULT_HOOK_ISLAND_GLOW_COLOR_MODE
+        )
+        if (glowColorMode == RootConstants.ISLAND_GLOW_COLOR_MODE_DEFAULT) {
             HookLogger.dState(
                 stateId = "IslandProgressGlowController.colors",
                 tag = TAG,
@@ -260,10 +260,7 @@ internal object IslandProgressGlowController {
             )
         }
 
-        val useGradient = prefs.getBoolean(
-            RootConstants.KEY_HOOK_ISLAND_PROGRESS_GRADIENT,
-            RootConstants.DEFAULT_HOOK_ISLAND_PROGRESS_GRADIENT
-        )
+        val useGradient = glowColorMode == RootConstants.ISLAND_GLOW_COLOR_MODE_COVER_GRADIENT
         val colorSession = mediaInfo
             ?.let { CoverColorHelper.currentSession(it) }
             ?: CoverColorHelper.currentSession(packageName).takeIf { mediaInfo == null }

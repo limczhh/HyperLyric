@@ -111,7 +111,7 @@
     <string name="title_status_bar_lyric_insertion_order">Insertion position</string>
     <string name="option_status_bar_lyric_before_clock">Before clock</string>
     <string name="option_status_bar_lyric_after_clock">After clock</string>
-    <string name="title_status_bar_lyric_icon">Lyric icon</string>
+    <string name="title_status_bar_lyric_icon">Music icon</string>
     <string name="title_status_bar_lyric_icon_style">Style</string>
     <string name="option_status_bar_lyric_icon_music_cover">Album cover</string>
     <string name="option_status_bar_lyric_icon_circle_cover">Circular album cover</string>
@@ -159,7 +159,7 @@
     <string name="option_status_bar_lyric_gesture_toggle_playback">Play/Pause</string>
     <string name="option_status_bar_lyric_gesture_temporary_clock">Show clock temporarily</string>
     <string name="option_status_bar_lyric_gesture_open_media_app_freeform">Open media app in a Freeform window</string>
-    <string name="option_status_bar_lyric_gesture_open_miplay">Open Mi Play interface</string>
+    <string name="option_status_bar_lyric_gesture_toggle_content_mode">Toggle lyrics/music info</string>
     <string name="option_status_bar_lyric_gesture_temporary_hide_lyric">Hide lyrics temporarily</string>
     <string name="option_status_bar_lyric_gesture_hide_lyric">Hide lyrics</string>
     <string name="option_status_bar_lyric_gesture_previous_track">Previous track</string>
@@ -607,7 +607,8 @@
     <string name="option_content_music_info">Music information</string>
     <string name="option_content_lyric">Lyrics</string>
     <string name="format_padding_pair">%1$d,%2$d</string>
-    <string name="title_interaction">Interaction</string>
+    <string name="title_interaction">Interaction gestures</string>
+    <string name="title_status_bar_lyric_gesture_custom">Interaction Gesture Customization</string>
     <string name="title_island_swipe_behavior">Super Island swipe behavior</string>
     <string name="option_island_swipe_default">Default</string>
     <string name="option_island_swipe_track_switch">Left swipe previous, right swipe next</string>
@@ -621,7 +622,10 @@
     <string name="option_island_long_press_default">Default</string>
     <string name="option_island_long_press_lyric_share">Drag to share</string>
     <string name="option_island_long_press_toggle_playback">Play/Pause</string>
-    <string name="title_glow_cover_color">Glow Highlight Cover Color</string>
+    <string name="title_glow_cover_color">Edge glow</string>
+    <string name="option_edge_glow_default">Default</string>
+    <string name="option_edge_glow_cover_color">Cover color</string>
+    <string name="option_edge_glow_cover_gradient">Cover gradient</string>
     <string name="title_island_progress_glow">Edge glow progress bar</string>
     <string name="title_island_progress_style">Progress track style</string>
     <string name="title_island_progress_gradient">Edge glow progress cover gradient</string>

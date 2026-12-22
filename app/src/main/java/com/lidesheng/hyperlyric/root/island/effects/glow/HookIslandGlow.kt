@@ -118,10 +118,10 @@ object HookIslandGlow {
                 }
                 return@runCatching null
             }
-            if (!sharedPrefs.getBoolean(
-                    RootConstants.KEY_HOOK_ISLAND_GLOW_EXTRACT_COLOR,
-                    RootConstants.DEFAULT_HOOK_ISLAND_GLOW_EXTRACT_COLOR
-                )
+            if (sharedPrefs.getInt(
+                    RootConstants.KEY_HOOK_ISLAND_GLOW_COLOR_MODE,
+                    RootConstants.DEFAULT_HOOK_ISLAND_GLOW_COLOR_MODE
+                ) == RootConstants.ISLAND_GLOW_COLOR_MODE_DEFAULT
             ) {
                 HookLogger.dState(
                     stateId = "HookIslandGlow.prepare",
@@ -299,10 +299,10 @@ object HookIslandGlow {
         sharedPrefs: SharedPreferences,
         forceRefresh: Boolean = false
     ) {
-        val enabled = sharedPrefs.getBoolean(
-            RootConstants.KEY_HOOK_ISLAND_GLOW_EXTRACT_COLOR,
-            RootConstants.DEFAULT_HOOK_ISLAND_GLOW_EXTRACT_COLOR
-        )
+        val enabled = sharedPrefs.getInt(
+            RootConstants.KEY_HOOK_ISLAND_GLOW_COLOR_MODE,
+            RootConstants.DEFAULT_HOOK_ISLAND_GLOW_COLOR_MODE
+        ) != RootConstants.ISLAND_GLOW_COLOR_MODE_DEFAULT
         if (!enabled) {
             HookLogger.dState(
                 stateId = "HookIslandGlow.config",

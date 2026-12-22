@@ -38,6 +38,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
@@ -45,7 +46,12 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import top.yukonga.miuix.kmp.basic.Icon
+import top.yukonga.miuix.kmp.icon.MiuixIcons
+import com.lidesheng.hyperlyric.ui.icon.InstallationPackageCleanup
+import top.yukonga.miuix.kmp.symbol.rememberSymbolPainter
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.lidesheng.hyperlyric.R
@@ -219,16 +225,40 @@ private fun LazyListScope.providerSections(
 
     if (uiState.modules.isEmpty()) {
         item(key = "no_provider", contentType = "empty_state") {
-            Card(
-                modifier = Modifier
-                    .padding(horizontal = 12.dp)
-                    .padding(bottom = 12.dp)
-                    .fillMaxWidth()
+            Box(
+                modifier = Modifier.fillParentMaxSize(),
+                contentAlignment = Alignment.Center
             ) {
-                BasicComponent(
-                    title = stringResource(id = R.string.title_no_provider),
-                    summary = stringResource(id = R.string.summary_no_provider)
-                )
+                val emptyColor = MiuixTheme.colorScheme.onSurfaceSecondary
+                Column(
+                    modifier = Modifier
+                        .alpha(0.55f)
+                        .padding(horizontal = 32.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    Icon(
+                        painter = rememberSymbolPainter(
+                            symbol = MiuixIcons.Symbol.InstallationPackageCleanup,
+                            defaultSize = 64.dp,
+                        ),
+                        contentDescription = null,
+                        tint = emptyColor,
+                        modifier = Modifier.size(64.dp)
+                    )
+                    Text(
+                        text = stringResource(id = R.string.title_no_provider),
+                        style = MiuixTheme.textStyles.headline1,
+                        color = emptyColor,
+                        textAlign = TextAlign.Center
+                    )
+                    Text(
+                        text = stringResource(id = R.string.summary_no_provider),
+                        style = MiuixTheme.textStyles.footnote2,
+                        color = emptyColor.copy(alpha = 0.7f),
+                        textAlign = TextAlign.Center
+                    )
+                }
             }
         }
     } else {

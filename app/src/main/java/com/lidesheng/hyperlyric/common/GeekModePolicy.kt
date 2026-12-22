@@ -17,6 +17,7 @@ import kotlin.math.abs
  * 7. 音乐信息「隐藏歌名别名」「字段连接符」
  * 8. 歌词显示「仅显示翻译/罗马音」「原词和翻译/罗马音对调位置」「尾奏超时时长」「占位符时长」「长间奏时长」
  * 9. 歌词增强缓存上限（AMLL TTML / AI 翻译）
+ * 10. 状态栏歌词「图标插入位置」「布局插入位置」「显示内容」
  */
 object GeekModePolicy {
     private const val FLOAT_EPSILON = 0.0001f
@@ -198,6 +199,103 @@ object GeekModePolicy {
         if (aiCacheMax != RootConstants.DEFAULT_HOOK_LYRIC_ENHANCEMENT_CACHE_MAX_ENTRIES) {
             return true
         }
+        if (prefs.getInt(
+                RootConstants.KEY_HOOK_STATUS_BAR_LYRIC_ICON_ORDER,
+                RootConstants.DEFAULT_HOOK_STATUS_BAR_LYRIC_ICON_ORDER
+            ) != RootConstants.DEFAULT_HOOK_STATUS_BAR_LYRIC_ICON_ORDER
+        ) {
+            return true
+        }
+        if (prefs.getInt(
+                RootConstants.KEY_HOOK_STATUS_BAR_LYRIC_INSERTION_ORDER,
+                RootConstants.DEFAULT_HOOK_STATUS_BAR_LYRIC_INSERTION_ORDER
+            ) != RootConstants.DEFAULT_HOOK_STATUS_BAR_LYRIC_INSERTION_ORDER
+        ) {
+            return true
+        }
+        if (prefs.getInt(
+                RootConstants.KEY_HOOK_STATUS_BAR_LYRIC_CONTENT_MODE,
+                RootConstants.DEFAULT_HOOK_STATUS_BAR_LYRIC_CONTENT_MODE
+            ) != RootConstants.DEFAULT_HOOK_STATUS_BAR_LYRIC_CONTENT_MODE
+        ) {
+            return true
+        }
+        if (prefs.getInt(
+                RootConstants.KEY_HOOK_STATUS_BAR_LYRIC_ICON_SPACING_DP,
+                RootConstants.DEFAULT_HOOK_STATUS_BAR_LYRIC_ICON_SPACING_DP
+            ) != RootConstants.DEFAULT_HOOK_STATUS_BAR_LYRIC_ICON_SPACING_DP
+        ) {
+            return true
+        }
+        if (!approxEquals(
+                prefs.getFloat(
+                    RootConstants.KEY_HOOK_STATUS_BAR_LYRIC_PADDING_LEFT_DP,
+                    RootConstants.DEFAULT_HOOK_STATUS_BAR_LYRIC_PADDING_DP
+                ),
+                RootConstants.DEFAULT_HOOK_STATUS_BAR_LYRIC_PADDING_DP
+            )
+        ) {
+            return true
+        }
+        if (!approxEquals(
+                prefs.getFloat(
+                    RootConstants.KEY_HOOK_STATUS_BAR_LYRIC_PADDING_RIGHT_DP,
+                    RootConstants.DEFAULT_HOOK_STATUS_BAR_LYRIC_PADDING_DP
+                ),
+                RootConstants.DEFAULT_HOOK_STATUS_BAR_LYRIC_PADDING_DP
+            )
+        ) {
+            return true
+        }
+        if (prefs.getInt(
+                RootConstants.KEY_HOOK_ISLAND_LEFT_PADDING_LEFT,
+                RootConstants.DEFAULT_HOOK_ISLAND_LEFT_PADDING_LEFT
+            ) != RootConstants.DEFAULT_HOOK_ISLAND_LEFT_PADDING_LEFT
+        ) {
+            return true
+        }
+        if (prefs.getInt(
+                RootConstants.KEY_HOOK_ISLAND_LEFT_PADDING_RIGHT,
+                RootConstants.DEFAULT_HOOK_ISLAND_LEFT_PADDING_RIGHT
+            ) != RootConstants.DEFAULT_HOOK_ISLAND_LEFT_PADDING_RIGHT
+        ) {
+            return true
+        }
+        if (prefs.getInt(
+                RootConstants.KEY_HOOK_ISLAND_RIGHT_PADDING_LEFT,
+                RootConstants.DEFAULT_HOOK_ISLAND_RIGHT_PADDING_LEFT
+            ) != RootConstants.DEFAULT_HOOK_ISLAND_RIGHT_PADDING_LEFT
+        ) {
+            return true
+        }
+        if (prefs.getInt(
+                RootConstants.KEY_HOOK_ISLAND_RIGHT_PADDING_RIGHT,
+                RootConstants.DEFAULT_HOOK_ISLAND_RIGHT_PADDING_RIGHT
+            ) != RootConstants.DEFAULT_HOOK_ISLAND_RIGHT_PADDING_RIGHT
+        ) {
+            return true
+        }
+        if (prefs.getInt(
+                RootConstants.KEY_HOOK_ISLAND_DYNAMIC_WIDTH_BASIS,
+                RootConstants.DEFAULT_HOOK_ISLAND_DYNAMIC_WIDTH_BASIS
+            ) != RootConstants.DEFAULT_HOOK_ISLAND_DYNAMIC_WIDTH_BASIS
+        ) {
+            return true
+        }
+        if (prefs.getInt(
+                RootConstants.KEY_HOOK_NOTIFICATION_MEDIA_CARD_SWITCHER_MAX_COUNT,
+                RootConstants.DEFAULT_HOOK_NOTIFICATION_MEDIA_CARD_SWITCHER_MAX_COUNT
+            ) != RootConstants.DEFAULT_HOOK_NOTIFICATION_MEDIA_CARD_SWITCHER_MAX_COUNT
+        ) {
+            return true
+        }
+        if (prefs.getInt(
+                RootConstants.KEY_HOOK_ISLAND_MEDIA_CARD_SWITCHER_MAX_COUNT,
+                RootConstants.DEFAULT_HOOK_ISLAND_MEDIA_CARD_SWITCHER_MAX_COUNT
+            ) != RootConstants.DEFAULT_HOOK_ISLAND_MEDIA_CARD_SWITCHER_MAX_COUNT
+        ) {
+            return true
+        }
 
         return false
     }
@@ -287,6 +385,58 @@ object GeekModePolicy {
         editor.putInt(
             RootConstants.KEY_HOOK_AI_TRANS_CACHE_MAX_ENTRIES,
             RootConstants.DEFAULT_HOOK_LYRIC_ENHANCEMENT_CACHE_MAX_ENTRIES
+        )
+        editor.putInt(
+            RootConstants.KEY_HOOK_STATUS_BAR_LYRIC_ICON_ORDER,
+            RootConstants.DEFAULT_HOOK_STATUS_BAR_LYRIC_ICON_ORDER
+        )
+        editor.putInt(
+            RootConstants.KEY_HOOK_STATUS_BAR_LYRIC_INSERTION_ORDER,
+            RootConstants.DEFAULT_HOOK_STATUS_BAR_LYRIC_INSERTION_ORDER
+        )
+        editor.putInt(
+            RootConstants.KEY_HOOK_STATUS_BAR_LYRIC_CONTENT_MODE,
+            RootConstants.DEFAULT_HOOK_STATUS_BAR_LYRIC_CONTENT_MODE
+        )
+        editor.putInt(
+            RootConstants.KEY_HOOK_STATUS_BAR_LYRIC_ICON_SPACING_DP,
+            RootConstants.DEFAULT_HOOK_STATUS_BAR_LYRIC_ICON_SPACING_DP
+        )
+        editor.putFloat(
+            RootConstants.KEY_HOOK_STATUS_BAR_LYRIC_PADDING_LEFT_DP,
+            RootConstants.DEFAULT_HOOK_STATUS_BAR_LYRIC_PADDING_DP
+        )
+        editor.putFloat(
+            RootConstants.KEY_HOOK_STATUS_BAR_LYRIC_PADDING_RIGHT_DP,
+            RootConstants.DEFAULT_HOOK_STATUS_BAR_LYRIC_PADDING_DP
+        )
+        editor.putInt(
+            RootConstants.KEY_HOOK_ISLAND_LEFT_PADDING_LEFT,
+            RootConstants.DEFAULT_HOOK_ISLAND_LEFT_PADDING_LEFT
+        )
+        editor.putInt(
+            RootConstants.KEY_HOOK_ISLAND_LEFT_PADDING_RIGHT,
+            RootConstants.DEFAULT_HOOK_ISLAND_LEFT_PADDING_RIGHT
+        )
+        editor.putInt(
+            RootConstants.KEY_HOOK_ISLAND_RIGHT_PADDING_LEFT,
+            RootConstants.DEFAULT_HOOK_ISLAND_RIGHT_PADDING_LEFT
+        )
+        editor.putInt(
+            RootConstants.KEY_HOOK_ISLAND_RIGHT_PADDING_RIGHT,
+            RootConstants.DEFAULT_HOOK_ISLAND_RIGHT_PADDING_RIGHT
+        )
+        editor.putInt(
+            RootConstants.KEY_HOOK_ISLAND_DYNAMIC_WIDTH_BASIS,
+            RootConstants.DEFAULT_HOOK_ISLAND_DYNAMIC_WIDTH_BASIS
+        )
+        editor.putInt(
+            RootConstants.KEY_HOOK_NOTIFICATION_MEDIA_CARD_SWITCHER_MAX_COUNT,
+            RootConstants.DEFAULT_HOOK_NOTIFICATION_MEDIA_CARD_SWITCHER_MAX_COUNT
+        )
+        editor.putInt(
+            RootConstants.KEY_HOOK_ISLAND_MEDIA_CARD_SWITCHER_MAX_COUNT,
+            RootConstants.DEFAULT_HOOK_ISLAND_MEDIA_CARD_SWITCHER_MAX_COUNT
         )
         editor.apply()
         PrefsBridge.syncAllToRemote()

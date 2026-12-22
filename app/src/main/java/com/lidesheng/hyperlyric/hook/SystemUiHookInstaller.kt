@@ -25,7 +25,6 @@ import com.lidesheng.hyperlyric.root.mediacard.notification.switcher.Notificatio
 import com.lidesheng.hyperlyric.root.island.renderer.BaseIslandRenderer
 import com.lidesheng.hyperlyric.root.island.renderer.SystemUiLyricRenderer
 import com.lidesheng.hyperlyric.root.statusbar.StatusBarLyricHooker
-import com.lidesheng.hyperlyric.root.statusbar.StatusBarLyricMiPlayLauncher
 import com.lidesheng.hyperlyric.root.statusbar.StatusBarLyricRenderer
 import com.lidesheng.hyperlyric.root.utils.HookLogger
 import io.github.libxposed.api.XposedInterface.Chain
@@ -156,7 +155,6 @@ internal object SystemUiHookInstaller {
         }
         StatusBarTextColorHooker.hook(module, classLoader)
         StatusBarLyricHooker.hook(module, classLoader)
-        StatusBarLyricMiPlayLauncher.hook(module, classLoader)
     }
 
     private fun installSuperIslandLifecycleHooks(

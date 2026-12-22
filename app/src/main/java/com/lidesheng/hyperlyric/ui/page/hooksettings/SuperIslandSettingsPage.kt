@@ -35,6 +35,7 @@ import com.lidesheng.hyperlyric.ui.utils.pageScrollModifiers
 import com.lidesheng.hyperlyric.ui.utils.rememberBlurBackdrop
 import top.yukonga.miuix.kmp.basic.BasicComponent
 import top.yukonga.miuix.kmp.basic.Card
+import top.yukonga.miuix.kmp.basic.HorizontalDivider
 import top.yukonga.miuix.kmp.basic.Icon
 import com.lidesheng.hyperlyric.ui.utils.AdaptiveIconButton
 import com.lidesheng.hyperlyric.ui.utils.adaptiveBackIcon
@@ -57,6 +58,10 @@ import kotlin.math.roundToInt
 @Composable
 fun SuperIslandSettingsPage() {
     val context = LocalContext.current
+    val geekMode = remember(context) {
+        context.getSharedPreferences(UIConstants.PREF_NAME, Context.MODE_PRIVATE)
+            .getBoolean(UIConstants.KEY_GEEK_MODE, UIConstants.DEFAULT_GEEK_MODE)
+    }
     val navigator = LocalNavigator.current
     val prefs =
         remember { context.getSharedPreferences(UIConstants.PREF_NAME, Context.MODE_PRIVATE) }
@@ -274,11 +279,14 @@ fun SuperIslandSettingsPage() {
             RootConstants.MAX_HOOK_ISLAND_SWIPE_THRESHOLD_DP
         ).map(Int::toFloat)
     }
-    var extractGlowColor by remember {
-        mutableStateOf(
-            prefs.getBoolean(
-                RootConstants.KEY_HOOK_ISLAND_GLOW_EXTRACT_COLOR,
-                RootConstants.DEFAULT_HOOK_ISLAND_GLOW_EXTRACT_COLOR
+    var glowColorMode by remember {
+        mutableIntStateOf(
+            prefs.getInt(
+                RootConstants.KEY_HOOK_ISLAND_GLOW_COLOR_MODE,
+                RootConstants.DEFAULT_HOOK_ISLAND_GLOW_COLOR_MODE
+            ).coerceIn(
+                RootConstants.ISLAND_GLOW_COLOR_MODE_DEFAULT,
+                RootConstants.ISLAND_GLOW_COLOR_MODE_COVER_GRADIENT
             )
         )
     }
@@ -290,14 +298,7 @@ fun SuperIslandSettingsPage() {
             )
         )
     }
-    var progressGradient by remember {
-        mutableStateOf(
-            prefs.getBoolean(
-                RootConstants.KEY_HOOK_ISLAND_PROGRESS_GRADIENT,
-                RootConstants.DEFAULT_HOOK_ISLAND_PROGRESS_GRADIENT
-            )
-        )
-    }
+
     var progressStyle by remember {
         mutableIntStateOf(
             prefs.getInt(
@@ -557,33 +558,6 @@ fun SuperIslandSettingsPage() {
                 ),
                 contentPadding = contentPadding,
             ) {
-                item(key = "modification_scope") {
-                    Card(
-                        modifier = Modifier
-                            .padding(horizontal = 12.dp)
-                            .padding(bottom = 12.dp)
-                            .fillMaxWidth()
-                    ) {
-                        AdaptiveOverlayDropdownPreference(
-                            title = stringResource(id = R.string.title_island_modification_scope),
-                            items = islandModificationScopeOptions,
-                            selectedIndex = islandModificationScope,
-                            onSelectedIndexChange = { index ->
-                                val scope = when (index) {
-                                    RootConstants.ISLAND_MODIFICATION_SCOPE_INJECTED_LYRIC ->
-                                        RootConstants.ISLAND_MODIFICATION_SCOPE_INJECTED_LYRIC
-
-                                    else -> RootConstants.ISLAND_MODIFICATION_SCOPE_ALL_MEDIA
-                                }
-                                islandModificationScope = scope
-                                saveConfig(
-                                    RootConstants.KEY_HOOK_ISLAND_MODIFICATION_SCOPE,
-                                    scope
-                                )
-                            }
-                        )
-                    }
-                }
                 item(key = "layout_title") { SmallTitle(text = stringResource(id = R.string.title_layout)) }
                 item(key = "layout_content") {
                     val islandWidthSummary = if (
@@ -658,7 +632,7 @@ fun SuperIslandSettingsPage() {
                                 }
                             )
                             AnimatedVisibility(
-                                visible = islandWidthMode == RootConstants.ISLAND_WIDTH_MODE_DYNAMIC
+                                visible = geekMode && islandWidthMode == RootConstants.ISLAND_WIDTH_MODE_DYNAMIC
                             ) {
                                 AdaptiveOverlayDropdownPreference(
                                     title = stringResource(id = R.string.title_dynamic_width_basis),
@@ -686,70 +660,42 @@ fun SuperIslandSettingsPage() {
                                     )
                                 }
                             )
+                            if (geekMode) {
+                                ArrowPreference(
+                                    title = stringResource(id = R.string.title_left_padding),
+                                    endActions = {
+                                        Text(
+                                            stringResource(
+                                                id = R.string.format_padding_pair,
+                                                leftPaddingLeft,
+                                                leftPaddingRight
+                                            ),
+                                            fontSize = MiuixTheme.textStyles.body2.fontSize,
+                                            color = MiuixTheme.colorScheme.onSurfaceVariantActions
+                                        )
+                                    },
+                                    onClick = { showLeftPaddingDialog = true }
+                                )
+                                ArrowPreference(
+                                    title = stringResource(id = R.string.title_right_padding),
+                                    endActions = {
+                                        Text(
+                                            stringResource(
+                                                id = R.string.format_padding_pair,
+                                                rightPaddingLeft,
+                                                rightPaddingRight
+                                            ),
+                                            fontSize = MiuixTheme.textStyles.body2.fontSize,
+                                            color = MiuixTheme.colorScheme.onSurfaceVariantActions
+                                        )
+                                    },
+                                    onClick = { showRightPaddingDialog = true }
+                                )
+                            }
                         }
                     }
                 }
-                item(key = "padding_content") {
-                    Card(
-                        modifier = Modifier
-                            .padding(horizontal = 12.dp)
-                            .padding(bottom = 12.dp)
-                            .fillMaxWidth()
-                    ) {
-                        Column {
-                            ArrowPreference(
-                                title = stringResource(id = R.string.title_left_padding),
-                                endActions = {
-                                    Text(
-                                        stringResource(
-                                            id = R.string.format_padding_pair,
-                                            leftPaddingLeft,
-                                            leftPaddingRight
-                                        ),
-                                        fontSize = MiuixTheme.textStyles.body2.fontSize,
-                                        color = MiuixTheme.colorScheme.onSurfaceVariantActions
-                                    )
-                                },
-                                onClick = { showLeftPaddingDialog = true }
-                            )
-                            ArrowPreference(
-                                title = stringResource(id = R.string.title_right_padding),
-                                endActions = {
-                                    Text(
-                                        stringResource(
-                                            id = R.string.format_padding_pair,
-                                            rightPaddingLeft,
-                                            rightPaddingRight
-                                        ),
-                                        fontSize = MiuixTheme.textStyles.body2.fontSize,
-                                        color = MiuixTheme.colorScheme.onSurfaceVariantActions
-                                    )
-                                },
-                                onClick = { showRightPaddingDialog = true }
-                            )
-                        }
-                    }
-                }
-                item(key = "content_title") { SmallTitle(text = stringResource(id = R.string.title_content)) }
-                item(key = "split_lyric") {
-                    Card(
-                        modifier = Modifier
-                            .padding(horizontal = 12.dp)
-                            .padding(bottom = 12.dp)
-                            .fillMaxWidth()
-                    ) {
-                        Column {
-                            SwitchPreference(
-                                title = stringResource(id = R.string.title_split_lyric),
-                                checked = splitLyric,
-                                onCheckedChange = {
-                                    splitLyric = it
-                                    saveConfig(RootConstants.KEY_HOOK_LYRIC_MODE, if (it) 1 else 0)
-                                }
-                            )
-                        }
-                    }
-                }
+                item(key = "content_title") { SmallTitle(text = stringResource(id = R.string.title_status_bar_lyric_behavior)) }
                 item(key = "content") {
                     Card(
                         modifier = Modifier
@@ -758,6 +704,27 @@ fun SuperIslandSettingsPage() {
                             .fillMaxWidth()
                     ) {
                         Column {
+                            AdaptiveOverlayDropdownPreference(
+                                title = stringResource(id = R.string.title_island_modification_scope),
+                                items = islandModificationScopeOptions,
+                                selectedIndex = islandModificationScope,
+                                onSelectedIndexChange = { index ->
+                                    val scope = when (index) {
+                                        RootConstants.ISLAND_MODIFICATION_SCOPE_INJECTED_LYRIC ->
+                                            RootConstants.ISLAND_MODIFICATION_SCOPE_INJECTED_LYRIC
+
+                                        else -> RootConstants.ISLAND_MODIFICATION_SCOPE_ALL_MEDIA
+                                    }
+                                    islandModificationScope = scope
+                                    saveConfig(
+                                        RootConstants.KEY_HOOK_ISLAND_MODIFICATION_SCOPE,
+                                        scope
+                                    )
+                                }
+                            )
+                            HorizontalDivider(
+                                modifier = Modifier.padding(horizontal = 16.dp)
+                            )
                             AdaptiveOverlayDropdownPreference(
                                 title = stringResource(id = R.string.title_audio_cover),
                                 items = audioCoverStyleOptions,
@@ -808,6 +775,80 @@ fun SuperIslandSettingsPage() {
                                 ).coerceAtLeast(0),
                                 onSelectedIndexChange = { index ->
                                     saveAudioRhythmStyle(audioRhythmStyleValues[index])
+                                }
+                            )
+                            HorizontalDivider(
+                                modifier = Modifier.padding(horizontal = 16.dp)
+                            )
+                            val edgeGlowOptions = listOf(
+                                stringResource(id = R.string.option_edge_glow_default),
+                                stringResource(id = R.string.option_edge_glow_cover_color),
+                                stringResource(id = R.string.option_edge_glow_cover_gradient),
+                            )
+                            AdaptiveOverlayDropdownPreference(
+                                title = stringResource(id = R.string.title_glow_cover_color),
+                                items = edgeGlowOptions,
+                                selectedIndex = glowColorMode,
+                                onSelectedIndexChange = { index ->
+                                    glowColorMode = index
+                                    saveConfig(
+                                        RootConstants.KEY_HOOK_ISLAND_GLOW_COLOR_MODE,
+                                        index
+                                    )
+                                }
+                            )
+                            SwitchPreference(
+                                title = stringResource(id = R.string.title_island_progress_glow),
+                                checked = progressGlow,
+                                onCheckedChange = {
+                                    progressGlow = it; saveConfig(
+                                    RootConstants.KEY_HOOK_ISLAND_PROGRESS_GLOW,
+                                    it
+                                )
+                                }
+                            )
+                            AnimatedVisibility(visible = progressGlow) {
+                                AdaptiveOverlayDropdownPreference(
+                                    title = stringResource(id = R.string.title_island_progress_style),
+                                    items = progressStyleOptions,
+                                    selectedIndex = progressStyle,
+                                    onSelectedIndexChange = {
+                                        progressStyle = it
+                                        saveConfig(
+                                            RootConstants.KEY_HOOK_ISLAND_PROGRESS_STYLE,
+                                            it
+                                        )
+                                    }
+                                )
+                            }
+                        }
+                    }
+                }
+                item(key = "playback_behavior") {
+                    Card(
+                        modifier = Modifier
+                            .padding(horizontal = 12.dp)
+                            .padding(bottom = 12.dp)
+                            .fillMaxWidth()
+                    ) {
+                        Column {
+                            SwitchPreference(
+                                title = stringResource(id = R.string.title_split_lyric),
+                                checked = splitLyric,
+                                onCheckedChange = {
+                                    splitLyric = it
+                                    saveConfig(RootConstants.KEY_HOOK_LYRIC_MODE, if (it) 1 else 0)
+                                }
+                            )
+                            AdaptiveOverlayDropdownPreference(
+                                title = stringResource(id = R.string.title_behavior_after_pause),
+                                items = afterPauseOptions,
+                                selectedIndex = afterPauseBehavior,
+                                onSelectedIndexChange = {
+                                    afterPauseBehavior = it; saveConfig(
+                                    RootConstants.KEY_HOOK_ISLAND_BEHAVIOR_AFTER_PAUSE,
+                                    it
+                                )
                                 }
                             )
                         }
@@ -898,91 +939,6 @@ fun SuperIslandSettingsPage() {
                                     )
                                 }
                             )
-                        }
-                    }
-                }
-                item(key = "special_features_title") { SmallTitle(text = stringResource(id = R.string.title_special_features)) }
-                item(key = "playback_behavior") {
-                    Card(
-                        modifier = Modifier
-                            .padding(horizontal = 12.dp)
-                            .padding(bottom = 12.dp)
-                            .fillMaxWidth()
-                    ) {
-                        Column {
-                            AdaptiveOverlayDropdownPreference(
-                                title = stringResource(id = R.string.title_behavior_after_pause),
-                                items = afterPauseOptions,
-                                selectedIndex = afterPauseBehavior,
-                                onSelectedIndexChange = {
-                                    afterPauseBehavior = it; saveConfig(
-                                    RootConstants.KEY_HOOK_ISLAND_BEHAVIOR_AFTER_PAUSE,
-                                    it
-                                )
-                                }
-                            )
-                        }
-                    }
-                }
-                item(key = "edge_glow") {
-                    Card(
-                        modifier = Modifier
-                            .padding(horizontal = 12.dp)
-                            .padding(bottom = 12.dp)
-                            .fillMaxWidth()
-                    ) {
-                        Column {
-                            SwitchPreference(
-                                title = stringResource(id = R.string.title_glow_cover_color),
-                                checked = extractGlowColor,
-                                onCheckedChange = {
-                                    extractGlowColor = it; saveConfig(
-                                    RootConstants.KEY_HOOK_ISLAND_GLOW_EXTRACT_COLOR,
-                                    it
-                                )
-                                }
-                            )
-                            SwitchPreference(
-                                title = stringResource(id = R.string.title_island_progress_glow),
-                                checked = progressGlow,
-                                onCheckedChange = {
-                                    progressGlow = it; saveConfig(
-                                    RootConstants.KEY_HOOK_ISLAND_PROGRESS_GLOW,
-                                    it
-                                )
-                                }
-                            )
-                            AnimatedVisibility(visible = progressGlow) {
-                                Column {
-                                    AdaptiveOverlayDropdownPreference(
-                                        title = stringResource(id = R.string.title_island_progress_style),
-                                        items = progressStyleOptions,
-                                        selectedIndex = progressStyle,
-                                        onSelectedIndexChange = {
-                                            progressStyle = it
-                                            saveConfig(
-                                                RootConstants.KEY_HOOK_ISLAND_PROGRESS_STYLE,
-                                                it
-                                            )
-                                        }
-                                    )
-                                    AnimatedVisibility(visible = extractGlowColor) {
-                                        Column {
-                                            SwitchPreference(
-                                                title = stringResource(id = R.string.title_island_progress_gradient),
-                                                checked = progressGradient,
-                                                onCheckedChange = {
-                                                    progressGradient = it
-                                                    saveConfig(
-                                                        RootConstants.KEY_HOOK_ISLAND_PROGRESS_GRADIENT,
-                                                        it
-                                                    )
-                                                }
-                                            )
-                                        }
-                                    }
-                                }
-                            }
                         }
                     }
                 }

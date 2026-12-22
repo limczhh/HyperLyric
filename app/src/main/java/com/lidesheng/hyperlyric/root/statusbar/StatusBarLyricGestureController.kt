@@ -258,6 +258,13 @@ internal class StatusBarLyricGestureController(
     private fun readGestureSnapshot(): GestureSnapshot? {
         val prefs = HookEntry.instance?.prefs ?: return null
         if (!LyricTypePreference.isEnabled(prefs, RootConstants.LYRIC_TYPE_STATUS_BAR)) return null
+        if (!prefs.getBoolean(
+                RootConstants.KEY_HOOK_STATUS_BAR_LYRIC_GESTURE_ENABLED,
+                RootConstants.DEFAULT_HOOK_STATUS_BAR_LYRIC_GESTURE_ENABLED,
+            )
+        ) {
+            return null
+        }
         val snapshot = GestureSnapshot(
             doubleTapAction = readAction(
                 prefs.getInt(
@@ -324,8 +331,8 @@ internal class StatusBarLyricGestureController(
             RootConstants.STATUS_BAR_LYRIC_GESTURE_ACTION_OPEN_MEDIA_APP ->
                 performOpenMediaApp()
 
-            RootConstants.STATUS_BAR_LYRIC_GESTURE_ACTION_OPEN_MIPLAY ->
-                performOpenMiPlay()
+            RootConstants.STATUS_BAR_LYRIC_GESTURE_ACTION_TOGGLE_CONTENT_MODE ->
+                performToggleContentMode()
 
             RootConstants.STATUS_BAR_LYRIC_GESTURE_ACTION_OPEN_MEDIA_APP_FREEFORM ->
                 performOpenMediaAppInFreeform()
@@ -380,8 +387,8 @@ internal class StatusBarLyricGestureController(
         }
     }
 
-    private fun performOpenMiPlay() {
-        StatusBarLyricMiPlayLauncher.open()
+    private fun performToggleContentMode() {
+        StatusBarLyricRenderer.toggleContentMode()
     }
 
     private fun performOpenMediaAppInFreeform() {
@@ -597,7 +604,7 @@ internal class StatusBarLyricGestureController(
             RootConstants.STATUS_BAR_LYRIC_GESTURE_ACTION_TOGGLE_PLAYBACK,
             RootConstants.STATUS_BAR_LYRIC_GESTURE_ACTION_TEMPORARY_CLOCK,
             RootConstants.STATUS_BAR_LYRIC_GESTURE_ACTION_OPEN_MEDIA_APP,
-            RootConstants.STATUS_BAR_LYRIC_GESTURE_ACTION_OPEN_MIPLAY,
+            RootConstants.STATUS_BAR_LYRIC_GESTURE_ACTION_TOGGLE_CONTENT_MODE,
             RootConstants.STATUS_BAR_LYRIC_GESTURE_ACTION_OPEN_MEDIA_APP_FREEFORM,
             RootConstants.STATUS_BAR_LYRIC_GESTURE_ACTION_TEMPORARY_HIDE_LYRIC,
             RootConstants.STATUS_BAR_LYRIC_GESTURE_ACTION_HIDE_LYRIC,

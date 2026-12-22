@@ -26,6 +26,8 @@ internal object StatusBarLyricRenderer {
     private var clockTemporarilyRevealed = false
     private var lyricTemporarilyHidden = false
     private var lyricPersistentlyHidden = false
+    @Volatile
+    private var contentModeOverride: Int? = null
     private val isLyricHidden: Boolean
         get() = lyricTemporarilyHidden || lyricPersistentlyHidden
     private val playbackStateLock = Any()
@@ -162,8 +164,33 @@ internal object StatusBarLyricRenderer {
     fun updateMetadata() = updateLyricLine()
 
     fun onPreferenceChanged() {
+        contentModeOverride = null
         mainHandler.removeCallbacks(preferenceRefresh)
         mainHandler.post(preferenceRefresh)
+    }
+
+    internal fun effectiveContentMode(prefs: android.content.SharedPreferences): Int =
+        contentModeOverride ?: prefs.getInt(
+            RootConstants.KEY_HOOK_STATUS_BAR_LYRIC_CONTENT_MODE,
+            RootConstants.DEFAULT_HOOK_STATUS_BAR_LYRIC_CONTENT_MODE,
+        ).takeIf {
+            it == RootConstants.ISLAND_CONTENT_MODE_NONE ||
+                    it == RootConstants.ISLAND_CONTENT_MODE_CUSTOM_MUSIC_INFO ||
+                    it == RootConstants.ISLAND_CONTENT_MODE_LYRIC
+        } ?: RootConstants.DEFAULT_HOOK_STATUS_BAR_LYRIC_CONTENT_MODE
+
+    /** Toggles status-bar lyric display content between lyrics and music info without writing read-only remote prefs. */
+    fun toggleContentMode() {
+        runOnMain {
+            val prefs = HookEntry.instance?.prefs ?: return@runOnMain
+            val current = effectiveContentMode(prefs)
+            contentModeOverride = if (current == RootConstants.ISLAND_CONTENT_MODE_CUSTOM_MUSIC_INFO) {
+                RootConstants.ISLAND_CONTENT_MODE_LYRIC
+            } else {
+                RootConstants.ISLAND_CONTENT_MODE_CUSTOM_MUSIC_INFO
+            }
+            renderLyricLine(force = true)
+        }
     }
 
     /** Toggles a five-second reveal while keeping the configured hide policy intact. */

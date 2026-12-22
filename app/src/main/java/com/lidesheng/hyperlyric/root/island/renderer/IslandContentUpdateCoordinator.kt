@@ -394,10 +394,10 @@ internal object IslandContentUpdateCoordinator {
                     SuperIslandContentStylePolicy.usesMusicWaveCoverColor(
                         SuperIslandContentStylePolicy.readMusicWaveStyle(prefs)
                     ) ||
-                    prefs.getBoolean(
-                        RootConstants.KEY_HOOK_ISLAND_GLOW_EXTRACT_COLOR,
-                        RootConstants.DEFAULT_HOOK_ISLAND_GLOW_EXTRACT_COLOR
-                    )
+                    prefs.getInt(
+                        RootConstants.KEY_HOOK_ISLAND_GLOW_COLOR_MODE,
+                        RootConstants.DEFAULT_HOOK_ISLAND_GLOW_COLOR_MODE
+                    ) != RootConstants.ISLAND_GLOW_COLOR_MODE_DEFAULT
         if (!usesCoverPalette) return
 
         val rawAlbumArt = mediaInfo.albumArt

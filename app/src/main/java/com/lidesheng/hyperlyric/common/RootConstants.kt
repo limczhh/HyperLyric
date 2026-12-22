@@ -45,6 +45,8 @@ object RootConstants {
         "key_hook_status_bar_lyric_swipe_left_action"
     const val KEY_HOOK_STATUS_BAR_LYRIC_SWIPE_RIGHT_ACTION =
         "key_hook_status_bar_lyric_swipe_right_action"
+    const val KEY_HOOK_STATUS_BAR_LYRIC_GESTURE_ENABLED =
+        "key_hook_status_bar_lyric_gesture_enabled"
     const val KEY_HOOK_STATUS_BAR_LYRIC_GESTURE_HAPTIC_FEEDBACK =
         "key_hook_status_bar_lyric_gesture_haptic_feedback"
     const val KEY_HOOK_LYRIC_MODE = "key_hook_lyric_mode"
@@ -332,10 +334,9 @@ object RootConstants {
     const val KEY_HOOK_SECONDARY_TEXT_COLOR_LIGHT_BG = "key_hook_secondary_text_color_light_bg"
     const val KEY_HOOK_PRIMARY_TEXT_COLOR_STYLE = "key_hook_primary_text_color_style"
     const val KEY_HOOK_SECONDARY_TEXT_COLOR_STYLE = "key_hook_secondary_text_color_style"
-    const val KEY_HOOK_ISLAND_GLOW_EXTRACT_COLOR = "key_hook_island_glow_extract_color"
+    const val KEY_HOOK_ISLAND_GLOW_COLOR_MODE = "key_hook_island_glow_color_mode"
     const val KEY_HOOK_ISLAND_PROGRESS_GLOW = "key_hook_island_progress_glow"
     const val KEY_HOOK_ISLAND_PROGRESS_STYLE = "key_hook_island_progress_style"
-    const val KEY_HOOK_ISLAND_PROGRESS_GRADIENT = "key_hook_island_progress_gradient"
 
     // ================= FONT KEYS =================
     const val KEY_HOOK_CUSTOM_FONT_PATH = "key_hook_custom_font_path"
@@ -422,7 +423,7 @@ object RootConstants {
     const val STATUS_BAR_LYRIC_GESTURE_ACTION_OPEN_MEDIA_APP = 3
     const val STATUS_BAR_LYRIC_GESTURE_ACTION_TEMPORARY_HIDE_LYRIC = 4
     const val STATUS_BAR_LYRIC_GESTURE_ACTION_OPEN_MEDIA_APP_FREEFORM = 5
-    const val STATUS_BAR_LYRIC_GESTURE_ACTION_OPEN_MIPLAY = 6
+    const val STATUS_BAR_LYRIC_GESTURE_ACTION_TOGGLE_CONTENT_MODE = 6
     const val STATUS_BAR_LYRIC_GESTURE_ACTION_HIDE_LYRIC = 7
     const val DEFAULT_HOOK_STATUS_BAR_LYRIC_DOUBLE_TAP_ACTION =
         STATUS_BAR_LYRIC_GESTURE_ACTION_NONE
@@ -435,6 +436,7 @@ object RootConstants {
         STATUS_BAR_LYRIC_GESTURE_SWIPE_NEXT
     const val DEFAULT_HOOK_STATUS_BAR_LYRIC_SWIPE_RIGHT_ACTION =
         STATUS_BAR_LYRIC_GESTURE_SWIPE_PREVIOUS
+    const val DEFAULT_HOOK_STATUS_BAR_LYRIC_GESTURE_ENABLED = true
     const val DEFAULT_HOOK_STATUS_BAR_LYRIC_GESTURE_HAPTIC_FEEDBACK = true
     const val STATUS_BAR_LYRIC_GESTURE_SWIPE_THRESHOLD_DP = 50
     const val ISLAND_ALBUM_COVER_STYLE_DEFAULT = 0
@@ -851,9 +853,11 @@ object RootConstants {
     const val DEFAULT_HOOK_TEXT_COLOR_DARK_BG = 0xFFFFFFFF.toInt()
     /** 浅色背景自定义文字默认色：纯黑 #000000。 */
     const val DEFAULT_HOOK_TEXT_COLOR_LIGHT_BG = 0xFF000000.toInt()
-    const val DEFAULT_HOOK_ISLAND_GLOW_EXTRACT_COLOR = false
+    const val ISLAND_GLOW_COLOR_MODE_DEFAULT = 0
+    const val ISLAND_GLOW_COLOR_MODE_COVER = 1
+    const val ISLAND_GLOW_COLOR_MODE_COVER_GRADIENT = 2
+    const val DEFAULT_HOOK_ISLAND_GLOW_COLOR_MODE = ISLAND_GLOW_COLOR_MODE_DEFAULT
     const val DEFAULT_HOOK_ISLAND_PROGRESS_GLOW = false
-    const val DEFAULT_HOOK_ISLAND_PROGRESS_GRADIENT = false
     const val ISLAND_PROGRESS_STYLE_TOP_CLOCKWISE = 0
     const val ISLAND_PROGRESS_STYLE_RIGHT_CLOCKWISE = 1
     const val ISLAND_PROGRESS_STYLE_BOTTOM_CLOCKWISE = 2

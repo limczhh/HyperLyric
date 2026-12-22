@@ -390,14 +390,7 @@ internal class StatusBarLyricHost(
                 LyriconDataBridge.currentSongHasDuet
 
     private fun readContentMode(prefs: SharedPreferences): Int =
-        prefs.getInt(
-            RootConstants.KEY_HOOK_STATUS_BAR_LYRIC_CONTENT_MODE,
-            RootConstants.DEFAULT_HOOK_STATUS_BAR_LYRIC_CONTENT_MODE,
-        ).takeIf {
-            it == RootConstants.ISLAND_CONTENT_MODE_NONE ||
-                    it == RootConstants.ISLAND_CONTENT_MODE_CUSTOM_MUSIC_INFO ||
-                    it == RootConstants.ISLAND_CONTENT_MODE_LYRIC
-        } ?: RootConstants.DEFAULT_HOOK_STATUS_BAR_LYRIC_CONTENT_MODE
+        StatusBarLyricRenderer.effectiveContentMode(prefs)
 
     private fun renderedContentWidthPx(lyrics: RichLyricLineView): Float =
         (maxOf(lyrics.main.lineWidth, lyrics.secondary.lineWidth) * lyrics.renderScale)
