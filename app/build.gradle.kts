@@ -14,8 +14,8 @@ android {
         applicationId = "com.lidesheng.hyperlyric"
         minSdk = 33
         targetSdk = 37
-        versionCode = 1946
-        versionName = "8.1"
+        versionCode = 1947
+        versionName = "8.2"
 
         ndk {
             abiFilters.add("arm64-v8a")

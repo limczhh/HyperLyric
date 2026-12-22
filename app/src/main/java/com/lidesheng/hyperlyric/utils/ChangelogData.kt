@@ -10,6 +10,19 @@ object ChangelogData {
     fun getChangelog(): List<ChangelogItem> {
         return listOf(
             ChangelogItem(
+                version = "8.2-1947",
+                title = "解决了一些已知问题",
+                summary = "- 精简依赖与资源，优化安装包体积\n" +
+                        "- 新增极客模式\n" +
+                        "- 优化应用内容显示，精简页面布局，调整页面入口\n" +
+                        "- 修复歌词渲染问题，优化性能\n" +
+                        "- 新增「暂停时移除流光效果」开关\n" +
+                        "- 新增主副行文字样式自定义功能\n" +
+                        "- 新增占位符与长间奏时长自定义\n" +
+                        "- 歌词增强功能缓存改用 SQLite 管理并新增缓存上限数量自定义\n" +
+                        "- 状态栏歌词手势选项移除「打开小米秒播」并新增「切换歌词/音乐信息」"
+            ),
+            ChangelogItem(
                 version = "8.1-1946",
                 title = "优化了一些体验",
                 summary = "- 状态栏歌词手势新增“隐藏歌词”选项\n" +

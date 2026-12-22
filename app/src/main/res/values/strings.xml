@@ -82,6 +82,7 @@
     <string name="title_exclude_from_recents">隐藏后台卡片</string>
     <string name="title_hide_launcher_icon">隐藏桌面图标</string>
     <string name="title_geek_mode">极客模式</string>
+    <string name="summary_geek_mode_contents">开启后显示以下细项设置：\n\n文字样式：主副行颜色与不透明度、深浅背景自适应\n逐字歌词：不透明度、上浮与波长系数\n歌词显示：仅显示翻译/罗马音、对调位置、尾奏超时时长、占位符时长、长间奏时长\n音乐信息：隐藏歌名别名、字段连接符\n状态栏：图标插入位置、布局插入位置、显示内容、图标间距、歌词内边距\n超级岛：左右内边距、动态长度判断基准\n多媒体卡片：通知中心与超级岛卡片数量上限\n歌词源：Lyricon 时间偏移\n歌词增强：AI 翻译温度、Top-P、词元最大值、AMLL 与 AI 翻译缓存上限</string>
     <string name="dialog_disable_geek_mode_title">关闭极客模式</string>
     <string name="dialog_disable_geek_mode_summary">检测到进阶配置中有非默认值，是否重置为默认？</string>
     <string name="action_keep">保留</string>

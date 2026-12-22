@@ -10,11 +10,17 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -22,10 +28,16 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.buildAnnotatedString
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.core.content.edit
 import com.lidesheng.hyperlyric.R
 import com.lidesheng.hyperlyric.common.GeekModePolicy
@@ -48,11 +60,17 @@ import com.lidesheng.hyperlyric.ui.utils.adaptiveBackIcon
 import top.yukonga.miuix.kmp.basic.MiuixScrollBehavior
 import top.yukonga.miuix.kmp.basic.Scaffold
 import top.yukonga.miuix.kmp.basic.SmallTitle
+import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.basic.SnackbarHost
 import top.yukonga.miuix.kmp.basic.SnackbarHostState
 import com.lidesheng.hyperlyric.ui.utils.AdaptiveTopAppBar
+import com.lidesheng.hyperlyric.ui.utils.AdaptiveBottomSheet
+import com.lidesheng.hyperlyric.ui.utils.adaptiveBottomSheetCardColors
+import com.lidesheng.hyperlyric.ui.utils.adaptiveBottomSheetCardColors
 import top.yukonga.miuix.kmp.blur.layerBackdrop
 import top.yukonga.miuix.kmp.icon.MiuixIcons
+import top.yukonga.miuix.kmp.icon.symbol.Help
+import top.yukonga.miuix.kmp.symbol.rememberSymbolPainter
 import top.yukonga.miuix.kmp.preference.ArrowPreference
 import top.yukonga.miuix.kmp.preference.SwitchPreference
 import com.lidesheng.hyperlyric.ui.utils.AdaptiveOverlayDropdownPreference
@@ -200,6 +218,7 @@ private fun LazyListScope.settingsSections(
                     )
                 }
                 var showDisableGeekModeDialog by remember { mutableStateOf(false) }
+                var showGeekModeInfoSheet by remember { mutableStateOf(false) }
                 AdaptiveDialog(
                     title = stringResource(R.string.dialog_disable_geek_mode_title),
                     summary = stringResource(R.string.dialog_disable_geek_mode_summary),
@@ -254,8 +273,93 @@ private fun LazyListScope.settingsSections(
                         )
                     }
                 }
+                AdaptiveBottomSheet(
+                    show = showGeekModeInfoSheet,
+                    title = stringResource(R.string.title_geek_mode),
+                    onDismissRequest = { showGeekModeInfoSheet = false },
+                ) { innerPadding ->
+                    val rawLines = stringResource(R.string.summary_geek_mode_contents)
+                        .lines()
+                        .map { it.trim() }
+                        .filter { it.isNotEmpty() }
+                    val introLines = rawLines.filter { !it.contains("：") && !it.contains(":") }
+                    val itemPairs = rawLines.mapNotNull { line ->
+                        val parts = line.split("：", ":", limit = 2)
+                        if (parts.size == 2) parts[0].trim() to parts[1].trim() else null
+                    }
+                    Column(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(innerPadding)
+                            .navigationBarsPadding()
+                            .padding(bottom = 16.dp)
+                            .verticalScroll(rememberScrollState()),
+                        verticalArrangement = Arrangement.spacedBy(12.dp),
+                    ) {
+                        introLines.forEach { intro ->
+                            Text(
+                                text = intro,
+                                modifier = Modifier.padding(horizontal = 4.dp),
+                                color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
+                                style = MiuixTheme.textStyles.body2,
+                            )
+                        }
+                        if (itemPairs.isNotEmpty()) {
+                            Card(
+                                modifier = Modifier.fillMaxWidth(),
+                                colors = adaptiveBottomSheetCardColors(),
+                            ) {
+                                Column(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .padding(horizontal = 16.dp, vertical = 14.dp),
+                                    verticalArrangement = Arrangement.spacedBy(10.dp),
+                                ) {
+                                    itemPairs.forEach { (title, summary) ->
+                                        Text(
+                                            text = buildAnnotatedString {
+                                                withStyle(
+                                                    SpanStyle(
+                                                        fontWeight = FontWeight.Medium,
+                                                        color = MiuixTheme.colorScheme.onSurface,
+                                                    )
+                                                ) {
+                                                    append(title)
+                                                }
+                                                append("  ")
+                                                withStyle(
+                                                    SpanStyle(
+                                                        color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
+                                                    )
+                                                ) {
+                                                    append(summary)
+                                                }
+                                            },
+                                            fontSize = MiuixTheme.textStyles.body2.fontSize,
+                                            lineHeight = 20.sp,
+                                        )
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
                 SwitchPreference(
                     title = stringResource(R.string.title_geek_mode),
+                    endActions = {
+                        AdaptiveIconButton(
+                            onClick = { showGeekModeInfoSheet = true },
+                            cornerRadius = 999.dp,
+                            minWidth = 32.dp,
+                            minHeight = 32.dp,
+                        ) {
+                            Icon(
+                                painter = rememberSymbolPainter(MiuixIcons.Symbol.Help),
+                                contentDescription = stringResource(R.string.title_geek_mode),
+                                tint = MiuixTheme.colorScheme.onSurfaceVariantSummary,
+                            )
+                        }
+                    },
                     checked = geekMode,
                     onCheckedChange = { enabled ->
                         if (enabled) {

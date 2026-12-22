@@ -14,6 +14,15 @@ data class MigrationNote(
 object MigrationData {
     val notes = listOf(
         MigrationNote(
+            versionCode = 1947,
+            items = listOf(
+                MigrationItem(
+                    text = "⚠️界面调整说明",
+                    summary = "本次更新对应用界面进行了较大调整，部分功能入口位置已变更，部分细项设置已移入极客模式。如未找到所需选项，请前往应用设置页开启极客模式后查看",
+                )
+            )
+        ),
+        MigrationNote(
             versionCode = 1946,
             items = listOf(
                 MigrationItem(
