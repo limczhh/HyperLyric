@@ -423,7 +423,7 @@ internal object StatusBarLyricRenderer {
 
     internal fun shouldHideClockWhilePlaying(prefs: android.content.SharedPreferences): Boolean =
         isStatusBarPresentationAllowed(prefs) && LyriconDataBridge.isPlaybackActive() &&
-                LyriconDataBridge.sourceAvailable && !isLyricHidden && !clockTemporarilyRevealed
+                isOwningStatusBarContent() && !isLyricHidden && !clockTemporarilyRevealed
 
     private fun isKeyguardLocked(): Boolean =
         runCatching { keyguardManager?.isKeyguardLocked ?: keyguardLocked }
