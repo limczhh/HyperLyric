@@ -604,7 +604,7 @@ fun LyricAnimationPage() {
         ) {
             AdaptiveDialogButton(
                 text = stringResource(id = R.string.action_delete),
-                textColor = MiuixTheme.colorScheme.error,
+                contentColor = MiuixTheme.colorScheme.error,
                 onClick = {
                     deleteEntry?.let { entry ->
                         persistList(userList.filter { it.id != entry.id })

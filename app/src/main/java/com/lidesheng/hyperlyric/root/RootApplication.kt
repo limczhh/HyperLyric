@@ -2,6 +2,7 @@ package com.lidesheng.hyperlyric.root
 
 import android.app.Application
 import android.content.Context
+import com.lidesheng.hyperlyric.service.FairMemoryReceiver
 import com.lidesheng.hyperlyric.common.FloatPreferencePolicy
 import com.lidesheng.hyperlyric.common.PrefsBridge
 import com.lidesheng.hyperlyric.common.SyllablePreferencePolicy
@@ -26,6 +27,7 @@ class RootApplication : Application() {
         FloatPreferencePolicy.normalizeInPlace(PrefsBridge.getPrefs())
         SyllablePreferencePolicy.normalizeInPlace(PrefsBridge.getPrefs())
         appContext = this
+        FairMemoryReceiver.register(this)
 
         XposedServiceHelper.registerListener(object : XposedServiceHelper.OnServiceListener {
             override fun onServiceBind(service: XposedService) {
