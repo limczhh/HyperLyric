@@ -18,8 +18,7 @@ import com.lidesheng.hyperlyric.lyric.view.RichLyricLineView
 import com.lidesheng.hyperlyric.lyric.view.SpaceGateRichLyricLineView
 import com.lidesheng.hyperlyric.lyric.view.sameLyricRow
 import com.lidesheng.hyperlyric.lyric.view.isCountdownLine
-import com.lidesheng.hyperlyric.lyric.view.yoyo.YoYoPresets
-import com.lidesheng.hyperlyric.lyric.view.yoyo.YoYoAnimation
+import com.lidesheng.hyperlyric.lyric.view.animation.LyricSwitchAnimator
 import com.lidesheng.hyperlyric.root.LyriconDataBridge
 import com.lidesheng.hyperlyric.root.island.config.IslandSlotRuntimeConfig
 import com.lidesheng.hyperlyric.root.island.host.IslandProbeUtils
@@ -81,7 +80,7 @@ internal object IslandLyricContentAssembler {
         val transitionScope = transitionScope(view, targetPresentation)
         val shouldAnimate = config.lyricAnimationEnabled && !suppressContentAnimation &&
                 transitionScope != LyricTransitionScope.NONE
-        // Every replacement, including preview/direct/style updates, supersedes pending YoYo,
+        // Every replacement, including preview/direct/style updates, supersedes pending switch animation,
         // promotion and width-preflight commits. Fast-path progress samples above keep them.
         resetTransitionAnimations(view)
         val lyricVersion = LyriconDataBridge.versionCounter.get()
@@ -157,17 +156,10 @@ internal object IslandLyricContentAssembler {
         }
 
         if (shouldAnimate) {
-            val preset = YoYoPresets.getById(config.lyricAnimationId) ?: YoYoPresets.Default
+            val spec = config.lyricAnimationSpec
             val speedRate = config.lyricAnimationSpeedRate
-            val scaledPreset = if (speedRate == RootConstants.DEFAULT_HOOK_ANIM_SPEED_RATE) {
-                preset
-            } else {
-                preset.first.copy(
-                    duration = durationForSpeed(preset.first.duration, speedRate)
-                ) to preset.second.copy(
-                    duration = durationForSpeed(preset.second.duration, speedRate)
-                )
-            }
+            val outPhase = spec.out.scaledForSpeed(speedRate)
+            val inPhase = spec.into.scaledForSpeed(speedRate)
             when (view) {
                 is RichLyricLineView, is SpaceGateRichLyricLineView -> {
                     // 对唱行有自己的时间轴:它换行时另一行还在唱,整块一起播会把仍在唱的那一行
@@ -177,10 +169,10 @@ internal object IslandLyricContentAssembler {
                         LyricTransitionScope.SECONDARY_ROW -> secondaryRowOf(view) ?: view
                         else -> view
                     }
-                    YoYoAnimation.switchContent(
+                    LyricSwitchAnimator.switchContent(
                         transitionView,
-                        scaledPreset.first,
-                        scaledPreset.second
+                        outPhase,
+                        inPhase
                     ) {
                         if (LyriconDataBridge.versionCounter.get() == lyricVersion &&
                             LyriconDataBridge.currentSong === songAtSubmission
@@ -199,10 +191,6 @@ internal object IslandLyricContentAssembler {
         }
         IslandSlotContentSignatureCache.set(view, signature)
         return true
-    }
-
-    private fun durationForSpeed(duration: Long, speedRate: Int): Long {
-        return (duration * 100L / speedRate).coerceAtLeast(1L)
     }
 
     private fun buildSlotLyricPresentation(

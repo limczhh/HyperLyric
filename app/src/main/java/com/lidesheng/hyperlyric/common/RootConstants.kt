@@ -263,6 +263,12 @@ object RootConstants {
     const val KEY_HOOK_ANIM_ENABLE = "key_hook_anim_enable"
     const val KEY_HOOK_ANIM_ID = "key_hook_anim_id"
     const val KEY_HOOK_ANIM_SPEED_RATE = "key_hook_anim_speed_rate"
+    /** 极客：是否使用自定义动画草稿（[KEY_HOOK_ANIM_CUSTOM_DRAFT]）。 */
+    const val KEY_HOOK_ANIM_CUSTOM_ENABLED = "key_hook_anim_custom_enabled"
+    /** 极客：已应用的自定义动画草稿（JSON）。 */
+    const val KEY_HOOK_ANIM_CUSTOM_DRAFT = "key_hook_anim_custom_draft"
+    /** 极客：用户保存的自定义动画列表（JSON 数组，最多 10 个）。 */
+    const val KEY_HOOK_ANIM_USER_LIST = "key_hook_anim_user_list"
     const val KEY_HOOK_MARQUEE_MODE = "key_hook_marquee_mode"
     const val KEY_HOOK_MARQUEE_SPEED = "key_hook_marquee_speed"
     const val KEY_HOOK_MARQUEE_DELAY = "key_hook_marquee_delay"
@@ -749,7 +755,8 @@ object RootConstants {
     const val ISLAND_MUSIC_WAVE_STYLE_HIDDEN = 3
     const val DEFAULT_HOOK_ISLAND_MUSIC_WAVE_STYLE = ISLAND_MUSIC_WAVE_STYLE_DEFAULT
     const val DEFAULT_HOOK_ANIM_ENABLE = false
-    const val DEFAULT_HOOK_ANIM_ID = "default"
+    const val DEFAULT_HOOK_ANIM_ID = "fade"
+    const val DEFAULT_HOOK_ANIM_CUSTOM_ENABLED = false
     const val DEFAULT_HOOK_ANIM_SPEED_RATE = 100
     const val DEFAULT_HOOK_WORD_REVEAL_SPEED_RATE = 100
     val HOOK_ANIM_SPEED_RATES = listOf(75, 100, 125, 150, 175, 200, 300)

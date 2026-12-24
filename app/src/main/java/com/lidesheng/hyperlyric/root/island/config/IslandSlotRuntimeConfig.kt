@@ -3,6 +3,7 @@ package com.lidesheng.hyperlyric.root.island.config
 import android.content.SharedPreferences
 import com.lidesheng.hyperlyric.common.LyricTextColorStylePolicy
 import com.lidesheng.hyperlyric.common.RootConstants
+import com.lidesheng.hyperlyric.lyric.view.animation.LyricAnimSpec
 import com.lidesheng.hyperlyric.common.lyric.LyricContentDisplaySettings
 import com.lidesheng.hyperlyric.root.island.effects.color.StatusBarTextColorHooker
 import com.lidesheng.hyperlyric.root.island.host.IslandProbeUtils
@@ -29,7 +30,7 @@ internal data class IslandSlotRuntimeConfig(
     val lyricAlignment: Int,
     val musicInfoAlignment: Int,
     val lyricAnimationEnabled: Boolean,
-    val lyricAnimationId: String,
+    val lyricAnimationSpec: LyricAnimSpec,
     val lyricAnimationSpeedRate: Int,
     val lyricMarqueeEnabled: Boolean,
     val lyricMarqueeSpeed: Int,
@@ -116,7 +117,7 @@ internal data class IslandSlotRuntimeConfig(
         lyricAlignment,
         musicInfoAlignment,
         lyricAnimationEnabled,
-        lyricAnimationId,
+        lyricAnimationSpec.signature,
         lyricAnimationSpeedRate,
         lyricMarqueeEnabled,
         lyricMarqueeSpeed,

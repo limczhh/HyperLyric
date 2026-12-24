@@ -17,8 +17,6 @@ kotlinxSerializationJson = "1.6.3"
 kotlinxCoroutines = "1.9.0"
 retrofitSerializationConverter = "1.0.0"
 libxposed = "102.0.0"
-daimajia-animations = "2.4"
-daimajia-easing = "2.4"
 hiddenapibypass = "4.3"
 shizuku = "13.1.5"
 superlyricapi = "4.0"
@@ -77,10 +75,6 @@ superlyricapi = { group = "com.github.HChenX", name = "SuperLyricApi", version.r
 # --- Lyricon ---
 lyricon-central = { group = "io.github.proify.lyricon", name = "central", version.ref = "lyricon" }
 lyricon-subscriber = { group = "io.github.proify.lyricon", name = "subscriber", version.ref = "lyricon" }
-
-# --- 动画库 (YoYo) ---
-daimajia-animations = { group = "com.daimajia.androidanimations", name = "library", version.ref = "daimajia-animations" }
-daimajia-easing = { group = "com.daimajia.easing", name = "library", version.ref = "daimajia-easing" }
 
 [plugins]
 android-application = { id = "com.android.application", version.ref = "agp" }

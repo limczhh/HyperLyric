@@ -1,4 +1,4 @@
-﻿/*
+/*
  * Copyright 2026 Proify, Tomakino
  * Licensed under the Apache License, Version 2.0
  * http://www.apache.org/licenses/LICENSE-2.0
@@ -19,7 +19,7 @@ import androidx.core.view.forEach
 import com.lidesheng.hyperlyric.common.lyric.LyricSecondaryContent
 import com.lidesheng.hyperlyric.lyric.model.interfaces.IRichLyricLine
 import com.lidesheng.hyperlyric.lyric.view.line.LyricLineView
-import com.lidesheng.hyperlyric.lyric.view.yoyo.YoYoAnimation
+import com.lidesheng.hyperlyric.lyric.view.animation.LyricSwitchAnimator
 
 @SuppressLint("ViewConstructor")
 class RichLyricLineView(
@@ -379,7 +379,7 @@ class RichLyricLineView(
     }
 
     private fun resetAnimationState(target: View) {
-        YoYoAnimation.cancelAnimation(target)
+        LyricSwitchAnimator.cancelAnimation(target)
         target.alpha = 1f
         target.translationX = 0f
         target.translationY = 0f
@@ -577,7 +577,6 @@ class RichLyricLineView(
             .alpha(0f)
             .translationY(-main.height * 0.65f)
             .setDuration(NEXT_LINE_PROMOTION_DURATION)
-            .withLayer()
             .start()
         secondary.animate()
             .translationX(targetTranslationX)
@@ -585,7 +584,6 @@ class RichLyricLineView(
             .scaleX(targetScale)
             .scaleY(targetScale)
             .setDuration(NEXT_LINE_PROMOTION_DURATION)
-            .withLayer()
             .setListener(object : AnimatorListenerAdapter() {
                 override fun onAnimationEnd(animation: Animator) {
                     if (generation != nextLineTransitionGeneration) return
@@ -604,7 +602,6 @@ class RichLyricLineView(
             secondary.animate()
                 .alpha(1f)
                 .setDuration(NEXT_LINE_PREVIEW_FADE_DURATION)
-                .withLayer()
                 .setListener(null)
                 .start()
         }

@@ -1,0 +1,144 @@
+package com.lidesheng.hyperlyric.lyric.view.animation
+
+import android.animation.Animator
+import android.animation.AnimatorListenerAdapter
+import android.animation.AnimatorSet
+import android.animation.ObjectAnimator
+import android.view.View
+
+/**
+ * 歌词内容切换动画：先播放退出阶段，提交内容后再播放进入阶段。
+ *
+ * 并发语义：每次切换持有独立 token；取消、重入或 View 被 detach 后，
+ * 迟到的回调不会提交旧内容，也不会污染新动画的状态。
+ */
+object LyricSwitchAnimator {
+
+    private const val KEY_ANIM_LOCK = 0x7F_114514
+    private const val KEY_ANIM_HANDLE = 0x7F_191981
+
+    private fun resetView(target: View) {
+        target.alpha = 1f
+        target.translationX = 0f
+        target.translationY = 0f
+        target.scaleX = 1f
+        target.scaleY = 1f
+        target.rotation = 0f
+        target.rotationX = 0f
+        target.rotationY = 0f
+    }
+
+    private fun play(
+        target: View,
+        phase: LyricAnimPhase,
+        listener: Animator.AnimatorListener
+    ): AnimatorSet {
+        resetView(target)
+        val width = target.width.toFloat()
+        val height = target.height.toFloat()
+        target.pivotX = width * phase.pivotX
+        target.pivotY = height * phase.pivotY
+        if (!phase.rotationX.isConstant() || !phase.rotationY.isConstant() ||
+            phase.rotationX.from != 0f || phase.rotationY.from != 0f
+        ) {
+            // 翻转时拉远相机，避免透视变形过大
+            target.cameraDistance = maxOf(width, height, 1f) * 12f
+        }
+
+        val animators = ArrayList<Animator>(8)
+        fun add(property: android.util.Property<View, Float>, range: FloatRange, scale: Float = 1f) {
+            val from = range.from * scale
+            val to = range.to * scale
+            // 先应用起点，保证延迟期间显示的就是起始状态
+            property.set(target, from)
+            if (from != to) animators += ObjectAnimator.ofFloat(target, property, from, to)
+        }
+        add(View.ALPHA, phase.alpha)
+        add(View.TRANSLATION_X, phase.translationX, width)
+        add(View.TRANSLATION_Y, phase.translationY, height)
+        add(View.SCALE_X, phase.scaleX)
+        add(View.SCALE_Y, phase.scaleY)
+        add(View.ROTATION, phase.rotation)
+        add(View.ROTATION_X, phase.rotationX)
+        add(View.ROTATION_Y, phase.rotationY)
+
+        return AnimatorSet().apply {
+            if (animators.isEmpty()) {
+                // 没有任何属性变化时，用占位动画保证时长与回调语义不变
+                playTogether(ObjectAnimator.ofFloat(target, View.ALPHA, target.alpha, target.alpha))
+            } else {
+                playTogether(animators)
+            }
+            duration = phase.durationMs.toLong()
+            startDelay = phase.delayMs.toLong()
+            interpolator = phase.easing.create(phase.tension)
+            addListener(listener)
+            start()
+        }
+    }
+
+    fun <T : View> switchContent(
+        target: T,
+        outPhase: LyricAnimPhase,
+        inPhase: LyricAnimPhase,
+        action: (T) -> Unit
+    ) {
+        cancelAnimation(target)
+        if (target.parent == null || !target.isAttachedToWindow) {
+            action(target)
+            return
+        }
+        val token = Any()
+        target.setTag(KEY_ANIM_LOCK, token)
+
+        val outHandle = play(target, outPhase, object : AnimatorListenerAdapter() {
+            override fun onAnimationCancel(animation: Animator) {
+                if (target.getTag(KEY_ANIM_LOCK) === token) {
+                    target.setTag(KEY_ANIM_LOCK, null)
+                }
+            }
+
+            override fun onAnimationEnd(animation: Animator) {
+                if (target.getTag(KEY_ANIM_LOCK) !== token) return
+
+                action(target)
+                // The commit may detach the target or synchronously start another update.
+                if (target.getTag(KEY_ANIM_LOCK) !== token) return
+
+                val inHandle = play(target, inPhase, object : AnimatorListenerAdapter() {
+                    override fun onAnimationCancel(animation: Animator) {
+                        if (target.getTag(KEY_ANIM_LOCK) === token) {
+                            target.setTag(KEY_ANIM_LOCK, null)
+                        }
+                    }
+
+                    override fun onAnimationEnd(animation: Animator) {
+                        if (target.getTag(KEY_ANIM_LOCK) === token) {
+                            target.setTag(KEY_ANIM_LOCK, null)
+                            target.setTag(KEY_ANIM_HANDLE, null)
+                        }
+                    }
+                })
+
+                if (target.getTag(KEY_ANIM_LOCK) === token) {
+                    target.setTag(KEY_ANIM_HANDLE, inHandle)
+                }
+            }
+        })
+
+        if (target.getTag(KEY_ANIM_LOCK) === token) {
+            target.setTag(KEY_ANIM_HANDLE, outHandle)
+        }
+    }
+
+    fun cancelAnimation(target: View) {
+        val handle = target.getTag(KEY_ANIM_HANDLE) as? Animator
+        // Retire callbacks before cancel(), which may synchronously dispatch cancel/end.
+        target.setTag(KEY_ANIM_LOCK, null)
+        target.setTag(KEY_ANIM_HANDLE, null)
+        if (handle != null) {
+            handle.cancel()
+            resetView(target)
+        }
+    }
+}

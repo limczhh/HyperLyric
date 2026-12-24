@@ -4,6 +4,7 @@ import android.content.SharedPreferences
 import com.lidesheng.hyperlyric.common.GeekModePolicy
 import com.lidesheng.hyperlyric.common.color.LyricColorSettings
 import com.lidesheng.hyperlyric.common.RootConstants
+import com.lidesheng.hyperlyric.lyric.view.animation.LyricAnimationResolver
 import com.lidesheng.hyperlyric.common.StatusBarLyricPreferences
 import com.lidesheng.hyperlyric.common.SuperIslandContentStylePolicy
 import com.lidesheng.hyperlyric.common.SuperIslandWidthPolicy
@@ -256,10 +257,7 @@ internal object IslandSlotRuntimeConfigReader {
                 RootConstants.KEY_HOOK_ANIM_ENABLE,
                 RootConstants.DEFAULT_HOOK_ANIM_ENABLE
             ),
-            lyricAnimationId = prefs.getString(
-                RootConstants.KEY_HOOK_ANIM_ID,
-                RootConstants.DEFAULT_HOOK_ANIM_ID
-            ) ?: RootConstants.DEFAULT_HOOK_ANIM_ID,
+            lyricAnimationSpec = LyricAnimationResolver.resolve(prefs),
             lyricAnimationSpeedRate = RootConstants.normalizeHookAnimSpeedRate(
                 prefs.getInt(
                     RootConstants.KEY_HOOK_ANIM_SPEED_RATE,
@@ -438,7 +436,7 @@ internal object IslandSlotRuntimeConfigReader {
             "pause=${config.pauseBehavior}",
             "text=${config.textSizeSp}/${config.textSizeRatio}/${config.fontWeight}/${config.fontItalic}",
             "alignment=${config.musicInfoAlignment}/${config.lyricAlignment}",
-            "animation=${config.lyricAnimationEnabled}:${config.lyricAnimationId}:${config.lyricAnimationSpeedRate}",
+            "animation=${config.lyricAnimationEnabled}:${config.lyricAnimationSpec.id}:${config.lyricAnimationSpeedRate}",
             "wordReveal=${config.wordEffect}:${config.wordRevealAnimation}:${config.wordRevealSpeedRate}",
             "marquee=${config.lyricMarqueeEnabled}:${config.lyricMarqueeSpeed}",
             "metadataMarquee=${config.metadataMarqueeEnabled}:${config.metadataMarqueeSpeed}",

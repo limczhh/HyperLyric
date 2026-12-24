@@ -2,6 +2,7 @@ package com.lidesheng.hyperlyric.common
 
 import android.content.SharedPreferences
 import com.lidesheng.hyperlyric.common.color.LyricColorSettings
+import com.lidesheng.hyperlyric.lyric.view.animation.LyricAnimSpecCodec
 import kotlin.math.abs
 
 /**
@@ -18,6 +19,7 @@ import kotlin.math.abs
  * 8. 歌词显示「仅显示翻译/罗马音」「原词和翻译/罗马音对调位置」「尾奏超时时长」「占位符时长」「长间奏时长」
  * 9. 歌词增强缓存上限（AMLL TTML / AI 翻译）
  * 10. 状态栏歌词「图标插入位置」「布局插入位置」「显示内容」
+ * 11. 歌词切换动画自定义（自定义开关、草稿；已保存的自定义动画列表重置时保留）
  */
 object GeekModePolicy {
     private const val FLOAT_EPSILON = 0.0001f
@@ -297,6 +299,15 @@ object GeekModePolicy {
             return true
         }
 
+        if (prefs.getBoolean(
+                RootConstants.KEY_HOOK_ANIM_CUSTOM_ENABLED,
+                RootConstants.DEFAULT_HOOK_ANIM_CUSTOM_ENABLED
+            ) != RootConstants.DEFAULT_HOOK_ANIM_CUSTOM_ENABLED ||
+            LyricAnimSpecCodec.isUserId(prefs.getString(RootConstants.KEY_HOOK_ANIM_ID, null))
+        ) {
+            return true
+        }
+
         return false
     }
 
@@ -438,6 +449,15 @@ object GeekModePolicy {
             RootConstants.KEY_HOOK_ISLAND_MEDIA_CARD_SWITCHER_MAX_COUNT,
             RootConstants.DEFAULT_HOOK_ISLAND_MEDIA_CARD_SWITCHER_MAX_COUNT
         )
+        editor.putBoolean(
+            RootConstants.KEY_HOOK_ANIM_CUSTOM_ENABLED,
+            RootConstants.DEFAULT_HOOK_ANIM_CUSTOM_ENABLED
+        )
+        editor.remove(RootConstants.KEY_HOOK_ANIM_CUSTOM_DRAFT)
+        // 已保存的自定义动画列表属于用户资产，重置时保留；仅当当前选中项是自定义动画时回退默认预设。
+        if (LyricAnimSpecCodec.isUserId(prefs.getString(RootConstants.KEY_HOOK_ANIM_ID, null))) {
+            editor.putString(RootConstants.KEY_HOOK_ANIM_ID, RootConstants.DEFAULT_HOOK_ANIM_ID)
+        }
         editor.apply()
         PrefsBridge.syncAllToRemote()
     }

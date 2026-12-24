@@ -31,11 +31,6 @@ object LicenseProvider {
             LicenseItem("HyperIsland", "1812z", "https://github.com/1812z/HyperIsland"),
             LicenseItem("KernelSU", "tiann", "https://github.com/tiann/KernelSU"),
             LicenseItem(
-                "AndroidAnimations",
-                "daimajia",
-                "https://github.com/daimajia/AndroidAnimations"
-            ),
-            LicenseItem(
                 "HiddenApiBypass",
                 "LSPosed",
                 "https://github.com/LSPosed/AndroidHiddenApiBypass"
