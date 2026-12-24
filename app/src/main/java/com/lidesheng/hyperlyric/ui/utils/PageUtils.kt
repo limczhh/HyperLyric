@@ -712,9 +712,10 @@ fun AdaptiveBottomSheet(
     title: String?,
     onDismissRequest: () -> Unit,
     modifier: Modifier = Modifier,
-    backgroundColor: Color = MiuixTheme.colorScheme.surface,
     enableNestedScroll: Boolean = true,
+    allowDismiss: Boolean = true,
     insideMargin: DpSize = GlassBottomSheetDefaults.InsideMargin,
+    defaultWindowInsetsPadding: Boolean = true,
     scrollOffset: (() -> Float)? = null,
     startAction: @Composable (() -> Unit)? = null,
     endAction: @Composable (() -> Unit)? = null,
@@ -731,12 +732,13 @@ fun AdaptiveBottomSheet(
             backdrop = if (isBlurActive) rawBackdrop else null,
             modifier = modifier,
             enableNestedScroll = enableNestedScroll,
+            allowDismiss = allowDismiss,
             progressiveBlur = isBlurActive,
             title = title,
             startAction = startAction,
             endAction = endAction,
             insideMargin = insideMargin,
-            containerColor = backgroundColor,
+            defaultWindowInsetsPadding = defaultWindowInsetsPadding,
             onDismissFinished = onDismissFinished,
             scrollOffset = scrollOffset,
             content = { innerPadding ->
@@ -753,9 +755,11 @@ fun AdaptiveBottomSheet(
             show = show,
             title = title,
             modifier = modifier,
-            backgroundColor = backgroundColor,
+            backgroundColor = MiuixTheme.colorScheme.surface,
             dimColor = MiuixTheme.colorScheme.windowDimming,
             insideMargin = insideMargin,
+            defaultWindowInsetsPadding = defaultWindowInsetsPadding,
+            allowDismiss = allowDismiss,
             enableNestedScroll = enableNestedScroll,
             startAction = startAction,
             endAction = endAction,
@@ -771,6 +775,32 @@ fun AdaptiveBottomSheet(
                 }
             },
         )
+    }
+}
+
+@Composable
+fun AdaptiveBottomSheetIconButton(
+    symbol: VariableSymbol,
+    contentDescription: String?,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    if (LocalGlassStyle.current) {
+        GlassIconButton(onClick = onClick, modifier = modifier) {
+            Icon(
+                imageVector = symbol.toImageVector(),
+                contentDescription = contentDescription,
+                tint = MiuixTheme.colorScheme.onSurface,
+            )
+        }
+    } else {
+        AdaptiveIconButton(onClick = onClick, modifier = modifier) {
+            AdaptiveTopBarIcon(
+                symbol = symbol,
+                contentDescription = contentDescription,
+                tint = MiuixTheme.colorScheme.onSurface,
+            )
+        }
     }
 }
 

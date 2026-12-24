@@ -33,6 +33,7 @@ import com.lidesheng.hyperlyric.common.lyric.LyricSecondaryContent
 import com.lidesheng.hyperlyric.ui.component.ReorderableCheckboxItem
 import com.lidesheng.hyperlyric.ui.component.ReorderableCheckboxList
 import com.lidesheng.hyperlyric.ui.utils.AdaptiveBottomSheet
+import com.lidesheng.hyperlyric.ui.utils.AdaptiveBottomSheetIconButton
 import com.lidesheng.hyperlyric.ui.utils.AdaptiveIconButton
 import com.lidesheng.hyperlyric.ui.utils.AdaptiveTopBarIcon
 import com.lidesheng.hyperlyric.ui.utils.adaptiveBottomSheetCardColors
@@ -652,20 +653,13 @@ internal fun LyricContentDisplayBottomSheet(
         show = show,
         modifier = Modifier.heightIn(max = maxSheetHeight),
         title = stringResource(id = R.string.title_double_line_content),
-        backgroundColor = MiuixTheme.colorScheme.surface,
         enableNestedScroll = false,
         scrollOffset = {
             if (listState.firstVisibleItemIndex > 0) 1000f
             else listState.firstVisibleItemScrollOffset.toFloat()
         },
         startAction = {
-            AdaptiveIconButton(onClick = onDismiss) {
-                AdaptiveTopBarIcon(
-                    symbol = MiuixIcons.Symbol.Close1,
-                    contentDescription = stringResource(id = R.string.cancel),
-                    tint = MiuixTheme.colorScheme.onSurface
-                )
-            }
+            AdaptiveBottomSheetIconButton(symbol = MiuixIcons.Symbol.Close1, contentDescription = stringResource(id = R.string.cancel), onClick = { onDismiss() })
         },
         endAction = {
             AdaptiveIconButton(

@@ -292,8 +292,8 @@ private fun LazyListScope.settingsSections(
                             .fillMaxWidth()
                             .padding(innerPadding)
                             .navigationBarsPadding()
-                            .padding(bottom = 16.dp)
-                            .verticalScroll(rememberScrollState()),
+                            .verticalScroll(rememberScrollState())
+                            .padding(bottom = 16.dp),
                         verticalArrangement = Arrangement.spacedBy(12.dp),
                     ) {
                         introLines.forEach { intro ->

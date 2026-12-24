@@ -91,6 +91,7 @@ import top.yukonga.miuix.kmp.icon.symbol.Ok
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 import top.yukonga.miuix.kmp.preference.ArrowPreference
 import com.lidesheng.hyperlyric.ui.utils.AdaptiveBottomSheet
+import com.lidesheng.hyperlyric.ui.utils.AdaptiveBottomSheetIconButton
 import com.lidesheng.hyperlyric.ui.utils.adaptiveBottomSheetCardColors
 
 @SuppressLint("BatteryLife")
@@ -409,12 +410,7 @@ fun DynamicIslandNotificationPage() {
                         }
                     },
                     actions = {
-                        AdaptiveIconButton(onClick = { showHelpDialog = true }) {
-                            AdaptiveTopBarIcon(
-                                symbol = MiuixIcons.Symbol.Help,
-                                contentDescription = stringResource(R.string.title_help),
-                            )
-                        }
+                        AdaptiveBottomSheetIconButton(symbol = MiuixIcons.Symbol.Help, contentDescription = stringResource(R.string.title_help), onClick = { showHelpDialog = true })
                     },
                     bottomContent = {
                         AdaptiveTabRow(
@@ -839,24 +835,11 @@ fun DynamicIslandNotificationPage() {
     AdaptiveBottomSheet(
         show = showPermissionSheet,
         title = stringResource(R.string.sheet_permission_title),
-        backgroundColor = MiuixTheme.colorScheme.surface,
         startAction = {
-            AdaptiveIconButton(onClick = { showPermissionSheet = false }) {
-                AdaptiveTopBarIcon(
-                    symbol = MiuixIcons.Symbol.Close1,
-                    contentDescription = stringResource(R.string.close),
-                    tint = MiuixTheme.colorScheme.onSurface
-                )
-            }
+            AdaptiveBottomSheetIconButton(symbol = MiuixIcons.Symbol.Close1, contentDescription = stringResource(R.string.close), onClick = { showPermissionSheet = false })
         },
         endAction = {
-            AdaptiveIconButton(onClick = confirmPermissionSheet) {
-                AdaptiveTopBarIcon(
-                    symbol = MiuixIcons.Symbol.Ok,
-                    contentDescription = stringResource(R.string.confirm),
-                    tint = MiuixTheme.colorScheme.onSurface
-                )
-            }
+            AdaptiveBottomSheetIconButton(symbol = MiuixIcons.Symbol.Ok, contentDescription = stringResource(R.string.confirm), onClick = { confirmPermissionSheet() })
         },
         onDismissRequest = { showPermissionSheet = false }
     ) { innerPadding ->
