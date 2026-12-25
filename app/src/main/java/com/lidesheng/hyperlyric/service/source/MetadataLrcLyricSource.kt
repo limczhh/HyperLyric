@@ -1,7 +1,7 @@
 package com.lidesheng.hyperlyric.service.source
 
-import com.lidesheng.hyperlyric.common.lyric.LrcParser
-import com.lidesheng.hyperlyric.lyric.LrcLine
+import com.lidesheng.hyperlyric.service.utils.LrcParser
+import com.lidesheng.hyperlyric.service.lyric.LrcLine
 
 class MetadataLrcLyricSource : ServiceLyricSource {
     override val id = "lyric"

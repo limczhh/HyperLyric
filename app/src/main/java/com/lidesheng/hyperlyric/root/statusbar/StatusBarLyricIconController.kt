@@ -7,7 +7,7 @@ import android.view.animation.LinearInterpolator
 import android.widget.ImageView
 import android.widget.LinearLayout
 import com.lidesheng.hyperlyric.common.RootConstants
-import com.lidesheng.hyperlyric.root.MonochromeAppIconAssets
+import com.lidesheng.hyperlyric.common.media.MonochromeAppIconAssets
 
 /** Owns the optional status-bar lyric icon and its small playback animation. */
 internal class StatusBarLyricIconController(

@@ -49,31 +49,31 @@ import com.lidesheng.hyperlyric.ui.component.AdaptiveDialogButtonRole
 import com.lidesheng.hyperlyric.ui.component.dialogButtonSpacing
 import com.lidesheng.hyperlyric.ui.navigation.LocalNavigator
 import com.lidesheng.hyperlyric.ui.navigation.Route
-import com.lidesheng.hyperlyric.ui.utils.BlurredBar
+import com.lidesheng.hyperlyric.ui.component.BlurredBar
 import com.lidesheng.hyperlyric.ui.utils.LocalGlassStyle
 import com.lidesheng.hyperlyric.ui.utils.pageScrollModifiers
 import com.lidesheng.hyperlyric.ui.utils.rememberBlurBackdrop
 import top.yukonga.miuix.kmp.basic.Card
 import top.yukonga.miuix.kmp.basic.Icon
-import com.lidesheng.hyperlyric.ui.utils.AdaptiveIconButton
-import com.lidesheng.hyperlyric.ui.utils.adaptiveBackIcon
+import com.lidesheng.hyperlyric.ui.component.AdaptiveIconButton
+import com.lidesheng.hyperlyric.ui.component.adaptiveBackIcon
 import top.yukonga.miuix.kmp.basic.MiuixScrollBehavior
 import top.yukonga.miuix.kmp.basic.Scaffold
 import top.yukonga.miuix.kmp.basic.SmallTitle
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.basic.SnackbarHost
 import top.yukonga.miuix.kmp.basic.SnackbarHostState
-import com.lidesheng.hyperlyric.ui.utils.AdaptiveTopAppBar
-import com.lidesheng.hyperlyric.ui.utils.AdaptiveBottomSheet
-import com.lidesheng.hyperlyric.ui.utils.adaptiveBottomSheetCardColors
-import com.lidesheng.hyperlyric.ui.utils.adaptiveBottomSheetCardColors
+import com.lidesheng.hyperlyric.ui.component.AdaptiveTopAppBar
+import com.lidesheng.hyperlyric.ui.component.AdaptiveBottomSheet
+import com.lidesheng.hyperlyric.ui.component.adaptiveBottomSheetCardColors
+import com.lidesheng.hyperlyric.ui.component.adaptiveBottomSheetCardColors
 import top.yukonga.miuix.kmp.blur.layerBackdrop
 import top.yukonga.miuix.kmp.icon.MiuixIcons
 import top.yukonga.miuix.kmp.icon.symbol.Help
 import top.yukonga.miuix.kmp.symbol.rememberSymbolPainter
 import top.yukonga.miuix.kmp.preference.ArrowPreference
 import top.yukonga.miuix.kmp.preference.SwitchPreference
-import com.lidesheng.hyperlyric.ui.utils.AdaptiveOverlayDropdownPreference
+import com.lidesheng.hyperlyric.ui.component.AdaptiveOverlayDropdownPreference
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 
 private fun setExcludeFromRecents(context: Context, exclude: Boolean) {
@@ -95,7 +95,7 @@ fun SettingsPage() {
     val lazyListState = rememberLazyListState()
     val snackbarHostState = remember { SnackbarHostState() }
     val backupRestoreHelper =
-        com.lidesheng.hyperlyric.utils.rememberBackupRestoreHelper(snackbarHostState)
+        com.lidesheng.hyperlyric.ui.utils.rememberBackupRestoreHelper(snackbarHostState)
 
     Scaffold(
         snackbarHost = { SnackbarHost(state = snackbarHostState) },
@@ -138,7 +138,7 @@ fun SettingsPage() {
 }
 
 private fun LazyListScope.settingsSections(
-    backupRestoreHelper: com.lidesheng.hyperlyric.utils.BackupRestoreHelper
+    backupRestoreHelper: com.lidesheng.hyperlyric.ui.utils.BackupRestoreHelper
 ) {
     item(key = "personalization_title") {
         SmallTitle(text = stringResource(R.string.title_personalization))

@@ -50,12 +50,12 @@ import androidx.compose.ui.unit.dp
 import androidx.core.content.edit
 import com.lidesheng.hyperlyric.R
 import com.lidesheng.hyperlyric.common.UIConstants
-import com.lidesheng.hyperlyric.ui.page.hooksettings.lyrics.common.XposedLyricSettingPage
-import com.lidesheng.hyperlyric.ui.utils.AdaptiveBottomSheet
-import com.lidesheng.hyperlyric.ui.utils.adaptiveBottomSheetCardColors
-import com.lidesheng.hyperlyric.ui.utils.AdaptiveOverlayDropdownPreference
+import com.lidesheng.hyperlyric.ui.page.hooksettings.lyrics.XposedLyricSettingPage
+import com.lidesheng.hyperlyric.ui.component.AdaptiveBottomSheet
+import com.lidesheng.hyperlyric.ui.component.adaptiveBottomSheetCardColors
+import com.lidesheng.hyperlyric.ui.component.AdaptiveOverlayDropdownPreference
 import com.lidesheng.hyperlyric.ui.utils.AppIconManager
-import com.lidesheng.hyperlyric.ui.utils.AppUtils
+import com.lidesheng.hyperlyric.utils.AppUtils
 import com.lidesheng.hyperlyric.ui.utils.LocalGlassStyle
 import com.lidesheng.hyperlyric.ui.utils.LocalUiStyle
 import top.yukonga.miuix.kmp.basic.Card

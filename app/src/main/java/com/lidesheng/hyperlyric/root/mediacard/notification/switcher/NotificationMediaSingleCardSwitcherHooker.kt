@@ -7,7 +7,7 @@ import android.view.MotionEvent
 import android.view.View
 import android.view.ViewConfiguration
 import com.lidesheng.hyperlyric.common.RootConstants
-import com.lidesheng.hyperlyric.root.HookRuntimeRegistry
+import com.lidesheng.hyperlyric.root.HookRuntimeContext
 import com.lidesheng.hyperlyric.root.mediacard.MediaCardRuntimeConfig
 import com.lidesheng.hyperlyric.root.mediacard.notification.NotificationMediaHostClasses
 import com.lidesheng.hyperlyric.root.mediacard.notification.NotificationMediaCoverStyleHooker
@@ -458,7 +458,7 @@ internal object NotificationMediaSingleCardSwitcherHooker {
     private fun rollbackHooks(module: XposedModule, handles: List<HookHandle>) {
         handles.asReversed().forEach { handle ->
             try {
-                HookRuntimeRegistry.forget(module, handle)
+                HookRuntimeContext.forgetHook(module, handle)
                 handle.unhook()
             } catch (error: Exception) {
                 HookLogger.e(TAG, "回滚单卡片横滑 Hook 失败", error)

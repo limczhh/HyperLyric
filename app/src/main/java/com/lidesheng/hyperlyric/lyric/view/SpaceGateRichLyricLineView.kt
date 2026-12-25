@@ -16,8 +16,8 @@ import android.view.View
 import android.widget.LinearLayout
 import androidx.core.graphics.withScale
 import androidx.core.view.forEach
-import com.lidesheng.hyperlyric.common.lyric.LyricSecondaryContent
-import com.lidesheng.hyperlyric.common.lyric.METADATA_SPLIT_LYRIC_FRAGMENT
+import com.lidesheng.hyperlyric.lyric.policy.LyricSecondaryContent
+import com.lidesheng.hyperlyric.lyric.policy.METADATA_SPLIT_LYRIC_FRAGMENT
 import com.lidesheng.hyperlyric.lyric.model.LyricMetadata
 import com.lidesheng.hyperlyric.lyric.model.interfaces.IRichLyricLine
 import com.lidesheng.hyperlyric.lyric.view.line.SpaceGateLyricLineView

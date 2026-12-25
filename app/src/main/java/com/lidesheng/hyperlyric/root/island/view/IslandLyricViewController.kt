@@ -4,7 +4,7 @@ import android.view.View
 import android.view.ViewGroup
 import com.lidesheng.hyperlyric.lyric.view.RichLyricLineView
 import com.lidesheng.hyperlyric.lyric.view.SpaceGateRichLyricLineView
-import com.lidesheng.hyperlyric.root.LyriconDataBridge
+import com.lidesheng.hyperlyric.root.bridge.LyriconDataBridge
 
 /**
  * Applies playback state to one injected island projection.

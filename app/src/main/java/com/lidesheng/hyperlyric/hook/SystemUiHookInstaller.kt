@@ -5,9 +5,10 @@ import android.content.SharedPreferences
 import com.lidesheng.hyperlyric.common.GeekModePolicy
 import com.lidesheng.hyperlyric.common.RootConstants
 import com.lidesheng.hyperlyric.common.StatusBarLyricPreferences
-import com.lidesheng.hyperlyric.root.UnlockFocusWhitelist
-import com.lidesheng.hyperlyric.root.UnlockIslandWhitelist
-import com.lidesheng.hyperlyric.root.island.effects.color.StatusBarTextColorHooker
+import com.lidesheng.hyperlyric.root.SystemUiEnhancementGate
+import com.lidesheng.hyperlyric.root.whitelist.UnlockFocusWhitelist
+import com.lidesheng.hyperlyric.root.whitelist.UnlockIslandWhitelist
+import com.lidesheng.hyperlyric.root.statusbar.StatusBarTextColorHooker
 import com.lidesheng.hyperlyric.root.island.hooks.MediaIslandMiniWindowCompatHooker
 import com.lidesheng.hyperlyric.root.island.hooks.SystemUIHookRegistry
 import com.lidesheng.hyperlyric.root.managedHook

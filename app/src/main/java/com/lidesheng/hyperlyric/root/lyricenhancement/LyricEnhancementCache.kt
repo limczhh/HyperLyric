@@ -3,9 +3,9 @@ package com.lidesheng.hyperlyric.root.lyricenhancement
 import android.content.ContentValues
 import android.content.Context
 import android.database.sqlite.SQLiteDatabase
-import com.lidesheng.hyperlyric.common.LyricEnhancementCacheDetail
-import com.lidesheng.hyperlyric.common.LyricEnhancementCacheEntry
-import com.lidesheng.hyperlyric.common.LyricEnhancementCachePageResult
+import com.lidesheng.hyperlyric.common.enhancement.LyricEnhancementCacheDetail
+import com.lidesheng.hyperlyric.common.enhancement.LyricEnhancementCacheEntry
+import com.lidesheng.hyperlyric.common.enhancement.LyricEnhancementCachePageResult
 import com.lidesheng.hyperlyric.root.utils.HookLogger
 import org.json.JSONArray
 import org.json.JSONObject

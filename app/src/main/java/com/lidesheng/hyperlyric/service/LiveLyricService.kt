@@ -6,9 +6,9 @@ import android.graphics.Color
 import android.graphics.Paint
 import android.graphics.Typeface
 import android.service.notification.NotificationListenerService
-import com.lidesheng.hyperlyric.common.lyric.LyricSplitter
-import com.lidesheng.hyperlyric.lyric.ConfigRepository
-import com.lidesheng.hyperlyric.lyric.DynamicLyricData
+import com.lidesheng.hyperlyric.service.utils.LyricSplitter
+import com.lidesheng.hyperlyric.service.lyric.ConfigRepository
+import com.lidesheng.hyperlyric.service.lyric.DynamicLyricData
 import com.lidesheng.hyperlyric.service.source.AppLyricSink
 import com.lidesheng.hyperlyric.service.source.MetadataSource
 import com.lidesheng.hyperlyric.utils.LogManager

@@ -4,7 +4,7 @@ import android.content.Context
 import android.util.AttributeSet
 import android.view.View
 import android.view.ViewGroup
-import com.lidesheng.hyperlyric.root.HookRuntimeRegistry
+import com.lidesheng.hyperlyric.root.HookRuntimeContext
 import com.lidesheng.hyperlyric.root.managedHook
 import com.lidesheng.hyperlyric.root.mediacard.notification.background.NotificationMediaBackgroundController
 import com.lidesheng.hyperlyric.root.utils.HookLogger
@@ -69,7 +69,7 @@ internal object NotificationMediaMaterialBridge {
         }.onFailure { error ->
             handles.forEach { handle ->
                 runCatching { handle.unhook() }
-                HookRuntimeRegistry.forget(module, handle)
+                HookRuntimeContext.forgetHook(module, handle)
             }
             HookLogger.w(TAG, "通知中心原生材质接口不可用", error)
         }.getOrDefault(false)

@@ -1,6 +1,6 @@
 package com.lidesheng.hyperlyric.service.source
 
-import com.lidesheng.hyperlyric.lyric.LrcLine
+import com.lidesheng.hyperlyric.service.lyric.LrcLine
 
 class AutoLyricSource(
     private val lyricInfoSource: ServiceLyricSource,

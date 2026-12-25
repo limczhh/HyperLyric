@@ -1,11 +1,11 @@
 package com.lidesheng.hyperlyric.root.island.content
 
-import com.lidesheng.hyperlyric.common.lyric.LyricContentDisplaySettings
-import com.lidesheng.hyperlyric.common.lyric.LyricPresentation
-import com.lidesheng.hyperlyric.common.lyric.LyricPresentationResolver
-import com.lidesheng.hyperlyric.common.lyric.LyricSecondaryContent
-import com.lidesheng.hyperlyric.common.lyric.METADATA_KEY_ALIGNMENT_RESOLVED
-import com.lidesheng.hyperlyric.common.lyric.METADATA_SPLIT_LYRIC_FRAGMENT
+import com.lidesheng.hyperlyric.lyric.policy.LyricContentDisplaySettings
+import com.lidesheng.hyperlyric.lyric.policy.LyricPresentation
+import com.lidesheng.hyperlyric.lyric.policy.LyricPresentationResolver
+import com.lidesheng.hyperlyric.lyric.policy.LyricSecondaryContent
+import com.lidesheng.hyperlyric.lyric.policy.METADATA_KEY_ALIGNMENT_RESOLVED
+import com.lidesheng.hyperlyric.lyric.policy.METADATA_SPLIT_LYRIC_FRAGMENT
 import com.lidesheng.hyperlyric.lyric.model.LyricMetadata
 import com.lidesheng.hyperlyric.lyric.model.LyricWord
 import com.lidesheng.hyperlyric.lyric.model.RichLyricLine

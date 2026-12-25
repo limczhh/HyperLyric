@@ -3,7 +3,7 @@ package com.lidesheng.hyperlyric.root.island.hooks
 import android.content.SharedPreferences
 import android.graphics.Bitmap
 import android.view.View
-import com.lidesheng.hyperlyric.root.LyriconDataBridge
+import com.lidesheng.hyperlyric.root.bridge.LyriconDataBridge
 import com.lidesheng.hyperlyric.root.island.content.IslandMetadataContentAssembler
 import com.lidesheng.hyperlyric.root.media.CurrentMediaInfoResolver
 import com.lidesheng.hyperlyric.root.utils.HookLogger

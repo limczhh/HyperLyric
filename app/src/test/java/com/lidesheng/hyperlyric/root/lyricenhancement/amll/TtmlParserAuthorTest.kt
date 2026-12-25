@@ -1,6 +1,6 @@
 package com.lidesheng.hyperlyric.root.lyricenhancement.amll
 
-import com.lidesheng.hyperlyric.common.lyric.METADATA_KEY_TTML_AUTHOR
+import com.lidesheng.hyperlyric.lyric.policy.METADATA_KEY_TTML_AUTHOR
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertSame

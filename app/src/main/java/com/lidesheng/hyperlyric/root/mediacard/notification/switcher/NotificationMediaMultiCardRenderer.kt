@@ -14,7 +14,7 @@ import android.view.ViewConfiguration
 import android.widget.FrameLayout
 import android.widget.HorizontalScrollView
 import android.widget.LinearLayout
-import com.lidesheng.hyperlyric.hook.HookEntry
+import com.lidesheng.hyperlyric.root.HookRuntimeContext
 import com.lidesheng.hyperlyric.root.mediacard.notification.NotificationMediaMaterialBridge
 import com.lidesheng.hyperlyric.root.mediacard.notification.NotificationMediaHostApi
 import com.lidesheng.hyperlyric.root.mediacard.progress.view.SpringInterpolator
@@ -400,7 +400,7 @@ internal class NotificationMediaMultiCardRenderer(
 
     private val nativeFactory by lazy {
         val holderAllocator by lazy {
-            requireNotNull(HookEntry.instance).getInvoker(Any::class.java.getDeclaredConstructor())
+            requireNotNull(HookRuntimeContext.module).getInvoker(Any::class.java.getDeclaredConstructor())
         }
         NotificationMediaNativeFactory(layoutController, templateController) { clazz ->
             holderAllocator.newInstanceSpecial(clazz)

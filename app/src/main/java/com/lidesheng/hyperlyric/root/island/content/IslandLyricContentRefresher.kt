@@ -4,8 +4,8 @@ import android.content.SharedPreferences
 import android.view.ViewGroup
 import com.lidesheng.hyperlyric.common.RootConstants
 import com.lidesheng.hyperlyric.common.media.MediaMetadataHelper
-import com.lidesheng.hyperlyric.hook.HookEntry
-import com.lidesheng.hyperlyric.root.LyriconDataBridge
+import com.lidesheng.hyperlyric.root.HookRuntimeContext
+import com.lidesheng.hyperlyric.root.bridge.LyriconDataBridge
 import com.lidesheng.hyperlyric.root.island.config.IslandSlotRuntimeConfig
 import com.lidesheng.hyperlyric.root.island.host.IslandProbeUtils
 import com.lidesheng.hyperlyric.root.island.sizing.IslandDynamicWidthCoordinator
@@ -25,7 +25,7 @@ internal object IslandLyricContentRefresher {
         rootView: ViewGroup,
         playbackActive: Boolean
     ): Boolean {
-        val prefs = HookEntry.instance?.prefs ?: run {
+        val prefs = HookRuntimeContext.prefs ?: run {
             HookLogger.dState(
                 stateId = "IslandLyricContentRefresher:${System.identityHashCode(rootView)}:prefs",
                 tag = "IslandLyricContentRefresher",

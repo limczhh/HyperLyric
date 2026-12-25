@@ -7,8 +7,8 @@ import com.lidesheng.hyperlyric.common.LyricTextColorStylePolicy
 import com.lidesheng.hyperlyric.common.RootConstants
 import com.lidesheng.hyperlyric.common.SuperIslandContentStylePolicy
 import com.lidesheng.hyperlyric.common.media.MediaMetadataHelper
-import com.lidesheng.hyperlyric.hook.HookEntry
-import com.lidesheng.hyperlyric.root.LyriconDataBridge
+import com.lidesheng.hyperlyric.root.HookRuntimeContext
+import com.lidesheng.hyperlyric.root.bridge.LyriconDataBridge
 import com.lidesheng.hyperlyric.root.island.config.IslandSlotRuntimeConfig
 import com.lidesheng.hyperlyric.root.island.content.SlotContentCoordinator
 import com.lidesheng.hyperlyric.root.island.content.IslandSlotStyleAssembler
@@ -242,7 +242,7 @@ internal object IslandContentUpdateCoordinator {
                     expectedPresentationRevision
                 )
             ) return@forEach
-            val prefs = HookEntry.instance?.prefs ?: return@forEach
+            val prefs = HookRuntimeContext.prefs ?: return@forEach
             update(
                 token.root,
                 packageName,

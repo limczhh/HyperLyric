@@ -29,19 +29,18 @@ import com.lidesheng.hyperlyric.ui.page.SettingsPage
 import com.lidesheng.hyperlyric.ui.page.ThemeSettingsPage
 import com.lidesheng.hyperlyric.ui.page.SetupPage
 import com.lidesheng.hyperlyric.ui.page.hooksettings.LyricAnimationPage
-import com.lidesheng.hyperlyric.ui.page.hooksettings.LyricSettingsPage
 import com.lidesheng.hyperlyric.ui.page.hooksettings.LyricSourcePage
 import com.lidesheng.hyperlyric.ui.page.hooksettings.SuperIslandSettingsPage
 import com.lidesheng.hyperlyric.ui.page.hooksettings.StatusBarLyricSettingsPage
-import com.lidesheng.hyperlyric.ui.page.hooksettings.lyrics.contentlayout.LyricContentPage
-import com.lidesheng.hyperlyric.ui.page.hooksettings.lyrics.contentlayout.MusicInfoPage
-import com.lidesheng.hyperlyric.ui.page.hooksettings.lyrics.display.LyricDisplayPage
-import com.lidesheng.hyperlyric.ui.page.hooksettings.lyrics.verbatim.VerbatimLyricPage
+import com.lidesheng.hyperlyric.ui.page.hooksettings.lyrics.LyricContentPage
+import com.lidesheng.hyperlyric.ui.page.hooksettings.lyrics.MusicInfoPage
+import com.lidesheng.hyperlyric.ui.page.hooksettings.lyrics.LyricDisplayPage
+import com.lidesheng.hyperlyric.ui.page.hooksettings.lyrics.VerbatimLyricPage
 import com.lidesheng.hyperlyric.ui.page.hooksettings.media.MediaCardSettingsPage
-import com.lidesheng.hyperlyric.ui.page.hooksettings.media.aod.AlwaysOnDisplayPage
-import com.lidesheng.hyperlyric.ui.page.hooksettings.media.controlcenter.ControlCenterMediaCardPage
-import com.lidesheng.hyperlyric.ui.page.hooksettings.media.island.IslandExpandedMediaCardPage
-import com.lidesheng.hyperlyric.ui.page.hooksettings.media.notification.NotificationCenterMediaCardPage
+import com.lidesheng.hyperlyric.ui.page.hooksettings.media.AlwaysOnDisplayPage
+import com.lidesheng.hyperlyric.ui.page.hooksettings.media.ControlCenterMediaCardPage
+import com.lidesheng.hyperlyric.ui.page.hooksettings.media.IslandExpandedMediaCardPage
+import com.lidesheng.hyperlyric.ui.page.hooksettings.media.NotificationCenterMediaCardPage
 import com.lidesheng.hyperlyric.ui.page.lyricenhancement.LyricEnhancementPage
 import com.lidesheng.hyperlyric.ui.page.lyricenhancement.LyricEnhancementSettingsPage
 import com.lidesheng.hyperlyric.ui.page.lyricenhancement.AiTranslationCachePage
@@ -97,7 +96,6 @@ fun AppNavigation(startRoute: Route) {
                     entry<Route.HookSettings> { HookSettingsPage() }
                     entry<Route.LyricSource> { LyricSourcePage() }
                     entry<Route.LyricAnimation> { LyricAnimationPage() }
-                    entry<Route.LyricSettings> { LyricSettingsPage() }
                     entry<Route.LyricDisplay> { LyricDisplayPage() }
                     entry<Route.MusicInfoSettings> { MusicInfoPage() }
                     entry<Route.LyricContentSettings> { LyricContentPage() }

@@ -1,6 +1,5 @@
 package com.lidesheng.hyperlyric.ui.utils
 
-import android.app.LocaleManager
 import android.content.Context
 import android.content.res.Configuration
 import android.content.res.Resources
@@ -25,13 +24,6 @@ object LocaleUtils {
     const val LANGUAGE_SIMPLIFIED_CHINESE = 1
     const val LANGUAGE_ENGLISH = 2
     const val LANGUAGE_ARABIC = 3
-
-    fun clearLegacyPlatformLocale(context: Context) {
-        val localeManager = context.getSystemService(LocaleManager::class.java) ?: return
-        if (!localeManager.applicationLocales.isEmpty) {
-            localeManager.applicationLocales = LocaleList.getEmptyLocaleList()
-        }
-    }
 
     @Composable
     fun ProvideAppLocale(content: @Composable () -> Unit) {

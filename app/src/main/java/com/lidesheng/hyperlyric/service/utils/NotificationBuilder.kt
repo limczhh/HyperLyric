@@ -4,7 +4,7 @@ import com.lidesheng.hyperlyric.utils.LogManager
 import com.lidesheng.hyperlyric.common.ServiceConstants
 import com.lidesheng.hyperlyric.common.UIConstants
 import com.lidesheng.hyperlyric.R
-import com.lidesheng.hyperlyric.root.MonochromeAppIconAssets
+import com.lidesheng.hyperlyric.common.media.MonochromeAppIconAssets
 import android.app.Notification
 import android.app.NotificationChannel
 import android.app.NotificationManager

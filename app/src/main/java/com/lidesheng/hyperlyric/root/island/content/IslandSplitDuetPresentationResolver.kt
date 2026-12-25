@@ -1,7 +1,7 @@
 package com.lidesheng.hyperlyric.root.island.content
 
-import com.lidesheng.hyperlyric.common.lyric.LyricPresentation
-import com.lidesheng.hyperlyric.common.lyric.agentId
+import com.lidesheng.hyperlyric.lyric.policy.LyricPresentation
+import com.lidesheng.hyperlyric.lyric.policy.agentId
 import com.lidesheng.hyperlyric.lyric.model.LyricMetadata
 import com.lidesheng.hyperlyric.lyric.model.RichLyricLine
 import com.lidesheng.hyperlyric.lyric.model.interfaces.IRichLyricLine

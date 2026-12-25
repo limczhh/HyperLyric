@@ -7,7 +7,7 @@ import android.database.Cursor
 import android.net.Uri
 import android.os.Binder
 import android.os.Bundle
-import com.lidesheng.hyperlyric.common.LyricEnhancementCacheResultChannel
+import com.lidesheng.hyperlyric.common.enhancement.LyricEnhancementCacheResultChannel
 
 /** App-process endpoint for bounded cache-operation results submitted by SystemUI. */
 class LyricEnhancementCacheResultProvider : ContentProvider() {

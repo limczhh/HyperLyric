@@ -1,7 +1,7 @@
 package com.lidesheng.hyperlyric.root.lyricenhancement.translation
 
 import android.content.SharedPreferences
-import com.lidesheng.hyperlyric.common.AiTranslationLanguageSettings
+import com.lidesheng.hyperlyric.common.enhancement.AiTranslationLanguageSettings
 import com.lidesheng.hyperlyric.common.GeekModePolicy
 import com.lidesheng.hyperlyric.common.RootConstants
 import com.lidesheng.hyperlyric.common.getFloatCompat

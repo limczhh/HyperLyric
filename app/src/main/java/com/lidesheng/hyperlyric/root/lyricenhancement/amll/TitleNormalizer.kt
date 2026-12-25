@@ -46,7 +46,9 @@ internal object TitleNormalizer {
         val opener = BRACKET_PAIRS[value.lastOrNull() ?: return null] ?: return null
         val index = matchingOpenerIndex(value, opener) ?: return null
         if (index <= 0) return null
-        return value.substring(0, index).trimEnd(*TRAILING_SEPARATORS).trim()
+        return value.substring(0, index)
+            .trimEnd { it.isWhitespace() || it in TRAILING_SEPARATORS }
+            .trimStart()
     }
 
     /** 从末尾闭合符向前按深度寻找匹配的开启符；未配对返回 null */

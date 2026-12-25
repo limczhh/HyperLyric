@@ -7,8 +7,8 @@ import android.os.Looper
 import android.view.View
 import com.lidesheng.hyperlyric.common.RootConstants
 import com.lidesheng.hyperlyric.common.SuperIslandContentStylePolicy
-import com.lidesheng.hyperlyric.hook.HookEntry
-import com.lidesheng.hyperlyric.hook.SystemUiEnhancementGate
+import com.lidesheng.hyperlyric.root.HookRuntimeContext
+import com.lidesheng.hyperlyric.root.SystemUiEnhancementGate
 import com.lidesheng.hyperlyric.root.managedHook
 import com.lidesheng.hyperlyric.root.island.host.IslandProbeUtils
 import com.lidesheng.hyperlyric.root.island.policy.IslandModificationTargetPolicy
@@ -49,7 +49,7 @@ internal object IslandMusicWaveColorHooker {
     private var overrideApplied = false
 
     private val prefs: SharedPreferences?
-        get() = (module as? HookEntry)?.prefs
+        get() = HookRuntimeContext.prefs
 
     fun hook(xposedModule: XposedModule, classLoader: ClassLoader) {
         module = xposedModule

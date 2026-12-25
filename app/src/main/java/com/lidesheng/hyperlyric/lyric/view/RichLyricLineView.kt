@@ -16,9 +16,9 @@ import android.view.View
 import android.widget.LinearLayout
 import androidx.core.graphics.withScale
 import androidx.core.view.forEach
-import com.lidesheng.hyperlyric.common.lyric.LyricContentDisplayPolicy
-import com.lidesheng.hyperlyric.common.lyric.LyricSecondaryContent
-import com.lidesheng.hyperlyric.common.lyric.METADATA_KEY_AUTHOR_CREDIT
+import com.lidesheng.hyperlyric.lyric.policy.LyricContentDisplayPolicy
+import com.lidesheng.hyperlyric.lyric.policy.LyricSecondaryContent
+import com.lidesheng.hyperlyric.lyric.policy.METADATA_KEY_AUTHOR_CREDIT
 import com.lidesheng.hyperlyric.lyric.model.interfaces.IRichLyricLine
 import com.lidesheng.hyperlyric.lyric.view.line.LyricLineView
 import com.lidesheng.hyperlyric.lyric.view.animation.LyricSwitchAnimator

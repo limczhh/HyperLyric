@@ -14,8 +14,8 @@ import android.view.View
 import android.view.ViewConfiguration
 import com.lidesheng.hyperlyric.common.LyricTypePreference
 import com.lidesheng.hyperlyric.common.RootConstants
-import com.lidesheng.hyperlyric.hook.HookEntry
-import com.lidesheng.hyperlyric.root.LyriconDataBridge
+import com.lidesheng.hyperlyric.root.HookRuntimeContext
+import com.lidesheng.hyperlyric.root.bridge.LyriconDataBridge
 import com.lidesheng.hyperlyric.root.island.hooks.IslandPlaybackControllerResolver
 import com.lidesheng.hyperlyric.root.utils.HookLogger
 import com.lidesheng.hyperlyric.root.presentation.LyricPresentationScheduler
@@ -256,7 +256,7 @@ internal class StatusBarLyricGestureController(
     }
 
     private fun readGestureSnapshot(): GestureSnapshot? {
-        val prefs = HookEntry.instance?.prefs ?: return null
+        val prefs = HookRuntimeContext.prefs ?: return null
         if (!LyricTypePreference.isEnabled(prefs, RootConstants.LYRIC_TYPE_STATUS_BAR)) return null
         if (!prefs.getBoolean(
                 RootConstants.KEY_HOOK_STATUS_BAR_LYRIC_GESTURE_ENABLED,

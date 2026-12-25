@@ -8,7 +8,7 @@ import android.media.session.MediaSessionManager
 import android.media.session.PlaybackState
 import android.os.Handler
 import android.os.Looper
-import com.lidesheng.hyperlyric.common.lyric.LyricInfoParser
+import com.lidesheng.hyperlyric.lyric.parser.LyricInfoParser
 import com.lidesheng.hyperlyric.common.media.MediaIdentity
 import com.lidesheng.hyperlyric.lyric.model.LyricMediaMetadata
 import com.lidesheng.hyperlyric.lyric.source.LyricSink

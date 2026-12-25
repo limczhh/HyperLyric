@@ -1,7 +1,7 @@
 package com.lidesheng.hyperlyric.lyric.view
 
-import com.lidesheng.hyperlyric.common.lyric.METADATA_KEY_AUTHOR_CREDIT
-import com.lidesheng.hyperlyric.common.lyric.METADATA_KEY_TTML_AUTHOR
+import com.lidesheng.hyperlyric.lyric.policy.METADATA_KEY_AUTHOR_CREDIT
+import com.lidesheng.hyperlyric.lyric.policy.METADATA_KEY_TTML_AUTHOR
 import com.lidesheng.hyperlyric.lyric.model.RichLyricLine
 import com.lidesheng.hyperlyric.lyric.model.Song
 import com.lidesheng.hyperlyric.lyric.model.lyricMetadataOf

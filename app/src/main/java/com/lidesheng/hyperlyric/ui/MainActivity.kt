@@ -18,7 +18,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import com.lidesheng.hyperlyric.R
 import com.lidesheng.hyperlyric.common.UIConstants
-import com.lidesheng.hyperlyric.hook.HotReloadOutcome
+import com.lidesheng.hyperlyric.root.app.HotReloadOutcome
 import com.lidesheng.hyperlyric.root.RootApplication
 import com.lidesheng.hyperlyric.ui.navigation.AppNavigation
 import com.lidesheng.hyperlyric.ui.navigation.Route

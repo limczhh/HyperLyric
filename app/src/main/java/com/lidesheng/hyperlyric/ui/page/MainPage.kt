@@ -64,18 +64,18 @@ import com.lidesheng.hyperlyric.common.PrefsBridge
 import com.lidesheng.hyperlyric.common.RootConstants
 import com.lidesheng.hyperlyric.common.UIConstants
 import com.lidesheng.hyperlyric.root.RootApplication
-import com.lidesheng.hyperlyric.root.utils.ShellUtils
+import com.lidesheng.hyperlyric.utils.ShellUtils
 import com.lidesheng.hyperlyric.service.LiveLyricService
 import com.lidesheng.hyperlyric.ui.component.SimpleDialog
 import com.lidesheng.hyperlyric.ui.navigation.LocalNavigator
 import com.lidesheng.hyperlyric.ui.navigation.Route
 import com.lidesheng.hyperlyric.ui.page.main.AboutPage
 import com.lidesheng.hyperlyric.ui.page.main.HomePage
-import com.lidesheng.hyperlyric.ui.utils.rememberNavPagerState
+import com.lidesheng.hyperlyric.ui.component.rememberNavPagerState
 import com.lidesheng.hyperlyric.ui.utils.QuotesData
 import com.lidesheng.hyperlyric.ui.utils.rememberBlurBackdrop
 import com.lidesheng.hyperlyric.ui.utils.rememberExternalLinkOpener
-import com.lidesheng.hyperlyric.utils.MigrationData
+import com.lidesheng.hyperlyric.ui.data.MigrationData
 import java.io.BufferedReader
 import java.io.InputStreamReader
 import java.time.LocalDate
@@ -242,7 +242,7 @@ fun MainPage() {
 
     // --- migration check ---
     var migrationNotes by remember {
-        mutableStateOf<List<com.lidesheng.hyperlyric.utils.MigrationNote>>(
+        mutableStateOf<List<com.lidesheng.hyperlyric.ui.data.MigrationNote>>(
             emptyList()
         )
     }

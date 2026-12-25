@@ -1,7 +1,7 @@
 package com.lidesheng.hyperlyric.root.island.presentation
 
 import android.view.ViewGroup
-import com.lidesheng.hyperlyric.root.LyriconDataBridge
+import com.lidesheng.hyperlyric.root.bridge.LyriconDataBridge
 import com.lidesheng.hyperlyric.root.island.effects.album.IslandAlbumCoverStyleHooker
 import com.lidesheng.hyperlyric.root.island.effects.color.IslandMusicWaveColorHooker
 import com.lidesheng.hyperlyric.root.island.hooks.IslandWidthLimitHooker

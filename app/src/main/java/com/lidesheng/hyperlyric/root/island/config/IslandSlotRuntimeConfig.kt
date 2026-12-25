@@ -4,8 +4,8 @@ import android.content.SharedPreferences
 import com.lidesheng.hyperlyric.common.LyricTextColorStylePolicy
 import com.lidesheng.hyperlyric.common.RootConstants
 import com.lidesheng.hyperlyric.lyric.view.animation.LyricAnimSpec
-import com.lidesheng.hyperlyric.common.lyric.LyricContentDisplaySettings
-import com.lidesheng.hyperlyric.root.island.effects.color.StatusBarTextColorHooker
+import com.lidesheng.hyperlyric.lyric.policy.LyricContentDisplaySettings
+import com.lidesheng.hyperlyric.root.statusbar.StatusBarTextColorHooker
 import com.lidesheng.hyperlyric.root.island.host.IslandProbeUtils
 import com.lidesheng.hyperlyric.root.island.sizing.IslandSlotGeometryConfig
 import com.lidesheng.hyperlyric.root.presentation.LyricPresentationScheduler

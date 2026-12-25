@@ -18,7 +18,7 @@ import android.view.ViewGroup
 import android.widget.ImageView
 import android.widget.TextView
 import com.lidesheng.hyperlyric.common.RootConstants
-import com.lidesheng.hyperlyric.root.HookRuntimeRegistry
+import com.lidesheng.hyperlyric.root.HookRuntimeContext
 import com.lidesheng.hyperlyric.root.island.effects.album.IslandAlbumCoverStyleHooker
 import com.lidesheng.hyperlyric.root.island.host.IslandProbeUtils
 import com.lidesheng.hyperlyric.root.mediacard.MediaAmbientFlowPalette
@@ -143,7 +143,7 @@ object IslandExpandedMediaAmbientFlowHooker {
 
         if (installedHandles.size != api.hookMethods.size) {
             installedHandles.forEach { handle ->
-                HookRuntimeRegistry.forget(xposedModule, handle)
+                HookRuntimeContext.forgetHook(xposedModule, handle)
                 runCatching { handle.unhook() }
             }
             hookedClassLoaders.remove(classLoader)

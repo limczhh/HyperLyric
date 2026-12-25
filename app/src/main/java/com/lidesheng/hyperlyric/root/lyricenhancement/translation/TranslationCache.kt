@@ -1,8 +1,8 @@
 package com.lidesheng.hyperlyric.root.lyricenhancement.translation
 
-import com.lidesheng.hyperlyric.common.LyricEnhancementCacheDetail
-import com.lidesheng.hyperlyric.common.LyricEnhancementCacheDetailLabels
-import com.lidesheng.hyperlyric.common.LyricEnhancementCachePageResult
+import com.lidesheng.hyperlyric.common.enhancement.LyricEnhancementCacheDetail
+import com.lidesheng.hyperlyric.common.enhancement.LyricEnhancementCacheDetailLabels
+import com.lidesheng.hyperlyric.common.enhancement.LyricEnhancementCachePageResult
 import com.lidesheng.hyperlyric.root.lyricenhancement.CacheEntryRecord
 import com.lidesheng.hyperlyric.root.lyricenhancement.LyricEnhancementCacheStore
 import com.lidesheng.hyperlyric.root.utils.HookLogger

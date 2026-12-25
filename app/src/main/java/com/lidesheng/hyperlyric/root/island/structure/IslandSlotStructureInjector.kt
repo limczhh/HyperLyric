@@ -7,7 +7,7 @@ import android.widget.FrameLayout
 import com.lidesheng.hyperlyric.common.RootConstants
 import com.lidesheng.hyperlyric.lyric.view.RichLyricLineView
 import com.lidesheng.hyperlyric.lyric.view.SpaceGateRichLyricLineView
-import com.lidesheng.hyperlyric.hook.HookEntry
+import com.lidesheng.hyperlyric.root.HookRuntimeContext
 import com.lidesheng.hyperlyric.root.island.config.IslandSlotRuntimeConfig
 import com.lidesheng.hyperlyric.root.island.content.SlotContentCoordinator
 import com.lidesheng.hyperlyric.root.island.host.IslandHostFacade
@@ -32,7 +32,7 @@ internal object IslandSlotStructureInjector {
         rootView: ViewGroup,
         playbackActive: Boolean
     ): Boolean {
-        val prefs = HookEntry.instance?.prefs ?: run {
+        val prefs = HookRuntimeContext.prefs ?: run {
             HookLogger.dState(
                 stateId = "IslandSlotStructureInjector:${System.identityHashCode(rootView)}:all",
                 tag = TAG,
@@ -103,7 +103,7 @@ internal object IslandSlotStructureInjector {
     }
 
     fun restoreExistingSlotsLightweight(rootView: ViewGroup): Boolean {
-        val prefs = HookEntry.instance?.prefs ?: return false
+        val prefs = HookRuntimeContext.prefs ?: return false
         val config = IslandSlotRuntimeConfig.from(prefs)
 
         var changed = false
@@ -128,7 +128,7 @@ internal object IslandSlotStructureInjector {
     }
 
     fun restoreExistingModuleSlotLightweight(rootView: ViewGroup, moduleType: String?): Boolean {
-        val prefs = HookEntry.instance?.prefs ?: return false
+        val prefs = HookRuntimeContext.prefs ?: return false
         val config = IslandSlotRuntimeConfig.from(prefs)
 
         var changed = false
@@ -211,7 +211,7 @@ internal object IslandSlotStructureInjector {
 
         IslandViewHelper.showForInjection(container)
 
-        HookEntry.instance?.prefs ?: run {
+        HookRuntimeContext.prefs ?: run {
             logSlotSkip(rootView, viewTag, "remote_preferences_missing")
             return false
         }
@@ -547,7 +547,7 @@ internal object IslandSlotStructureInjector {
         mode: Int,
         playbackActive: Boolean
     ): View {
-        val prefs = HookEntry.instance?.prefs
+        val prefs = HookRuntimeContext.prefs
         val view = if (config.isSplitMode) {
             SpaceGateRichLyricLineView(rootView.context)
         } else {

@@ -1,7 +1,7 @@
 package com.lidesheng.hyperlyric.online
 
 import android.content.Context
-import com.lidesheng.hyperlyric.lyric.LrcLine
+import com.lidesheng.hyperlyric.service.lyric.LrcLine
 import com.lidesheng.hyperlyric.online.model.SongSearchResult
 import com.lidesheng.hyperlyric.online.utils.ChineseUtils
 import com.lidesheng.hyperlyric.utils.LogManager

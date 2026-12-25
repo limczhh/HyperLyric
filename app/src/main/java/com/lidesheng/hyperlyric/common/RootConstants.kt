@@ -262,6 +262,8 @@ object RootConstants {
     // ================= ANIMATION & MARQUEE KEYS =================
     const val KEY_HOOK_ANIM_ENABLE = "key_hook_anim_enable"
     const val KEY_HOOK_ANIM_ID = "key_hook_anim_id"
+    const val ANIM_USER_ID_PREFIX = "user:"
+    fun isUserAnimId(id: String?): Boolean = id?.startsWith(ANIM_USER_ID_PREFIX) == true
     const val KEY_HOOK_ANIM_SPEED_RATE = "key_hook_anim_speed_rate"
     /** 极客：是否使用自定义动画草稿（[KEY_HOOK_ANIM_CUSTOM_DRAFT]）。 */
     const val KEY_HOOK_ANIM_CUSTOM_ENABLED = "key_hook_anim_custom_enabled"

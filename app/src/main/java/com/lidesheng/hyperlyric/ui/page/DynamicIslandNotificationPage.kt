@@ -54,7 +54,7 @@ import com.lidesheng.hyperlyric.common.PrefsBridge
 import com.lidesheng.hyperlyric.common.RootConstants
 import com.lidesheng.hyperlyric.common.ServiceConstants
 import com.lidesheng.hyperlyric.common.UIConstants
-import com.lidesheng.hyperlyric.lyric.ConfigRepository
+import com.lidesheng.hyperlyric.service.lyric.ConfigRepository
 import com.lidesheng.hyperlyric.service.LiveLyricService
 import com.lidesheng.hyperlyric.service.utils.shizuku.ShizukuManager
 import com.lidesheng.hyperlyric.ui.component.AdaptiveDialog
@@ -64,25 +64,25 @@ import com.lidesheng.hyperlyric.ui.component.TextInputDialog
 import com.lidesheng.hyperlyric.ui.navigation.LocalNavigator
 import com.lidesheng.hyperlyric.ui.page.lyricnotification.LyricNotificationConfigTab
 import com.lidesheng.hyperlyric.ui.page.lyricnotification.LyricNotificationWhitelistTab
-import com.lidesheng.hyperlyric.ui.utils.BlurredBar
+import com.lidesheng.hyperlyric.ui.component.BlurredBar
 import com.lidesheng.hyperlyric.ui.utils.rememberBlurBackdrop
 import kotlinx.coroutines.launch
 import top.yukonga.miuix.kmp.basic.Card
 import top.yukonga.miuix.kmp.basic.CardDefaults
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.basic.Icon
-import com.lidesheng.hyperlyric.ui.utils.AdaptiveIconButton
-import com.lidesheng.hyperlyric.ui.utils.AdaptiveTopBarIcon
-import com.lidesheng.hyperlyric.ui.utils.adaptiveBackIcon
+import com.lidesheng.hyperlyric.ui.component.AdaptiveIconButton
+import com.lidesheng.hyperlyric.ui.component.AdaptiveTopBarIcon
+import com.lidesheng.hyperlyric.ui.component.adaptiveBackIcon
 import top.yukonga.miuix.kmp.basic.MiuixScrollBehavior
 import top.yukonga.miuix.kmp.basic.Scaffold
 import top.yukonga.miuix.kmp.basic.SnackbarDuration
 import top.yukonga.miuix.kmp.basic.SnackbarHost
 import top.yukonga.miuix.kmp.basic.SnackbarHostState
-import com.lidesheng.hyperlyric.ui.utils.AdaptiveTabRow
-import com.lidesheng.hyperlyric.ui.utils.rememberNavPagerState
+import com.lidesheng.hyperlyric.ui.component.AdaptiveTabRow
+import com.lidesheng.hyperlyric.ui.component.rememberNavPagerState
 import top.yukonga.miuix.kmp.basic.TabRowDefaults
-import com.lidesheng.hyperlyric.ui.utils.AdaptiveTopAppBar
+import com.lidesheng.hyperlyric.ui.component.AdaptiveTopAppBar
 import top.yukonga.miuix.kmp.blur.layerBackdrop
 import top.yukonga.miuix.kmp.icon.MiuixIcons
 import top.yukonga.miuix.kmp.icon.symbol.Close1
@@ -90,9 +90,9 @@ import top.yukonga.miuix.kmp.icon.symbol.Help
 import top.yukonga.miuix.kmp.icon.symbol.Ok
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 import top.yukonga.miuix.kmp.preference.ArrowPreference
-import com.lidesheng.hyperlyric.ui.utils.AdaptiveBottomSheet
-import com.lidesheng.hyperlyric.ui.utils.AdaptiveBottomSheetIconButton
-import com.lidesheng.hyperlyric.ui.utils.adaptiveBottomSheetCardColors
+import com.lidesheng.hyperlyric.ui.component.AdaptiveBottomSheet
+import com.lidesheng.hyperlyric.ui.component.AdaptiveBottomSheetIconButton
+import com.lidesheng.hyperlyric.ui.component.adaptiveBottomSheetCardColors
 
 @SuppressLint("BatteryLife")
 @Composable

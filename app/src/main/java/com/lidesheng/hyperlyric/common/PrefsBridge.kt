@@ -8,7 +8,7 @@ object PrefsBridge {
     private var prefs: SharedPreferences? = null
 
     fun init(context: Context) {
-        prefs = context.getSharedPreferences(PreferenceKeys.PREF_NAME, Context.MODE_PRIVATE)
+        prefs = context.getSharedPreferences(UIConstants.PREF_NAME, Context.MODE_PRIVATE)
     }
 
     fun getPrefs(): SharedPreferences {
@@ -25,33 +25,33 @@ object PrefsBridge {
     fun putBoolean(key: String, value: Boolean) {
         val preferences = getPrefs()
         preferences.edit().putBoolean(key, value).apply()
-        RootApplication.syncPreference(PreferenceKeys.PREF_NAME, key, value)
+        RootApplication.syncPreference(UIConstants.PREF_NAME, key, value)
     }
 
     fun putInt(key: String, value: Int) {
         getPrefs().edit().putInt(key, value).apply()
-        RootApplication.syncPreference(PreferenceKeys.PREF_NAME, key, value)
+        RootApplication.syncPreference(UIConstants.PREF_NAME, key, value)
     }
 
     fun putString(key: String, value: String?) {
         getPrefs().edit().putString(key, value).apply()
-        RootApplication.syncPreference(PreferenceKeys.PREF_NAME, key, value)
+        RootApplication.syncPreference(UIConstants.PREF_NAME, key, value)
     }
 
     fun putLong(key: String, value: Long) {
         getPrefs().edit().putLong(key, value).apply()
-        RootApplication.syncPreference(PreferenceKeys.PREF_NAME, key, value)
+        RootApplication.syncPreference(UIConstants.PREF_NAME, key, value)
     }
 
     fun putFloat(key: String, value: Float) {
         val normalized = FloatPreferencePolicy.normalizeStoredFloat(key, value) ?: value
         getPrefs().edit().putFloat(key, normalized).apply()
-        RootApplication.syncPreference(PreferenceKeys.PREF_NAME, key, normalized)
+        RootApplication.syncPreference(UIConstants.PREF_NAME, key, normalized)
     }
 
     fun putStringSet(key: String, value: Set<String>?) {
         getPrefs().edit().putStringSet(key, value).apply()
-        RootApplication.syncPreference(PreferenceKeys.PREF_NAME, key, value)
+        RootApplication.syncPreference(UIConstants.PREF_NAME, key, value)
     }
 
     fun syncAllToRemote() {

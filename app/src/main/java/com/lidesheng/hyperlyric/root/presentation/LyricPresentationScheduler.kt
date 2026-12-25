@@ -3,8 +3,8 @@ package com.lidesheng.hyperlyric.root.presentation
 import android.content.SharedPreferences
 import com.lidesheng.hyperlyric.common.RootConstants
 import com.lidesheng.hyperlyric.common.media.MediaIdentity
-import com.lidesheng.hyperlyric.hook.HookEntry
-import com.lidesheng.hyperlyric.root.LyriconDataBridge
+import com.lidesheng.hyperlyric.root.HookRuntimeContext
+import com.lidesheng.hyperlyric.root.bridge.LyriconDataBridge
 import com.lidesheng.hyperlyric.root.island.content.IslandMetadataContentAssembler
 
 /** One display decision shared by island/status-bar hosts, content routing and geometry. */
@@ -27,7 +27,7 @@ internal object LyricPresentationScheduler {
             if (configuredMode == RootConstants.ISLAND_CONTENT_MODE_LYRIC) lyricMode else configuredMode
     }
 
-    fun snapshot(prefs: SharedPreferences? = HookEntry.instance?.prefs): Presentation {
+    fun snapshot(prefs: SharedPreferences? = HookRuntimeContext.prefs): Presentation {
         if (!LyriconDataBridge.sourceAvailable) {
             return Presentation(RootConstants.ISLAND_CONTENT_MODE_NONE, false)
         }

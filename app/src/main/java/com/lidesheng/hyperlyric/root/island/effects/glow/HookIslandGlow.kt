@@ -7,7 +7,7 @@ import android.view.ViewGroup
 import com.lidesheng.hyperlyric.common.RootConstants
 import com.lidesheng.hyperlyric.common.LyricTextColorStylePolicy
 import com.lidesheng.hyperlyric.common.media.MediaMetadataHelper
-import com.lidesheng.hyperlyric.hook.HookEntry
+import com.lidesheng.hyperlyric.root.HookRuntimeContext
 import com.lidesheng.hyperlyric.root.managedHook
 import com.lidesheng.hyperlyric.root.island.host.IslandProbeUtils
 import com.lidesheng.hyperlyric.root.island.policy.IslandModificationTargetPolicy
@@ -35,7 +35,7 @@ object HookIslandGlow {
     private val lastGlowEnabledByView = WeakHashMap<View, Boolean>()
 
     private val prefs: SharedPreferences?
-        get() = (module as? HookEntry)?.prefs
+        get() = HookRuntimeContext.prefs
 
     fun initialize(xposedModule: XposedModule) {
         module = xposedModule

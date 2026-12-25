@@ -1,8 +1,8 @@
 package com.lidesheng.hyperlyric.service.source
 
-import com.lidesheng.hyperlyric.lyric.LrcLine
-import com.lidesheng.hyperlyric.lyric.ILyricProvider
-import com.lidesheng.hyperlyric.lyric.LyricSearchParams
+import com.lidesheng.hyperlyric.service.lyric.LrcLine
+import com.lidesheng.hyperlyric.service.lyric.ILyricProvider
+import com.lidesheng.hyperlyric.service.lyric.LyricSearchParams
 
 class OnlineLyricSource(private val lyricProvider: ILyricProvider) : ServiceLyricSource {
     override val id = "online"

@@ -3,8 +3,8 @@ package com.lidesheng.hyperlyric.service.scheduler
 import android.content.Context
 import com.lidesheng.hyperlyric.common.ServiceConstants
 import com.lidesheng.hyperlyric.common.UIConstants
-import com.lidesheng.hyperlyric.lyric.DynamicLyricData
-import com.lidesheng.hyperlyric.lyric.LrcLine
+import com.lidesheng.hyperlyric.service.lyric.DynamicLyricData
+import com.lidesheng.hyperlyric.service.lyric.LrcLine
 import com.lidesheng.hyperlyric.service.source.SyncData
 import com.lidesheng.hyperlyric.utils.LogManager
 import kotlinx.coroutines.CoroutineScope

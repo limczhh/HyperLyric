@@ -25,6 +25,7 @@ class SegmentedMiniBarDrawableTest {
         fun getMiniBar(): View = bar
         fun getMiniBarVisible(): Boolean = canSlide
         fun getFakeView(): NativeContent? = fake
+        fun getExpandedView(): View? = null
         fun getExpandedViewHeight(): Int = 200
         fun getMiniBarMarginBottom(): Float = 10f
         fun getCurrentIslandData(): Any? = null

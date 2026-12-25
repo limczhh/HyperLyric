@@ -3,9 +3,9 @@ package com.lidesheng.hyperlyric.root.lyricenhancement
 import android.app.Application
 import android.content.SharedPreferences
 import com.lidesheng.hyperlyric.common.GeekModePolicy
-import com.lidesheng.hyperlyric.common.LyricEnhancementCacheCommand
-import com.lidesheng.hyperlyric.common.LyricEnhancementCachePageResult
-import com.lidesheng.hyperlyric.common.LyricEnhancementConstants
+import com.lidesheng.hyperlyric.common.enhancement.LyricEnhancementCacheCommand
+import com.lidesheng.hyperlyric.common.enhancement.LyricEnhancementCachePageResult
+import com.lidesheng.hyperlyric.common.enhancement.LyricEnhancementConstants
 import com.lidesheng.hyperlyric.common.RootConstants
 import com.lidesheng.hyperlyric.common.UIConstants
 import com.lidesheng.hyperlyric.lyric.model.Song

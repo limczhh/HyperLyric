@@ -3,11 +3,11 @@ package com.lidesheng.hyperlyric.lyric.view
 import android.app.Application
 import android.content.res.Configuration
 import com.lidesheng.hyperlyric.R
-import com.lidesheng.hyperlyric.common.lyric.LyricContentDisplaySettings
-import com.lidesheng.hyperlyric.common.lyric.LyricPresentationResolver
-import com.lidesheng.hyperlyric.common.lyric.LyricSecondaryContent
-import com.lidesheng.hyperlyric.common.lyric.METADATA_KEY_AUTHOR_CREDIT
-import com.lidesheng.hyperlyric.common.lyric.METADATA_KEY_TTML_AUTHOR
+import com.lidesheng.hyperlyric.lyric.policy.LyricContentDisplaySettings
+import com.lidesheng.hyperlyric.lyric.policy.LyricPresentationResolver
+import com.lidesheng.hyperlyric.lyric.policy.LyricSecondaryContent
+import com.lidesheng.hyperlyric.lyric.policy.METADATA_KEY_AUTHOR_CREDIT
+import com.lidesheng.hyperlyric.lyric.policy.METADATA_KEY_TTML_AUTHOR
 import com.lidesheng.hyperlyric.lyric.model.RichLyricLine
 import com.lidesheng.hyperlyric.lyric.model.lyricMetadataOf
 import org.junit.Assert.assertEquals

@@ -4,7 +4,7 @@ import android.content.Context
 import android.content.SharedPreferences
 import android.view.View
 import com.lidesheng.hyperlyric.common.RootConstants
-import com.lidesheng.hyperlyric.common.lyric.METADATA_KEY_TTML_AUTHOR
+import com.lidesheng.hyperlyric.lyric.policy.METADATA_KEY_TTML_AUTHOR
 import com.lidesheng.hyperlyric.common.media.MediaMetadataHelper
 import com.lidesheng.hyperlyric.lyric.model.LyricMediaMetadata
 import com.lidesheng.hyperlyric.lyric.model.RichLyricLine
@@ -14,9 +14,10 @@ import com.lidesheng.hyperlyric.lyric.view.AuthorCreditTexts
 import com.lidesheng.hyperlyric.lyric.view.RichLyricLineView
 import com.lidesheng.hyperlyric.lyric.view.SpaceGateRichLyricLineView
 import com.lidesheng.hyperlyric.root.island.host.IslandProbeUtils
-import com.lidesheng.hyperlyric.root.LyriconDataBridge
+import com.lidesheng.hyperlyric.root.bridge.LyriconDataBridge
 import com.lidesheng.hyperlyric.root.presentation.LyricPresentationScheduler
 import com.lidesheng.hyperlyric.root.island.config.IslandSlotRuntimeConfig
+import com.lidesheng.hyperlyric.root.island.config.IslandSlotRuntimeConfigReader
 import org.junit.After
 import org.junit.Assert.*
 import org.junit.Before
@@ -50,6 +51,7 @@ class LyricMusicInfoReplacementTest {
             .putInt(RootConstants.KEY_HOOK_TAIL_TIMEOUT_BEHAVIOR, RootConstants.TAIL_TIMEOUT_BEHAVIOR_MUSIC_INFO)
             .putBoolean(RootConstants.KEY_HOOK_ANIM_ENABLE, false)
             .commit()
+        IslandSlotRuntimeConfigReader.invalidateCache()
         LyriconDataBridge.clearState()
         LyriconDataBridge.updateSourceState(true, null)
         LyriconDataBridge.updateTailTimeoutDelaySeconds(1)
@@ -63,6 +65,7 @@ class LyricMusicInfoReplacementTest {
         LyriconDataBridge.clearState()
         LyriconDataBridge.updateShowLyricAuthorEnabled(false)
         LyriconDataBridge.updateAuthorCreditTexts(null)
+        IslandSlotRuntimeConfigReader.invalidateCache()
         SlotContentCoordinator.invalidate()
     }
 
@@ -102,6 +105,7 @@ class LyricMusicInfoReplacementTest {
     fun outroSwitchesToMetadataAndSeekingBackRestoresLyrics() {
         prefs.edit().putBoolean(RootConstants.KEY_HOOK_ONLY_SECONDARY, false)
             .putBoolean(RootConstants.KEY_HOOK_SWAP_SECONDARY, false).commit()
+        IslandSlotRuntimeConfigReader.invalidateCache()
         loadSong(listOf(RichLyricLine(text = "Original lyric", begin = 1_000, end = 2_000)))
         assertTrue(LyriconDataBridge.updatePosition(1_000))
         val view = newView()
@@ -166,6 +170,7 @@ class LyricMusicInfoReplacementTest {
         loadSongWithCredit()
         prefs.edit().putInt(RootConstants.KEY_HOOK_TAIL_TIMEOUT_BEHAVIOR,
             RootConstants.TAIL_TIMEOUT_BEHAVIOR_KEEP).commit()
+        IslandSlotRuntimeConfigReader.invalidateCache()
         LyriconDataBridge.updateTailTimeoutBehavior(RootConstants.TAIL_TIMEOUT_BEHAVIOR_KEEP)
         LyriconDataBridge.updatePosition(12_000)
         assertEquals("歌词作者：@alice", LyriconDataBridge.currentLyricLine?.text)
@@ -177,6 +182,7 @@ class LyricMusicInfoReplacementTest {
         loadSongWithCredit()
         val restoreDefault = RootConstants.TAIL_TIMEOUT_BEHAVIOR_RESTORE_DEFAULT
         prefs.edit().putInt(RootConstants.KEY_HOOK_TAIL_TIMEOUT_BEHAVIOR, restoreDefault).commit()
+        IslandSlotRuntimeConfigReader.invalidateCache()
         LyriconDataBridge.updateTailTimeoutBehavior(restoreDefault)
         LyriconDataBridge.updateTailTimeoutDelaySeconds(7)
         LyriconDataBridge.updatePosition(8_999)
@@ -236,6 +242,7 @@ class LyricMusicInfoReplacementTest {
         publishMetadata()
         prefs.edit().putString(RootConstants.KEY_HOOK_ISLAND_MUSIC_INFO_FIRST_LINE, "")
             .putString(RootConstants.KEY_HOOK_ISLAND_MUSIC_INFO_SECOND_LINE, "").commit()
+        IslandSlotRuntimeConfigReader.invalidateCache()
         assertFalse(LyricPresentationScheduler.snapshot(prefs).hasMusicInfo)
         assertEquals(RootConstants.ISLAND_CONTENT_MODE_LYRIC,
             IslandSlotRuntimeConfig.from(prefs).resolveContentMode(RootConstants.ISLAND_CONTENT_MODE_LYRIC))
@@ -246,6 +253,7 @@ class LyricMusicInfoReplacementTest {
         LyriconDataBridge.updateLyric(null)
         publishMetadata()
         prefs.edit().putString(RootConstants.KEY_HOOK_ISLAND_MUSIC_INFO_FIRST_LINE, "").commit()
+        IslandSlotRuntimeConfigReader.invalidateCache()
         val view = newView()
         render(view)
         assertEquals("Artist", view.rawLine?.text)
@@ -260,6 +268,7 @@ class LyricMusicInfoReplacementTest {
             IslandSlotRuntimeConfig.from(prefs).resolveContentMode(RootConstants.ISLAND_CONTENT_MODE_NONE))
         prefs.edit().putInt(RootConstants.KEY_HOOK_NO_LYRICS_LYRIC_BEHAVIOR,
             RootConstants.NO_LYRICS_LYRIC_BEHAVIOR_RESTORE_DEFAULT).commit()
+        IslandSlotRuntimeConfigReader.invalidateCache()
         assertEquals(RootConstants.ISLAND_CONTENT_MODE_CUSTOM_MUSIC_INFO,
             IslandSlotRuntimeConfig.from(prefs).resolveContentMode(RootConstants.ISLAND_CONTENT_MODE_CUSTOM_MUSIC_INFO))
     }
@@ -270,6 +279,7 @@ class LyricMusicInfoReplacementTest {
         publishMetadata()
         prefs.edit().putString(RootConstants.KEY_HOOK_ISLAND_MUSIC_INFO_FIRST_LINE, "elapsed")
             .putString(RootConstants.KEY_HOOK_ISLAND_MUSIC_INFO_SECOND_LINE, "progress_percent").commit()
+        IslandSlotRuntimeConfigReader.invalidateCache()
         val view = newView()
         render(view)
         assertEquals("00:00", view.rawLine?.text)
@@ -281,21 +291,24 @@ class LyricMusicInfoReplacementTest {
     }
 
     @Test
-    fun splitModeShowsCompleteMetadataOnBothSides() {
+    fun splitModeSplitsMetadataLinesAcrossBothSides() {
         LyriconDataBridge.updateLyric(null)
         publishMetadata()
         prefs.edit().putInt(RootConstants.KEY_HOOK_LYRIC_MODE, 1)
             .putInt(RootConstants.KEY_HOOK_MUSIC_INFO_ALIGNMENT, RootConstants.CONTENT_ALIGNMENT_CENTER)
             .commit()
+        IslandSlotRuntimeConfigReader.invalidateCache()
         val left = SpaceGateRichLyricLineView(RuntimeEnvironment.getApplication())
         val right = SpaceGateRichLyricLineView(RuntimeEnvironment.getApplication())
         left.tag = IslandProbeUtils.LEFT_TEST_VIEW_TAG
         right.tag = IslandProbeUtils.RIGHT_TEST_VIEW_TAG
         render(left)
         render(right)
+        assertEquals("Song title", left.rawLine?.text)
+        assertNull(left.rawSecondaryLine)
+        assertEquals("Artist", right.rawLine?.text)
+        assertNull(right.rawSecondaryLine)
         for (view in listOf(left, right)) {
-            assertEquals("Song title", view.rawLine?.text)
-            assertEquals("Artist", view.rawSecondaryLine?.text)
             assertTrue(view.main.centerIfPossible)
             assertFalse(view.main.rightIfPossible)
         }
@@ -310,6 +323,7 @@ class LyricMusicInfoReplacementTest {
         assertTrue(view.alwaysShowSecondary)
         prefs.edit().putInt(RootConstants.KEY_HOOK_NO_LYRICS_LYRIC_BEHAVIOR,
             RootConstants.NO_LYRICS_LYRIC_BEHAVIOR_RESTORE_DEFAULT).commit()
+        IslandSlotRuntimeConfigReader.invalidateCache()
         render(view)
         assertNull(view.rawLine)
         assertNull(view.rawSecondaryLine)
@@ -323,6 +337,7 @@ class LyricMusicInfoReplacementTest {
         LyriconDataBridge.updateLyric(null)
         publishMetadata()
         prefs.edit().putInt(RootConstants.KEY_HOOK_LYRIC_MODE, 1).commit()
+        IslandSlotRuntimeConfigReader.invalidateCache()
         val metadataConfig = IslandSlotRuntimeConfig.from(prefs)
         assertEquals(RootConstants.ISLAND_CONTENT_MODE_CUSTOM_MUSIC_INFO,
             metadataConfig.modeForTag(IslandProbeUtils.LEFT_TEST_VIEW_TAG))

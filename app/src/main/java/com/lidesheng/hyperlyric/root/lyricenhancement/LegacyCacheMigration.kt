@@ -3,7 +3,7 @@ package com.lidesheng.hyperlyric.root.lyricenhancement
 import android.content.ContentValues
 import android.database.sqlite.SQLiteDatabase
 import android.util.AtomicFile
-import com.lidesheng.hyperlyric.common.LyricEnhancementConstants
+import com.lidesheng.hyperlyric.common.enhancement.LyricEnhancementConstants
 import com.lidesheng.hyperlyric.root.utils.HookLogger
 import org.json.JSONObject
 import java.io.File

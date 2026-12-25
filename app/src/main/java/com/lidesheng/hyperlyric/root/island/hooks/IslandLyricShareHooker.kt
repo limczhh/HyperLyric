@@ -9,7 +9,7 @@ import android.media.session.PlaybackState
 import android.view.View
 import android.view.ViewGroup
 import com.lidesheng.hyperlyric.common.RootConstants
-import com.lidesheng.hyperlyric.hook.HookEntry
+import com.lidesheng.hyperlyric.root.HookRuntimeContext
 import com.lidesheng.hyperlyric.root.managedHook
 import com.lidesheng.hyperlyric.root.island.content.IslandMetadataContentAssembler
 import com.lidesheng.hyperlyric.root.island.policy.IslandModificationTargetPolicy
@@ -109,7 +109,7 @@ internal object IslandLyricShareHooker {
         ): Any? {
             val payload = IslandLyricSharePayloadBuilder.build(
                 view = systemUiView,
-                prefs = HookEntry.instance?.prefs ?: return chain.proceed(),
+                prefs = HookRuntimeContext.prefs ?: return chain.proceed(),
                 targetPackageName = targetPackageName
             )
                 ?: return chain.proceed()
@@ -167,7 +167,7 @@ internal object IslandLyricShareHooker {
 
         private fun readBehavior(): Int {
             return runCatching {
-                HookEntry.instance?.prefs?.getInt(
+                HookRuntimeContext.prefs?.getInt(
                     RootConstants.KEY_HOOK_ISLAND_LONG_PRESS_BEHAVIOR,
                     RootConstants.DEFAULT_HOOK_ISLAND_LONG_PRESS_BEHAVIOR
                 ) ?: RootConstants.DEFAULT_HOOK_ISLAND_LONG_PRESS_BEHAVIOR

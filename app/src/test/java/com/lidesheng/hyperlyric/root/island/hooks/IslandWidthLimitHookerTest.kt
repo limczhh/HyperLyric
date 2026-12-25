@@ -9,7 +9,8 @@ import android.view.ViewGroup
 import android.widget.FrameLayout
 import com.lidesheng.hyperlyric.common.RootConstants
 import com.lidesheng.hyperlyric.lyric.view.RichLyricLineView
-import com.lidesheng.hyperlyric.root.LyriconDataBridge
+import com.lidesheng.hyperlyric.root.HookRuntimeContext
+import com.lidesheng.hyperlyric.root.bridge.LyriconDataBridge
 import com.lidesheng.hyperlyric.root.island.host.IslandViewRegistry
 import com.lidesheng.hyperlyric.root.island.presentation.IslandPresentationCoordinator
 import com.lidesheng.hyperlyric.root.island.presentation.IslandRenderPolicy
@@ -34,6 +35,7 @@ class IslandWidthLimitHookerTest {
     @Before
     fun setUp() {
         LyriconDataBridge.clearState()
+        LyriconDataBridge.updateSourceState(true, null)
         LyriconDataBridge.updateLyricPackage(LYRIC_PACKAGE)
         LyriconDataBridge.updateLyric("Test lyric")
         activity = Robolectric.buildActivity(Activity::class.java).setup().get()
@@ -213,22 +215,11 @@ class IslandWidthLimitHookerTest {
     }
 
     /**
-     * Installs a HookEntry whose prefs are backed by a Robolectric SharedPreferences, without
-     * requiring the module runtime. Passing null removes the test instance again.
+     * Installs test Robolectric SharedPreferences into [HookRuntimeContext] without
+     * requiring the module runtime. Passing null clears the test provider again.
      */
     private fun installTestHookEntry(prefs: android.content.SharedPreferences?) {
-        val hookEntryClass = Class.forName("com.lidesheng.hyperlyric.hook.HookEntry")
-        val instanceField = hookEntryClass.getDeclaredField("instance")
-            .apply { isAccessible = true }
-        if (prefs == null) {
-            instanceField.set(null, null)
-            return
-        }
-        val entry = hookEntryClass.getDeclaredConstructor().newInstance()
-        hookEntryClass.getDeclaredField("_prefs")
-            .apply { isAccessible = true }
-            .set(entry, prefs)
-        instanceField.set(null, entry)
+        HookRuntimeContext.setPrefsProviderForTest(prefs?.let { p -> { p } })
     }
 
     class TestIslandContentView(context: Context) : FrameLayout(context) {

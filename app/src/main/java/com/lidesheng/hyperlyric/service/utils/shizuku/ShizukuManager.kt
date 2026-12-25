@@ -1,4 +1,4 @@
-﻿package com.lidesheng.hyperlyric.service.utils.shizuku
+package com.lidesheng.hyperlyric.service.utils.shizuku
 
 import android.content.AttributionSource
 import android.content.Context
@@ -6,8 +6,10 @@ import android.content.ContextWrapper
 import android.content.pm.PackageManager
 import android.os.Build
 import android.os.IBinder
-import com.lidesheng.hyperlyric.utils.LogManager
 import com.lidesheng.hyperlyric.BuildConfig
+import com.lidesheng.hyperlyric.common.ServiceConstants
+import com.lidesheng.hyperlyric.common.UIConstants
+import com.lidesheng.hyperlyric.utils.LogManager
 import kotlinx.coroutines.channels.awaitClose
 import kotlinx.coroutines.flow.callbackFlow
 import kotlinx.coroutines.flow.catch
@@ -93,10 +95,10 @@ object ShizukuManager {
 
     private fun disableBypassFocusLimit(context: Context) {
         try {
-            val prefs = context.getSharedPreferences("com.lidesheng.hyperlyric_preferences", Context.MODE_PRIVATE)
-            if (prefs.getBoolean("key_bypass_focus_notification_limit", false)) {
-                LogManager.i(TAG, "检测到 Shizuku 服务离线，已自动回退关闭 [key_bypass_focus_notification_limit] 选项")
-                prefs.edit { putBoolean("key_bypass_focus_notification_limit", false) }
+            val prefs = context.getSharedPreferences(UIConstants.PREF_NAME, Context.MODE_PRIVATE)
+            if (prefs.getBoolean(ServiceConstants.KEY_BYPASS_FOCUS_NOTIFICATION_LIMIT, false)) {
+                LogManager.i(TAG, "检测到 Shizuku 服务离线，已自动回退关闭 [${ServiceConstants.KEY_BYPASS_FOCUS_NOTIFICATION_LIMIT}] 选项")
+                prefs.edit { putBoolean(ServiceConstants.KEY_BYPASS_FOCUS_NOTIFICATION_LIMIT, false) }
             }
         } catch (e: Throwable) {
             LogManager.w(TAG, "自动关闭绕过选项失败: ${e.message}", e)

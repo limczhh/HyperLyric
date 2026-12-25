@@ -67,9 +67,6 @@ sealed interface Route : NavKey {
     data object LyricAnimation : Route
 
     @Serializable
-    data object LyricSettings : Route
-
-    @Serializable
     data object LyricDisplay : Route
 
     @Serializable

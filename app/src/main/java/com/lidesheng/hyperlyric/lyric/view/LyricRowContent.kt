@@ -1,6 +1,6 @@
 package com.lidesheng.hyperlyric.lyric.view
 
-import com.lidesheng.hyperlyric.common.lyric.METADATA_RESOLVED_SECONDARY_CONTENT
+import com.lidesheng.hyperlyric.lyric.policy.METADATA_RESOLVED_SECONDARY_CONTENT
 import com.lidesheng.hyperlyric.lyric.model.LyricLine
 import com.lidesheng.hyperlyric.lyric.model.LyricMetadata
 import com.lidesheng.hyperlyric.lyric.model.interfaces.ILyricLine

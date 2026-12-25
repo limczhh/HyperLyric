@@ -1,5 +1,6 @@
 package com.lidesheng.hyperlyric.lyric.view.animation
 
+import com.lidesheng.hyperlyric.common.RootConstants
 import org.json.JSONArray
 import org.json.JSONException
 import org.json.JSONObject
@@ -11,13 +12,13 @@ import java.util.UUID
  */
 object LyricAnimSpecCodec {
     const val FORMAT_VERSION = 1
-    const val USER_ID_PREFIX = "user:"
+    const val USER_ID_PREFIX = RootConstants.ANIM_USER_ID_PREFIX
     const val MAX_USER_ANIMATIONS = 10
     const val MAX_NAME_LENGTH = 24
 
     fun newUserId(): String = USER_ID_PREFIX + UUID.randomUUID().toString().take(8)
 
-    fun isUserId(id: String?): Boolean = id?.startsWith(USER_ID_PREFIX) == true
+    fun isUserId(id: String?): Boolean = RootConstants.isUserAnimId(id)
 
     fun sanitizeName(raw: String?, fallback: String): String =
         raw?.trim()?.take(MAX_NAME_LENGTH)?.takeIf { it.isNotEmpty() } ?: fallback

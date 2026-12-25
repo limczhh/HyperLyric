@@ -4,7 +4,7 @@ import android.content.Context
 import com.lidesheng.hyperlyric.common.HyperLogger
 import com.lidesheng.hyperlyric.common.media.MediaMetadataHelper
 import com.lidesheng.hyperlyric.lyric.model.LyricMediaMetadata
-import com.lidesheng.hyperlyric.root.LyriconDataBridge
+import com.lidesheng.hyperlyric.root.bridge.LyriconDataBridge
 import com.lidesheng.hyperlyric.root.utils.CoverColorHelper
 
 /**

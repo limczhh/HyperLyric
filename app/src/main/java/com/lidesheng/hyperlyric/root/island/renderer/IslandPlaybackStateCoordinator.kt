@@ -4,8 +4,8 @@ import android.os.Handler
 import android.os.Looper
 import com.lidesheng.hyperlyric.common.LyricTypePreference
 import com.lidesheng.hyperlyric.common.RootConstants
-import com.lidesheng.hyperlyric.hook.HookEntry
-import com.lidesheng.hyperlyric.root.LyriconDataBridge
+import com.lidesheng.hyperlyric.root.HookRuntimeContext
+import com.lidesheng.hyperlyric.root.bridge.LyriconDataBridge
 import com.lidesheng.hyperlyric.root.island.config.IslandSlotRuntimeConfig
 import com.lidesheng.hyperlyric.root.island.effects.album.IslandAlbumCoverStyleHooker
 import com.lidesheng.hyperlyric.root.island.effects.glow.IslandProgressGlowController
@@ -35,7 +35,7 @@ internal object IslandPlaybackStateCoordinator {
             }
             return
         }
-        val prefs = HookEntry.instance?.prefs ?: return
+        val prefs = HookRuntimeContext.prefs ?: return
         if (!LyricTypePreference.isEnabled(prefs, RootConstants.LYRIC_TYPE_SUPER_ISLAND)) {
             HookLogger.dState(
                 stateId = "IslandPlaybackStateCoordinator.policy",
@@ -129,7 +129,7 @@ internal object IslandPlaybackStateCoordinator {
             )
             if (!result.isTarget) return@forEach
 
-            val currentPrefs = HookEntry.instance?.prefs ?: return@forEach
+            val currentPrefs = HookRuntimeContext.prefs ?: return@forEach
             val config = IslandSlotRuntimeConfig.from(currentPrefs)
             val expectsInjectedView =
                 config.leftMode != RootConstants.ISLAND_CONTENT_MODE_NONE ||

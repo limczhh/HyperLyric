@@ -5,7 +5,7 @@ import android.content.res.Resources
 import android.view.View
 import android.view.ViewGroup
 import com.lidesheng.hyperlyric.common.RootConstants
-import com.lidesheng.hyperlyric.hook.HookEntry
+import com.lidesheng.hyperlyric.root.HookRuntimeContext
 import com.lidesheng.hyperlyric.root.island.host.IslandProbeUtils
 import com.lidesheng.hyperlyric.root.island.policy.IslandModificationTargetPolicy
 import com.lidesheng.hyperlyric.root.managedHook
@@ -253,7 +253,7 @@ internal object IslandWidthLimitHooker {
 
     private fun isEnabled(): Boolean {
         return runCatching {
-            HookEntry.instance?.prefs?.getBoolean(
+            HookRuntimeContext.prefs?.getBoolean(
                 RootConstants.KEY_HOOK_ISLAND_DISABLE_WIDTH_LIMIT,
                 RootConstants.DEFAULT_HOOK_ISLAND_DISABLE_WIDTH_LIMIT
             ) == true

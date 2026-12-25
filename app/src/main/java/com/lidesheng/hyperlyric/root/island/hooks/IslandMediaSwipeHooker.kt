@@ -5,7 +5,7 @@ import android.view.View
 import android.view.ViewConfiguration
 import android.view.ViewGroup
 import com.lidesheng.hyperlyric.common.RootConstants
-import com.lidesheng.hyperlyric.hook.HookEntry
+import com.lidesheng.hyperlyric.root.HookRuntimeContext
 import com.lidesheng.hyperlyric.root.managedHook
 import com.lidesheng.hyperlyric.root.mediacard.island.switcher.IslandMediaSessionCoordinator
 import com.lidesheng.hyperlyric.root.island.host.IslandProbeUtils
@@ -517,7 +517,7 @@ internal object IslandMediaSwipeHooker {
 
     private fun readSwipeBehavior(): Int {
         return runCatching {
-            HookEntry.instance?.prefs?.getInt(
+            HookRuntimeContext.prefs?.getInt(
                 RootConstants.KEY_HOOK_ISLAND_SWIPE_BEHAVIOR,
                 RootConstants.DEFAULT_HOOK_ISLAND_SWIPE_BEHAVIOR
             ) ?: RootConstants.DEFAULT_HOOK_ISLAND_SWIPE_BEHAVIOR
@@ -561,7 +561,7 @@ internal object IslandMediaSwipeHooker {
 
     private fun resolveConfiguredSwipeThreshold(windowView: Any): Float {
         val thresholdDp = runCatching {
-            HookEntry.instance?.prefs?.getInt(
+            HookRuntimeContext.prefs?.getInt(
                 RootConstants.KEY_HOOK_ISLAND_SWIPE_THRESHOLD_DP,
                 RootConstants.DEFAULT_HOOK_ISLAND_SWIPE_THRESHOLD_DP
             ) ?: RootConstants.DEFAULT_HOOK_ISLAND_SWIPE_THRESHOLD_DP

@@ -11,8 +11,8 @@ import com.lidesheng.hyperlyric.common.LyricTextColorStylePolicy
 import com.lidesheng.hyperlyric.common.RootConstants
 import com.lidesheng.hyperlyric.common.color.LyricColorSettings
 import com.lidesheng.hyperlyric.common.StatusBarLyricPreferences
-import com.lidesheng.hyperlyric.hook.HookEntry
-import com.lidesheng.hyperlyric.root.LyriconDataBridge
+import com.lidesheng.hyperlyric.root.HookRuntimeContext
+import com.lidesheng.hyperlyric.root.bridge.LyriconDataBridge
 import com.lidesheng.hyperlyric.root.island.hooks.StatusBarLyricMediaIslandCoordinator
 import com.lidesheng.hyperlyric.root.utils.HookLogger
 import java.util.concurrent.atomic.AtomicLong
@@ -34,7 +34,7 @@ internal object StatusBarLyricRenderer {
     private var lastPlaybackStateIsPlaying = false
     private val restoreClockHideRunnable = Runnable {
         clockTemporarilyRevealed = false
-        refreshClockVisibility(HookEntry.instance?.prefs)
+        refreshClockVisibility(HookRuntimeContext.prefs)
     }
     private val restoreTemporaryLyricHideRunnable = Runnable {
         lyricTemporarilyHidden = false
@@ -53,7 +53,7 @@ internal object StatusBarLyricRenderer {
 
     private fun renderLyricLine(force: Boolean) {
         dispatchLatest {
-            val prefs = HookEntry.instance?.prefs
+            val prefs = HookRuntimeContext.prefs
             if (prefs == null) {
                 renderingEnabled = false
                 refreshClockVisibility(null)
@@ -140,7 +140,7 @@ internal object StatusBarLyricRenderer {
     }
 
     fun onIslandPresenceChanged() {
-        refreshClockVisibility(HookEntry.instance?.prefs)
+        refreshClockVisibility(HookRuntimeContext.prefs)
     }
 
     /** Re-evaluates the Clock policy after SystemUI finishes its native visibility calculation. */
@@ -150,7 +150,7 @@ internal object StatusBarLyricRenderer {
             // release our Clock ownership and restore that value.
             StatusBarLyricHostRegistry.enforceManagedClockVisibility(clock, systemVisibility)
         }
-        refreshClockVisibility(HookEntry.instance?.prefs)
+        refreshClockVisibility(HookRuntimeContext.prefs)
     }
 
     fun onHostRegistered() {
@@ -182,7 +182,7 @@ internal object StatusBarLyricRenderer {
     /** Toggles status-bar lyric display content between lyrics and music info without writing read-only remote prefs. */
     fun toggleContentMode() {
         runOnMain {
-            val prefs = HookEntry.instance?.prefs ?: return@runOnMain
+            val prefs = HookRuntimeContext.prefs ?: return@runOnMain
             val current = effectiveContentMode(prefs)
             contentModeOverride = if (current == RootConstants.ISLAND_CONTENT_MODE_CUSTOM_MUSIC_INFO) {
                 RootConstants.ISLAND_CONTENT_MODE_LYRIC
@@ -201,7 +201,7 @@ internal object StatusBarLyricRenderer {
             if (clockTemporarilyRevealed) {
                 mainHandler.postDelayed(restoreClockHideRunnable, TEMPORARY_GESTURE_VISIBILITY_MS)
             }
-            refreshClockVisibility(HookEntry.instance?.prefs)
+            refreshClockVisibility(HookRuntimeContext.prefs)
         }
     }
 
@@ -240,7 +240,7 @@ internal object StatusBarLyricRenderer {
 
     fun updateTextColors() {
         runOnMain {
-            val prefs = HookEntry.instance?.prefs ?: return@runOnMain
+            val prefs = HookRuntimeContext.prefs ?: return@runOnMain
             if (!LyricTypePreference.isEnabled(prefs, RootConstants.LYRIC_TYPE_STATUS_BAR)) {
                 return@runOnMain
             }
@@ -253,7 +253,7 @@ internal object StatusBarLyricRenderer {
     /** Refreshes cover palettes only after SystemUI settles on the opposite status-bar tint mode. */
     fun updateCoverPaletteForBackgroundChange() {
         runOnMain {
-            val prefs = HookEntry.instance?.prefs ?: return@runOnMain
+            val prefs = HookRuntimeContext.prefs ?: return@runOnMain
             if (!LyricTypePreference.isEnabled(prefs, RootConstants.LYRIC_TYPE_STATUS_BAR)) {
                 return@runOnMain
             }
@@ -286,7 +286,7 @@ internal object StatusBarLyricRenderer {
         }
         if (resumed) resetTemporaryLyricHide()
 
-        val prefs = HookEntry.instance?.prefs
+        val prefs = HookRuntimeContext.prefs
         refreshClockVisibility(prefs)
         refreshNotificationIconVisibility(prefs)
         refreshIslandSuppressionPolicy(prefs)
@@ -311,7 +311,7 @@ internal object StatusBarLyricRenderer {
         resetPlaybackState()
         resetTemporaryLyricHide()
         renderingEnabled = false
-        refreshIslandSuppressionPolicy(HookEntry.instance?.prefs)
+        refreshIslandSuppressionPolicy(HookRuntimeContext.prefs)
         StatusBarLyricIslandRegionDispatcher.updateLyricsVisible(false)
         val generation = renderGeneration.incrementAndGet()
         runOnMain {
@@ -569,8 +569,8 @@ internal object StatusBarLyricRenderer {
             host.setLyricTemporarilyHidden(hidden)
         }
         publishRenderedLyricState()
-        refreshClockVisibility(HookEntry.instance?.prefs)
-        refreshNotificationIconVisibility(HookEntry.instance?.prefs)
+        refreshClockVisibility(HookRuntimeContext.prefs)
+        refreshNotificationIconVisibility(HookRuntimeContext.prefs)
     }
 
     private fun clearTemporaryGestureOverrides() {

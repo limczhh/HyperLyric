@@ -1,10 +1,10 @@
 package com.lidesheng.hyperlyric.root.lyricenhancement.amll
 
 import android.util.Xml
-import com.lidesheng.hyperlyric.common.lyric.METADATA_KEY_ALIGNMENT_RESOLVED
-import com.lidesheng.hyperlyric.common.lyric.METADATA_KEY_AGENT_TYPE
-import com.lidesheng.hyperlyric.common.lyric.METADATA_KEY_AMLL_TTML_SOURCE
-import com.lidesheng.hyperlyric.common.lyric.METADATA_KEY_TTML_AUTHOR
+import com.lidesheng.hyperlyric.lyric.policy.METADATA_KEY_ALIGNMENT_RESOLVED
+import com.lidesheng.hyperlyric.lyric.policy.METADATA_KEY_AGENT_TYPE
+import com.lidesheng.hyperlyric.lyric.policy.METADATA_KEY_AMLL_TTML_SOURCE
+import com.lidesheng.hyperlyric.lyric.policy.METADATA_KEY_TTML_AUTHOR
 import com.lidesheng.hyperlyric.lyric.model.LyricMetadata
 import com.lidesheng.hyperlyric.lyric.model.LyricWord
 import com.lidesheng.hyperlyric.lyric.model.RichLyricLine

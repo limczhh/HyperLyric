@@ -6,8 +6,8 @@ import android.media.MediaMetadata
 import android.media.session.MediaController
 import android.media.session.MediaSessionManager
 import android.media.session.PlaybackState
-import com.lidesheng.hyperlyric.common.image.AlbumImageHelper
-import com.lidesheng.hyperlyric.lyric.DynamicLyricData
+import com.lidesheng.hyperlyric.service.utils.AlbumImageHelper
+import com.lidesheng.hyperlyric.service.lyric.DynamicLyricData
 import com.lidesheng.hyperlyric.utils.LogManager
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job

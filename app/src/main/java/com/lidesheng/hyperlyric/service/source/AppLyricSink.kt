@@ -4,10 +4,10 @@ import android.content.Context
 import androidx.core.app.NotificationManagerCompat
 import androidx.core.graphics.toColorInt
 import com.lidesheng.hyperlyric.BuildConfig
-import com.lidesheng.hyperlyric.common.image.AlbumImageHelper
-import com.lidesheng.hyperlyric.lyric.ConfigRepository
-import com.lidesheng.hyperlyric.lyric.DynamicLyricData
-import com.lidesheng.hyperlyric.lyric.LrcLine
+import com.lidesheng.hyperlyric.service.utils.AlbumImageHelper
+import com.lidesheng.hyperlyric.service.lyric.ConfigRepository
+import com.lidesheng.hyperlyric.service.lyric.DynamicLyricData
+import com.lidesheng.hyperlyric.service.lyric.LrcLine
 import com.lidesheng.hyperlyric.service.NotificationPresenter
 import com.lidesheng.hyperlyric.service.scheduler.LyricScheduler
 import com.lidesheng.hyperlyric.service.scheduler.LyricSchedulerListener

@@ -7,10 +7,9 @@ import com.lidesheng.hyperlyric.common.FloatPreferencePolicy
 import com.lidesheng.hyperlyric.common.PrefsBridge
 import com.lidesheng.hyperlyric.common.SyllablePreferencePolicy
 import com.lidesheng.hyperlyric.common.UIConstants
-import com.lidesheng.hyperlyric.hook.HotReloadOutcome
-import com.lidesheng.hyperlyric.hook.SystemUiHotReloadTrigger
-import com.lidesheng.hyperlyric.ui.utils.AppUtils
-import com.lidesheng.hyperlyric.ui.utils.LocaleUtils
+import com.lidesheng.hyperlyric.root.app.HotReloadOutcome
+import com.lidesheng.hyperlyric.root.app.SystemUiHotReloadTrigger
+import com.lidesheng.hyperlyric.utils.AppUtils
 import com.lidesheng.hyperlyric.utils.LogManager
 import io.github.libxposed.service.XposedService
 import io.github.libxposed.service.XposedServiceHelper
@@ -22,7 +21,7 @@ class RootApplication : Application() {
 
     override fun onCreate() {
         super.onCreate()
-        LocaleUtils.clearLegacyPlatformLocale(this)
+        AppUtils.clearLegacyPlatformLocale(this)
         AppUtils.initPredictiveBackGesture(this)
         LogManager.init(this)
         PrefsBridge.init(this)

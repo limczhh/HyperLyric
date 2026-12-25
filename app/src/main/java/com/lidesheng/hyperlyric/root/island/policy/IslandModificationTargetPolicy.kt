@@ -3,8 +3,8 @@ package com.lidesheng.hyperlyric.root.island.policy
 import android.content.SharedPreferences
 import android.view.ViewGroup
 import com.lidesheng.hyperlyric.common.RootConstants
-import com.lidesheng.hyperlyric.hook.HookEntry
-import com.lidesheng.hyperlyric.root.LyriconDataBridge
+import com.lidesheng.hyperlyric.root.HookRuntimeContext
+import com.lidesheng.hyperlyric.root.bridge.LyriconDataBridge
 import com.lidesheng.hyperlyric.root.island.host.IslandProbeUtils
 import com.lidesheng.hyperlyric.root.island.host.IslandViewRegistry
 import com.lidesheng.hyperlyric.root.presentation.LyricPresentationScheduler
@@ -120,7 +120,7 @@ internal object IslandModificationTargetPolicy {
     }
 
     fun currentScope(prefs: SharedPreferences? = null): Scope {
-        return readScope(prefs ?: HookEntry.instance?.prefs)
+        return readScope(prefs ?: HookRuntimeContext.prefs)
     }
 
     fun allowsCurrentScope(

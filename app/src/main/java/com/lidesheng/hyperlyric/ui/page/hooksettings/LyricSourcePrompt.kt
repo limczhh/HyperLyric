@@ -29,7 +29,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.core.content.edit
 import com.lidesheng.hyperlyric.R
-import com.lidesheng.hyperlyric.ui.page.hooksettings.lyrics.common.rememberHookPrefs
+import com.lidesheng.hyperlyric.ui.page.hooksettings.lyrics.rememberHookPrefs
 import com.lidesheng.hyperlyric.ui.utils.pageScrollModifiers
 import top.yukonga.miuix.kmp.basic.Card
 import top.yukonga.miuix.kmp.basic.CardDefaults

@@ -8,7 +8,7 @@ import android.view.ViewGroup
 import android.widget.ImageButton
 import android.widget.ImageView
 import com.lidesheng.hyperlyric.common.RootConstants
-import com.lidesheng.hyperlyric.root.HookRuntimeRegistry
+import com.lidesheng.hyperlyric.root.HookRuntimeContext
 import com.lidesheng.hyperlyric.root.mediacard.MediaCardRuntimeConfig
 import com.lidesheng.hyperlyric.root.mediacard.MediaCoverRotationController
 import com.lidesheng.hyperlyric.root.mediacard.notification.aod.NotificationMediaFullAodAnimatedHeightHook
@@ -98,7 +98,7 @@ object NotificationMediaCoverStyleHooker {
 
         if (handles.size != methods.size) {
             handles.forEach { handle ->
-                HookRuntimeRegistry.forget(xposedModule, handle)
+                HookRuntimeContext.forgetHook(xposedModule, handle)
                 runCatching { handle.unhook() }
             }
             hookedClassLoaders.remove(classLoader)

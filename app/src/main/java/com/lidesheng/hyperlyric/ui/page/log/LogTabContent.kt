@@ -26,7 +26,8 @@ import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.lidesheng.hyperlyric.R
-import com.lidesheng.hyperlyric.ui.page.hooksettings.rememberEntryTransitionContentReady
+import com.lidesheng.hyperlyric.common.LogEntry
+import com.lidesheng.hyperlyric.ui.component.rememberEntryTransitionContentReady
 import com.lidesheng.hyperlyric.ui.utils.pageScrollModifiers
 import top.yukonga.miuix.kmp.basic.InfiniteProgressIndicator
 import top.yukonga.miuix.kmp.basic.PullToRefresh

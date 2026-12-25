@@ -2,14 +2,14 @@ package com.lidesheng.hyperlyric.root.island.content
 
 import android.text.TextPaint
 import android.view.View
-import com.lidesheng.hyperlyric.common.lyric.METADATA_KEY_AMLL_TTML_SOURCE
+import com.lidesheng.hyperlyric.lyric.policy.METADATA_KEY_AMLL_TTML_SOURCE
 import com.lidesheng.hyperlyric.common.RootConstants
-import com.lidesheng.hyperlyric.common.lyric.METADATA_RESOLVED_SECONDARY_CONTENT
-import com.lidesheng.hyperlyric.common.lyric.LyricPresentation
-import com.lidesheng.hyperlyric.common.lyric.LyricPresentationResolver
-import com.lidesheng.hyperlyric.common.lyric.RichLyricLineSplitter
-import com.lidesheng.hyperlyric.common.lyric.LyricSecondaryContent
-import com.lidesheng.hyperlyric.common.lyric.LyricSecondaryContentTransformer
+import com.lidesheng.hyperlyric.lyric.policy.METADATA_RESOLVED_SECONDARY_CONTENT
+import com.lidesheng.hyperlyric.lyric.policy.LyricPresentation
+import com.lidesheng.hyperlyric.lyric.policy.LyricPresentationResolver
+import com.lidesheng.hyperlyric.lyric.policy.RichLyricLineSplitter
+import com.lidesheng.hyperlyric.lyric.policy.LyricSecondaryContent
+import com.lidesheng.hyperlyric.lyric.policy.LyricSecondaryContentTransformer
 import com.lidesheng.hyperlyric.lyric.model.RichLyricLine
 import com.lidesheng.hyperlyric.lyric.model.interfaces.IRichLyricLine
 import com.lidesheng.hyperlyric.lyric.model.lyricMetadataOf
@@ -19,7 +19,7 @@ import com.lidesheng.hyperlyric.lyric.view.SpaceGateRichLyricLineView
 import com.lidesheng.hyperlyric.lyric.view.sameLyricRow
 import com.lidesheng.hyperlyric.lyric.view.isCountdownLine
 import com.lidesheng.hyperlyric.lyric.view.animation.LyricSwitchAnimator
-import com.lidesheng.hyperlyric.root.LyriconDataBridge
+import com.lidesheng.hyperlyric.root.bridge.LyriconDataBridge
 import com.lidesheng.hyperlyric.root.island.config.IslandSlotRuntimeConfig
 import com.lidesheng.hyperlyric.root.island.host.IslandProbeUtils
 import com.lidesheng.hyperlyric.root.island.view.IslandLyricViewController

@@ -17,10 +17,12 @@ class IslandMediaNativeFactoryTest {
         fun updateController(controller: MediaController?) { disconnected = controller == null }
     }
     class Buttons(val uiScope: CoroutineScope, val context: Any, val notificationStat: Any)
+    class AlbumAnimation
     class Binder(
         val scope: CoroutineScope,
         val seekBarViewModel: Model,
         val miuiMediaActionButtonUtils: Buttons,
+        val miuiMediaAlbumAnimationUtils: AlbumAnimation,
         val sharedService: Any,
     )
 
@@ -29,6 +31,7 @@ class IslandMediaNativeFactoryTest {
         val scope: CoroutineScope,
         val seekBarProgressOwner: Owner,
         val miuiMediaActionButtonUtils: Buttons,
+        val miuiMediaAlbumAnimationUtils: AlbumAnimation,
     )
 
     @Test fun newerProgressOwnersAreIndependentAsWellAsTheirViewModels() {
@@ -37,18 +40,23 @@ class IslandMediaNativeFactoryTest {
         val model = Model(executor, Any())
         val owner = Owner(Any(), model, executor)
         val buttons = Buttons(scope, Any(), Any())
-        val template = OwnerBinder(scope, owner, buttons)
+        val album = AlbumAnimation()
+        val template = OwnerBinder(scope, owner, buttons, album)
         val factory = NotificationMediaNativeFactory(Any(), template) { error("Unexpected holder") }
         val constructor = OwnerBinder::class.java.declaredConstructors.single()
-        val first = factory.createIslandBinder(constructor, listOf(scope, owner, buttons))
-        val second = factory.createIslandBinder(constructor, listOf(scope, owner, buttons))
+        val first = factory.createIslandBinder(constructor, listOf(scope, owner, buttons, album))
+        val second = factory.createIslandBinder(constructor, listOf(scope, owner, buttons, album))
         try {
-            val a = (first.instance as OwnerBinder).seekBarProgressOwner
-            val b = (second.instance as OwnerBinder).seekBarProgressOwner
+            val firstBinder = first.instance as OwnerBinder
+            val secondBinder = second.instance as OwnerBinder
+            val a = firstBinder.seekBarProgressOwner
+            val b = secondBinder.seekBarProgressOwner
             assertNotSame(owner, a)
             assertNotSame(a, b)
             assertNotSame(model, a.seekBarViewModel)
             assertNotSame(a.seekBarViewModel, b.seekBarViewModel)
+            assertNotSame(album, firstBinder.miuiMediaAlbumAnimationUtils)
+            assertNotSame(firstBinder.miuiMediaAlbumAnimationUtils, secondBinder.miuiMediaAlbumAnimationUtils)
             first.close()
             assertTrue(a.seekBarViewModel.disconnected)
             assertFalse(b.seekBarViewModel.disconnected)
@@ -64,11 +72,12 @@ class IslandMediaNativeFactoryTest {
         val scope = CoroutineScope(SupervisorJob() + Dispatchers.Unconfined)
         val model = Model(Executor { it.run() }, Any())
         val buttons = Buttons(scope, Any(), Any())
+        val album = AlbumAnimation()
         val shared = Any()
-        val template = Binder(scope, model, buttons, shared)
+        val template = Binder(scope, model, buttons, album, shared)
         val factory = NotificationMediaNativeFactory(Any(), template) { error("Holder allocation unexpected") }
         val constructor = Binder::class.java.declaredConstructors.single()
-        val args = listOf(scope, model, buttons, shared)
+        val args = listOf(scope, model, buttons, album, shared)
         val first = factory.createIslandBinder(constructor, args)
         val second = factory.createIslandBinder(constructor, args)
         val a = first.instance as Binder
@@ -78,6 +87,8 @@ class IslandMediaNativeFactoryTest {
             assertNotSame(a.seekBarViewModel, b.seekBarViewModel)
             assertNotSame(buttons, a.miuiMediaActionButtonUtils)
             assertNotSame(a.miuiMediaActionButtonUtils, b.miuiMediaActionButtonUtils)
+            assertNotSame(album, a.miuiMediaAlbumAnimationUtils)
+            assertNotSame(a.miuiMediaAlbumAnimationUtils, b.miuiMediaAlbumAnimationUtils)
             assertSame(a.scope, a.miuiMediaActionButtonUtils.uiScope)
             assertSame(shared, a.sharedService)
             assertSame(shared, b.sharedService)

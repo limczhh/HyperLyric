@@ -5,7 +5,8 @@ import android.content.SharedPreferences
 import com.lidesheng.hyperlyric.BuildConfig
 import com.lidesheng.hyperlyric.common.RootConstants
 import com.lidesheng.hyperlyric.common.UIConstants
-import com.lidesheng.hyperlyric.root.HookRuntimeRegistry
+import com.lidesheng.hyperlyric.root.HookRuntimeContext
+import com.lidesheng.hyperlyric.root.SystemUiEnhancementGate
 import com.lidesheng.hyperlyric.root.utils.HookLogger
 import io.github.libxposed.api.XposedModule
 import io.github.libxposed.api.XposedModuleInterface.HotReloadedParam
@@ -76,6 +77,7 @@ class HookEntry : XposedModule() {
         instance = this
         HookLogger.module = this
         HookRuntimeRegistry.activate(this)
+        HookRuntimeContext.attach(this, { prefs }, HookRuntimeRegistry)
         HookLogger.i(
             TAG,
             "模块加载完成: ${BuildConfig.VERSION_CODE}-${BuildConfig.VERSION_NAME}"
@@ -90,6 +92,7 @@ class HookEntry : XposedModule() {
         instance = this
         HookLogger.module = this
         HookRuntimeRegistry.activate(this)
+        HookRuntimeContext.attach(this, { prefs }, HookRuntimeRegistry)
         hotReloadOrchestrator.onHotReloaded(param)
     }
 

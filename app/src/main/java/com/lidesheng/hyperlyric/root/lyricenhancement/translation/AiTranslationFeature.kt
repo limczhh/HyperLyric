@@ -1,7 +1,7 @@
 package com.lidesheng.hyperlyric.root.lyricenhancement.translation
 
 import android.content.SharedPreferences
-import com.lidesheng.hyperlyric.common.LyricEnhancementCachePageResult
+import com.lidesheng.hyperlyric.common.enhancement.LyricEnhancementCachePageResult
 import com.lidesheng.hyperlyric.common.RootConstants
 import com.lidesheng.hyperlyric.lyric.model.Song
 import com.lidesheng.hyperlyric.root.lyricenhancement.LyricEnhancementInput

@@ -2,13 +2,13 @@ package com.lidesheng.hyperlyric.root.lyricenhancement
 
 import android.content.Context
 import android.content.SharedPreferences
-import com.lidesheng.hyperlyric.common.LyricEnhancementCacheCommand
-import com.lidesheng.hyperlyric.common.LyricEnhancementCachePageResult
-import com.lidesheng.hyperlyric.common.LyricEnhancementCacheOperationCodec
-import com.lidesheng.hyperlyric.common.LyricEnhancementCacheOperationRequest
-import com.lidesheng.hyperlyric.common.LyricEnhancementCacheOperationResponse
-import com.lidesheng.hyperlyric.common.LyricEnhancementCacheOperationType
-import com.lidesheng.hyperlyric.common.LyricEnhancementCacheResultChannel
+import com.lidesheng.hyperlyric.common.enhancement.LyricEnhancementCacheCommand
+import com.lidesheng.hyperlyric.common.enhancement.LyricEnhancementCachePageResult
+import com.lidesheng.hyperlyric.common.enhancement.LyricEnhancementCacheOperationCodec
+import com.lidesheng.hyperlyric.common.enhancement.LyricEnhancementCacheOperationRequest
+import com.lidesheng.hyperlyric.common.enhancement.LyricEnhancementCacheOperationResponse
+import com.lidesheng.hyperlyric.common.enhancement.LyricEnhancementCacheOperationType
+import com.lidesheng.hyperlyric.common.enhancement.LyricEnhancementCacheResultChannel
 import com.lidesheng.hyperlyric.root.utils.HookLogger
 import java.util.concurrent.atomic.AtomicBoolean
 import kotlinx.coroutines.CoroutineScope

@@ -2,7 +2,7 @@ package com.lidesheng.hyperlyric.service.source
 
 import android.content.Context
 import com.lidesheng.hyperlyric.common.ServiceConstants
-import com.lidesheng.hyperlyric.lyric.LyricProviderFactory
+import com.lidesheng.hyperlyric.service.lyric.LyricProviderFactory
 
 class ServiceSourceManager(private val context: Context) {
 

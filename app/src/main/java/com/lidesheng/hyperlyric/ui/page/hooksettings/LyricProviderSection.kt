@@ -50,7 +50,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import top.yukonga.miuix.kmp.basic.Icon
 import top.yukonga.miuix.kmp.icon.MiuixIcons
-import com.lidesheng.hyperlyric.ui.icon.InstallationPackageCleanup
+import com.lidesheng.hyperlyric.ui.component.icon.InstallationPackageCleanup
 import top.yukonga.miuix.kmp.symbol.rememberSymbolPainter
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -60,12 +60,13 @@ import com.lidesheng.hyperlyric.common.RootConstants
 import com.lidesheng.hyperlyric.common.UIConstants
 import top.yukonga.miuix.kmp.basic.BasicComponent
 import com.lidesheng.hyperlyric.ui.component.TagComponent
+import com.lidesheng.hyperlyric.ui.component.rememberEntryTransitionContentReady
+import com.lidesheng.hyperlyric.ui.state.LyricModule
+import com.lidesheng.hyperlyric.ui.state.LyricProviderManager
+import com.lidesheng.hyperlyric.ui.state.ModuleCategory
+import com.lidesheng.hyperlyric.ui.state.ModuleTag
+import com.lidesheng.hyperlyric.ui.state.ProviderUiState
 import com.lidesheng.hyperlyric.ui.utils.pageScrollModifiers
-import com.lidesheng.hyperlyric.utils.LyricProviderManager
-import com.lidesheng.hyperlyric.utils.LyricModule
-import com.lidesheng.hyperlyric.utils.ModuleCategory
-import com.lidesheng.hyperlyric.utils.ModuleTag
-import com.lidesheng.hyperlyric.utils.ProviderUiState
 import kotlinx.coroutines.launch
 import top.yukonga.miuix.kmp.basic.BasicComponentDefaults
 import top.yukonga.miuix.kmp.basic.Card

@@ -1,7 +1,7 @@
 package com.lidesheng.hyperlyric.root.lyricenhancement.amll
 
 import android.util.Xml
-import com.lidesheng.hyperlyric.common.LyricEnhancementCacheDetail
+import com.lidesheng.hyperlyric.common.enhancement.LyricEnhancementCacheDetail
 import org.xmlpull.v1.XmlPullParser
 import java.io.StringReader
 import java.util.Locale

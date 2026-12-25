@@ -1,10 +1,10 @@
 package com.lidesheng.hyperlyric.root.island
 
 import android.view.ViewGroup
-import com.lidesheng.hyperlyric.root.LyriconDataBridge
+import com.lidesheng.hyperlyric.root.bridge.LyriconDataBridge
 import com.lidesheng.hyperlyric.root.island.effects.album.IslandAlbumCoverStyleHooker
 import com.lidesheng.hyperlyric.root.island.effects.color.IslandMusicWaveColorHooker
-import com.lidesheng.hyperlyric.root.island.effects.color.StatusBarTextColorHooker
+import com.lidesheng.hyperlyric.root.statusbar.StatusBarTextColorHooker
 import com.lidesheng.hyperlyric.root.island.effects.glow.HookIslandGlow
 import com.lidesheng.hyperlyric.root.island.effects.glow.IslandProgressGlowController
 import com.lidesheng.hyperlyric.root.island.effects.glow.IslandProgressGlowHooker
@@ -24,7 +24,7 @@ import io.github.libxposed.api.XposedModule
  * Coordinates the Super Island side of an API 102 module handoff.
  *
  * This class owns ordering only.  Each renderer/effect still owns its resources, while
- * [com.lidesheng.hyperlyric.root.HookRuntimeRegistry] remains the owner of hook handles.  Media-card
+ * [com.lidesheng.hyperlyric.hook.HookRuntimeRegistry] remains the owner of hook handles.  Media-card
  * hooks are deliberately absent from this coordinator and stay in their original generation.
  */
 internal class SuperIslandHotReloadCoordinator(

@@ -1,8 +1,8 @@
 package com.lidesheng.hyperlyric.root.island.renderer
 
 import android.view.ViewGroup
-import com.lidesheng.hyperlyric.hook.HookEntry
-import com.lidesheng.hyperlyric.root.LyriconDataBridge
+import com.lidesheng.hyperlyric.root.HookRuntimeContext
+import com.lidesheng.hyperlyric.root.bridge.LyriconDataBridge
 import com.lidesheng.hyperlyric.root.island.config.IslandSlotRuntimeConfig
 import com.lidesheng.hyperlyric.root.island.effects.color.IslandMusicWaveColorHooker
 import com.lidesheng.hyperlyric.root.island.effects.glow.HookIslandGlow
@@ -20,7 +20,7 @@ internal object IslandSettingsRefreshCoordinator {
         val presentationRevision = IslandPresentationCoordinator.invalidatePresentation()
         IslandNativeRefreshCoordinator.request(
             onComplete = { root ->
-                HookEntry.instance?.prefs?.let { prefs ->
+                HookRuntimeContext.prefs?.let { prefs ->
                     HookIslandGlow.updateMusicGlow(
                         contentView = root,
                         sharedPrefs = prefs,
@@ -57,7 +57,7 @@ internal object IslandSettingsRefreshCoordinator {
             )
             if (!result.isTarget) return@forEach
 
-            val prefs = HookEntry.instance?.prefs ?: return@forEach
+            val prefs = HookRuntimeContext.prefs ?: return@forEach
             IslandContentUpdateCoordinator.updateContentForView(
                 view = token.root,
                 packageName = packageName,

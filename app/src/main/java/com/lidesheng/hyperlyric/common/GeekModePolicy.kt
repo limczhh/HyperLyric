@@ -2,7 +2,6 @@ package com.lidesheng.hyperlyric.common
 
 import android.content.SharedPreferences
 import com.lidesheng.hyperlyric.common.color.LyricColorSettings
-import com.lidesheng.hyperlyric.lyric.view.animation.LyricAnimSpecCodec
 import kotlin.math.abs
 
 /**
@@ -303,7 +302,7 @@ object GeekModePolicy {
                 RootConstants.KEY_HOOK_ANIM_CUSTOM_ENABLED,
                 RootConstants.DEFAULT_HOOK_ANIM_CUSTOM_ENABLED
             ) != RootConstants.DEFAULT_HOOK_ANIM_CUSTOM_ENABLED ||
-            LyricAnimSpecCodec.isUserId(prefs.getString(RootConstants.KEY_HOOK_ANIM_ID, null))
+            RootConstants.isUserAnimId(prefs.getString(RootConstants.KEY_HOOK_ANIM_ID, null))
         ) {
             return true
         }
@@ -455,7 +454,7 @@ object GeekModePolicy {
         )
         editor.remove(RootConstants.KEY_HOOK_ANIM_CUSTOM_DRAFT)
         // 已保存的自定义动画列表属于用户资产，重置时保留；仅当当前选中项是自定义动画时回退默认预设。
-        if (LyricAnimSpecCodec.isUserId(prefs.getString(RootConstants.KEY_HOOK_ANIM_ID, null))) {
+        if (RootConstants.isUserAnimId(prefs.getString(RootConstants.KEY_HOOK_ANIM_ID, null))) {
             editor.putString(RootConstants.KEY_HOOK_ANIM_ID, RootConstants.DEFAULT_HOOK_ANIM_ID)
         }
         editor.apply()

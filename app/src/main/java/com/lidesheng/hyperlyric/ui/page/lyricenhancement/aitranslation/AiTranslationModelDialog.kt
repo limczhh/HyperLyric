@@ -1,4 +1,4 @@
-﻿package com.lidesheng.hyperlyric.ui.page.lyricenhancement.aitranslation
+package com.lidesheng.hyperlyric.ui.page.lyricenhancement.aitranslation
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -47,6 +47,8 @@ import com.lidesheng.hyperlyric.ui.component.AdaptiveDialogButtonRole
 import com.lidesheng.hyperlyric.ui.component.AdaptiveTextField
 import com.lidesheng.hyperlyric.ui.component.dialogButtonSpacing
 import com.lidesheng.hyperlyric.ui.component.rememberDialogInputFocusModifier
+import com.lidesheng.hyperlyric.utils.ModelListHttpException
+import com.lidesheng.hyperlyric.utils.OpenAiModelDiscovery
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch

@@ -11,9 +11,9 @@ import android.view.ViewOutlineProvider
 import android.widget.ImageView
 import com.lidesheng.hyperlyric.common.RootConstants
 import com.lidesheng.hyperlyric.common.SuperIslandContentStylePolicy
-import com.lidesheng.hyperlyric.hook.HookEntry
-import com.lidesheng.hyperlyric.root.MonochromeAppIconAssets
-import com.lidesheng.hyperlyric.hook.SystemUiEnhancementGate
+import com.lidesheng.hyperlyric.root.HookRuntimeContext
+import com.lidesheng.hyperlyric.common.media.MonochromeAppIconAssets
+import com.lidesheng.hyperlyric.root.SystemUiEnhancementGate
 import com.lidesheng.hyperlyric.root.managedHook
 import com.lidesheng.hyperlyric.root.island.hooks.IslandPlaybackControllerResolver
 import com.lidesheng.hyperlyric.root.island.host.IslandProbeUtils
@@ -52,7 +52,7 @@ internal object IslandAlbumCoverStyleHooker {
     private var module: XposedModule? = null
 
     private val prefs: SharedPreferences?
-        get() = (module as? HookEntry)?.prefs
+        get() = HookRuntimeContext.prefs
 
     fun hook(xposedModule: XposedModule, classLoader: ClassLoader) {
         module = xposedModule

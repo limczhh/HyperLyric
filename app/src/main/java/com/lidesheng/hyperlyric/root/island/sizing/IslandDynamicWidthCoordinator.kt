@@ -7,8 +7,8 @@ import android.view.ViewGroup
 import com.lidesheng.hyperlyric.common.RootConstants
 import com.lidesheng.hyperlyric.lyric.view.RichLyricLineView
 import com.lidesheng.hyperlyric.lyric.view.SpaceGateRichLyricLineView
-import com.lidesheng.hyperlyric.hook.HookEntry
-import com.lidesheng.hyperlyric.root.LyriconDataBridge
+import com.lidesheng.hyperlyric.root.HookRuntimeContext
+import com.lidesheng.hyperlyric.root.bridge.LyriconDataBridge
 import com.lidesheng.hyperlyric.root.island.config.IslandSlotRuntimeConfig
 import com.lidesheng.hyperlyric.root.island.host.IslandHostFacade
 import com.lidesheng.hyperlyric.root.island.host.IslandProbeUtils
@@ -59,7 +59,7 @@ internal object IslandDynamicWidthCoordinator {
                 !IslandPresentationCoordinator.isCurrentHost(hostToken)
             ) return@post
             if (!IslandPresentationCoordinator.isPlaybackActive()) return@post
-            val prefs = HookEntry.instance?.prefs ?: return@post
+            val prefs = HookRuntimeContext.prefs ?: return@post
             val config = IslandSlotRuntimeConfig.from(prefs)
             if (!config.geometry.isDynamicWidth) return@post
             if (refreshDynamicSlotWidths(rootView, config)) {
@@ -77,7 +77,7 @@ internal object IslandDynamicWidthCoordinator {
         viewTag: String,
         contentWidthPx: Float
     ): Boolean {
-        val prefs = HookEntry.instance?.prefs ?: return false
+        val prefs = HookRuntimeContext.prefs ?: return false
         val config = IslandSlotRuntimeConfig.from(prefs)
         if (!config.geometry.isDynamicWidth ||
             config.modeForTag(viewTag) != RootConstants.ISLAND_CONTENT_MODE_LYRIC

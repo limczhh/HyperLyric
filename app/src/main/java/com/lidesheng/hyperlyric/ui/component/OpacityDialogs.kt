@@ -26,7 +26,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import com.lidesheng.hyperlyric.R
-import com.lidesheng.hyperlyric.ui.utils.AdaptiveTabRow
+import com.lidesheng.hyperlyric.ui.component.AdaptiveTabRow
 import java.util.Locale
 import top.yukonga.miuix.kmp.basic.HsvAlphaSlider
 import top.yukonga.miuix.kmp.basic.SmallTitle

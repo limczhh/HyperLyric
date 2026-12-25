@@ -13,9 +13,9 @@ import android.view.KeyEvent
 import com.lidesheng.hyperlyric.common.RootConstants
 import com.lidesheng.hyperlyric.common.ServiceConstants
 import com.lidesheng.hyperlyric.common.UIConstants
-import com.lidesheng.hyperlyric.common.lyric.LyricSplitter
-import com.lidesheng.hyperlyric.lyric.ConfigRepository
-import com.lidesheng.hyperlyric.lyric.DynamicLyricData
+import com.lidesheng.hyperlyric.service.utils.LyricSplitter
+import com.lidesheng.hyperlyric.service.lyric.ConfigRepository
+import com.lidesheng.hyperlyric.service.lyric.DynamicLyricData
 import com.lidesheng.hyperlyric.service.source.SyncData
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
@@ -96,7 +96,7 @@ class NotificationPresenter(
      * 由 LiveLyricService 在每次状态变更时调用。
      * 内部完成：开关检查、白名单过滤、状态去重、息屏降频、防抖，最终发射通知。
      */
-    fun updateState(globalState: com.lidesheng.hyperlyric.lyric.LyricState, force: Boolean) {
+    fun updateState(globalState: com.lidesheng.hyperlyric.service.lyric.LyricState, force: Boolean) {
         val isWhitelisted = ConfigRepository.whitelistState.value.contains(globalState.targetPackageName)
         if (!isWhitelisted) {
             clearNotifications()

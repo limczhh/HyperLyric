@@ -21,17 +21,17 @@ import androidx.compose.ui.unit.dp
 import com.lidesheng.hyperlyric.R
 import com.lidesheng.hyperlyric.ui.component.SuperComponent
 import com.lidesheng.hyperlyric.ui.navigation.LocalNavigator
-import com.lidesheng.hyperlyric.ui.utils.BlurredBar
+import com.lidesheng.hyperlyric.ui.component.BlurredBar
 import com.lidesheng.hyperlyric.ui.utils.pageScrollModifiers
 import com.lidesheng.hyperlyric.ui.utils.rememberBlurBackdrop
-import com.lidesheng.hyperlyric.utils.ChangelogData
+import com.lidesheng.hyperlyric.ui.data.ChangelogData
 import top.yukonga.miuix.kmp.basic.Icon
-import com.lidesheng.hyperlyric.ui.utils.AdaptiveIconButton
-import com.lidesheng.hyperlyric.ui.utils.adaptiveBackIcon
+import com.lidesheng.hyperlyric.ui.component.AdaptiveIconButton
+import com.lidesheng.hyperlyric.ui.component.adaptiveBackIcon
 import top.yukonga.miuix.kmp.basic.MiuixScrollBehavior
 import top.yukonga.miuix.kmp.basic.Scaffold
 import top.yukonga.miuix.kmp.basic.SmallTitle
-import com.lidesheng.hyperlyric.ui.utils.AdaptiveTopAppBar
+import com.lidesheng.hyperlyric.ui.component.AdaptiveTopAppBar
 import top.yukonga.miuix.kmp.basic.VerticalScrollBar
 import top.yukonga.miuix.kmp.basic.rememberScrollBarAdapter
 import top.yukonga.miuix.kmp.blur.layerBackdrop
@@ -96,7 +96,7 @@ fun ChangelogPage() {
     }
 }
 
-private fun LazyListScope.changelogPageSections(changelogs: List<com.lidesheng.hyperlyric.utils.ChangelogItem>) {
+private fun LazyListScope.changelogPageSections(changelogs: List<com.lidesheng.hyperlyric.ui.data.ChangelogItem>) {
     changelogs.forEachIndexed { index, item ->
         if (item.version.isNotBlank()) {
             item(key = "version_${item.version}_$index") {
