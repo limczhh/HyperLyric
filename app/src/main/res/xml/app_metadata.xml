@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<AppFunctionAppMetadata
+    xmlns:appfn="http://schemas.android.com/apk/androidx.appfunctions"
+    appfn:displayDescription="@string/app_description"
+    appfn:instructions="HyperLyric 用于配置小米 HyperOS 超级岛歌词、状态栏歌词、媒体卡片样式、焦点通知与超级岛白名单移除、极客模式、歌词切换动画（含自定义动画 JSON）、跑马灯、逐字动效以及通知型歌词。修改设置前请先调用 getHyperLyricStatus 检查 geekSettingsActive（极客配置是否生效）和当前模式；标有【极客项】的参数仅在 geekSettingsActive=true 时生效，若返回提示未生效，需向用户说明或按需调用 setGeekModeEnabled(enabled=true)；关闭极客模式时通过 disableBehavior 选择 keep_inactive（默认，保留数值但不生效）、keep_active（保留数值并且生效）或 reset（重置极客项数值）。修改自定义动画前请先调用 listCustomLyricAnimations，修改通知型歌词前请先调用 getNotificationLyricSettings；在已连接 Xposed API 102 时，可调用 requestSystemUiHotReload 让 SystemUI Hook 修改立即生效。AI API Key、AI Base URL、AMLL Base URL、系统提示词、iOS 媒体卡片像素坐标及除极客模式外的 App 界面设置均不对外暴露。" />

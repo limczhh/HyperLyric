@@ -22,3 +22,9 @@
 -keep class io.github.proify.lyricon.**.ProviderInfo { *; }
 -keep class io.github.proify.lyricon.**.SubscriberInfo { *; }
 -keep class io.github.proify.lyricon.lyric.model.** { *; }
+
+# --- AppFunctions ---
+-keep @androidx.appfunctions.AppFunctionSerializable class com.lidesheng.hyperlyric.appfunction.** { *; }
+-keep class com.lidesheng.hyperlyric.appfunction.HyperLyricAppFunctionServiceImpl {
+    public <init>();
+}

@@ -3,6 +3,7 @@ plugins {
     alias(libs.plugins.kotlin.compose)
     alias(libs.plugins.kotlin.parcelize)
     alias(libs.plugins.kotlin.serialization)
+    alias(libs.plugins.ksp)
 
 }
 
@@ -87,6 +88,10 @@ dependencies {
     // Lyricon Central & Subscriber SDK
     implementation(libs.lyricon.central)
     implementation(libs.lyricon.subscriber)
+
+    // AppFunctions
+    implementation(libs.androidx.appfunctions)
+    ksp(libs.androidx.appfunctions.compiler)
 
     // --- 布局兼容 ---
     implementation(libs.androidx.constraintlayout)

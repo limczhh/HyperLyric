@@ -11,6 +11,8 @@ constraintlayout-compose = "1.1.0"
 miuix = "0.9.5-rc06"
 palette = "1.0.0"
 kotlin = "2.5.0"
+ksp = "2.3.16"
+appfunctions = "1.0.0"
 retrofit = "2.11.0"
 okhttp = "4.12.0"
 kotlinxSerializationJson = "1.6.3"
@@ -76,9 +78,14 @@ superlyricapi = { group = "com.github.HChenX", name = "SuperLyricApi", version.r
 lyricon-central = { group = "io.github.proify.lyricon", name = "central", version.ref = "lyricon" }
 lyricon-subscriber = { group = "io.github.proify.lyricon", name = "subscriber", version.ref = "lyricon" }
 
+# --- AppFunctions ---
+androidx-appfunctions = { group = "androidx.appfunctions", name = "appfunctions", version.ref = "appfunctions" }
+androidx-appfunctions-compiler = { group = "androidx.appfunctions", name = "appfunctions-compiler", version.ref = "appfunctions" }
+
 [plugins]
 android-application = { id = "com.android.application", version.ref = "agp" }
 kotlin-compose = { id = "org.jetbrains.kotlin.plugin.compose", version.ref = "kotlinComposePlugin" }
 kotlin-android = { id = "org.jetbrains.kotlin.android", version.ref = "kotlin" }
 kotlin-serialization = { id = "org.jetbrains.kotlin.plugin.serialization", version.ref = "kotlin" }
 kotlin-parcelize = { id = "org.jetbrains.kotlin.plugin.parcelize", version.ref = "kotlin" }
+ksp = { id = "com.google.devtools.ksp", version.ref = "ksp" }

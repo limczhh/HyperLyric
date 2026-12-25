@@ -14,6 +14,8 @@ import com.lidesheng.hyperlyric.ui.utils.LocaleUtils
 import com.lidesheng.hyperlyric.utils.LogManager
 import io.github.libxposed.service.XposedService
 import io.github.libxposed.service.XposedServiceHelper
+import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.withTimeoutOrNull
 import java.io.File
 
 class RootApplication : Application() {
@@ -33,10 +35,14 @@ class RootApplication : Application() {
             override fun onServiceBind(service: XposedService) {
                 xposedService = service
                 reconcileRemotePreferences(this@RootApplication, service)
+                completeXposedServiceReady(service)
             }
 
             override fun onServiceDied(service: XposedService) {
-                if (xposedService === service) xposedService = null
+                if (xposedService === service) {
+                    xposedService = null
+                    resetXposedServiceReady()
+                }
             }
         })
     }
@@ -45,9 +51,34 @@ class RootApplication : Application() {
         private const val TAG = "RootApplication"
         private const val REMOTE_PREFS_RECONCILIATION_VERSION = 1
 
+        private val xposedServiceLock = Any()
+        private var xposedServiceReady = CompletableDeferred<XposedService>()
+
         @JvmStatic
         var xposedService: XposedService? = null
             private set
+
+        private fun completeXposedServiceReady(service: XposedService) {
+            synchronized(xposedServiceLock) {
+                if (!xposedServiceReady.isCompleted) {
+                    xposedServiceReady.complete(service)
+                }
+            }
+        }
+
+        private fun resetXposedServiceReady() {
+            synchronized(xposedServiceLock) {
+                if (xposedServiceReady.isCompleted) {
+                    xposedServiceReady = CompletableDeferred()
+                }
+            }
+        }
+
+        suspend fun awaitXposedServiceReady(timeoutMs: Long = 1500L): XposedService? {
+            xposedService?.let { return it }
+            val deferred = synchronized(xposedServiceLock) { xposedServiceReady }
+            return withTimeoutOrNull(timeoutMs) { deferred.await() } ?: xposedService
+        }
 
         @JvmStatic
         val hotReloadOutcomes
