@@ -16,7 +16,9 @@ import android.view.View
 import android.widget.LinearLayout
 import androidx.core.graphics.withScale
 import androidx.core.view.forEach
+import com.lidesheng.hyperlyric.common.lyric.LyricContentDisplayPolicy
 import com.lidesheng.hyperlyric.common.lyric.LyricSecondaryContent
+import com.lidesheng.hyperlyric.common.lyric.METADATA_KEY_AUTHOR_CREDIT
 import com.lidesheng.hyperlyric.lyric.model.interfaces.IRichLyricLine
 import com.lidesheng.hyperlyric.lyric.view.line.LyricLineView
 import com.lidesheng.hyperlyric.lyric.view.animation.LyricSwitchAnimator
@@ -52,6 +54,17 @@ class RichLyricLineView(
         secondaryContentOrder = secondaryContentOrder
     )
     private var displayLineByLine = false
+    private var autoWrapEnabled = false
+    private var autoWrapMaxWidthPx = 0
+
+    fun setAutoWrapMaxWidthPx(maxWidthPx: Int) {
+        val normalized = maxWidthPx.coerceAtLeast(0)
+        if (autoWrapMaxWidthPx == normalized) return
+        autoWrapMaxWidthPx = normalized
+        if (autoWrapEnabled && line != null && isAttachedToWindow) {
+            refreshLines(allowNextLinePromotion = false, bypassIdentityCheck = true)
+        }
+    }
 
     private var pendingMainLineWillApply: ((Float) -> Boolean)? = null
     private var pendingMainLineApplied: (() -> Unit)? = null
@@ -255,6 +268,7 @@ class RichLyricLineView(
 
     fun setStyle(style: LyricViewStyle) {
         displayLineByLine = style.lineDisplay
+        autoWrapEnabled = style.autoWrap
         main.wordReveal = style.wordReveal
         secondary.wordReveal = style.wordReveal
         main.wordRevealAnimation = style.wordRevealAnimation
@@ -289,17 +303,24 @@ class RichLyricLineView(
             style.centerIfPossible,
             style.rightIfPossible
         )
+        val resolvedSecondaryHighlight = style.secondaryHighlight ?: style.highlight
+        val resolvedSecondaryWordHighlight = style.secondaryWordHighlight ?: style.wordHighlight
         applyLineStyle(
             secondary,
             style.secondary,
-            style.secondaryHighlight ?: style.highlight,
+            resolvedSecondaryHighlight,
             style.marquee,
             style.gradient,
             style.fadingEdge,
             style.wordMotion,
-            style.secondaryWordHighlight ?: style.wordHighlight,
+            resolvedSecondaryWordHighlight,
             style.centerIfPossible,
             style.rightIfPossible
+        )
+        main.configureSecondaryWrapStyle(
+            text = style.secondary,
+            highlight = resolvedSecondaryHighlight,
+            wordHighlight = resolvedSecondaryWordHighlight,
         )
     }
 
@@ -353,7 +374,9 @@ class RichLyricLineView(
         }
     }
 
-    private fun updateScaleForCurrentMode(isMultiLine: Boolean = alwaysShowSecondary || secondary.visibleIfChanged) {
+    private fun updateScaleForCurrentMode(
+        isMultiLine: Boolean = alwaysShowSecondary || secondary.visibleIfChanged || main.isWrappedMultiLine
+    ) {
         val targetScale = if (isMultiLine) multiLineScale else 1.0f
         setRenderScale(targetScale)
     }
@@ -480,7 +503,35 @@ class RichLyricLineView(
         }
 
         val hasMainVisualContent = currentMainText != null || main.model.isCountdownLine()
-        val shouldPromote = allowNextLinePromotion &&
+        val fallbackType = when {
+            !secResult.alwaysShow -> null
+            secResult.isNextLinePreview -> LyricSecondaryContent.NEXT_LINE
+            secResult.line.metadata?.getBoolean("translation") == true ->
+                LyricSecondaryContent.TRANSLATION
+            secResult.line.metadata?.getBoolean("roma") == true ->
+                LyricSecondaryContent.ROMA
+            rawSecondaryLine != null -> LyricSecondaryContent.OVERLAPPING_LINE
+            else -> LyricSecondaryContent.BACKGROUND_VOCAL
+        }
+        val autoWrapOutranksFallback = fallbackType == null ||
+            LyricContentDisplayPolicy.normalizeOrder(secondaryContentOrder).let { order ->
+                val wrapIdx = order.indexOf(LyricSecondaryContent.AUTO_WRAP)
+                val fallbackIdx = order.indexOf(fallbackType)
+                wrapIdx >= 0 && (fallbackIdx < 0 || wrapIdx < fallbackIdx)
+            }
+        val mainCandidateWidth = main.measureLineWidth(mainResult.line)
+        val isEligibleForAutoWrap = autoWrapEnabled &&
+            autoWrapMaxWidthPx > 0 &&
+            !line.isTitleLine() &&
+            line?.metadata?.getBoolean(METADATA_KEY_AUTHOR_CREDIT) != true &&
+            !mainResult.line.isCountdownLine() &&
+            !mainResult.line.isAmllCountdownLine()
+        val shouldAutoWrap = isEligibleForAutoWrap &&
+            autoWrapOutranksFallback &&
+            mainCandidateWidth > autoWrapMaxWidthPx
+
+        val shouldPromote = !shouldAutoWrap &&
+                allowNextLinePromotion &&
                 secondaryIsNextLinePreview && secResult.isNextLinePreview &&
                 hasMainVisualContent && currentMainText != mainResult.line.text &&
                 secondary.model.text == mainResult.line.text &&
@@ -490,6 +541,8 @@ class RichLyricLineView(
             return
         }
 
+        main.autoWrapMaxWidthPx = autoWrapMaxWidthPx
+        main.autoWrapEnabled = shouldAutoWrap
         main.hasSourceWordTiming = mainResult.hasSourceWordTiming
         main.hasSimulatedWordTiming = mainResult.hasSimulatedWordTiming
         // 内容没变就不重设:重设会 reset + 重新 seek 渲染器,长行还会重算滚动窗口——另一行换行时
@@ -505,10 +558,11 @@ class RichLyricLineView(
         main.isScrollOnly = mainResult.isScrollOnly
         currentMainText = mainResult.line.text
 
-        alwaysShowSecondary = secResult.alwaysShow
-        secondaryIsNextLinePreview = secResult.isNextLinePreview
-        secondary.visibleIfChanged = secResult.alwaysShow
-        updateScaleForCurrentMode(secResult.alwaysShow)
+        val effectiveShowSecondary = secResult.alwaysShow && !shouldAutoWrap
+        alwaysShowSecondary = effectiveShowSecondary
+        secondaryIsNextLinePreview = secResult.isNextLinePreview && effectiveShowSecondary
+        secondary.visibleIfChanged = effectiveShowSecondary
+        updateScaleForCurrentMode(effectiveShowSecondary || main.isWrappedMultiLine)
         secondary.isStaticPreview = secResult.isNextLinePreview
         secondary.hasSourceWordTiming = secResult.hasSourceWordTiming
         secondary.hasSimulatedWordTiming = secResult.hasSimulatedWordTiming

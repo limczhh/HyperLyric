@@ -501,6 +501,7 @@
     <string name="title_swap_secondary_lyric">原词和翻译/罗马音对调位置</string>
     <string name="label_custom_font_path">填写字体文件的完整路径</string>
     <string name="title_next_lyric">下一句歌词</string>
+    <string name="title_auto_wrap_lyric">长歌词自动换行</string>
     <string name="summary_lyric_content_none">不显示第二行内容</string>
     <string name="title_auto_duet">自动区分对唱</string>
     <string name="summary_auto_duet">根据歌词提供的演唱者信息自动设置左右对齐</string>

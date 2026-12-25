@@ -315,6 +315,7 @@ internal class HookPrefDispatcher(
             RootConstants.KEY_HOOK_LYRIC_SHOW_NEXT_LINE,
             RootConstants.KEY_HOOK_LYRIC_SHOW_BACKGROUND_VOCAL,
             RootConstants.KEY_HOOK_LYRIC_SHOW_OVERLAPPING_LINE,
+            RootConstants.KEY_HOOK_LYRIC_SHOW_AUTO_WRAP,
             RootConstants.KEY_HOOK_LYRIC_SECONDARY_ORDER,
             RootConstants.KEY_HOOK_LYRIC_AUTO_DUET,
             RootConstants.KEY_HOOK_CUSTOM_FONT_PATH,

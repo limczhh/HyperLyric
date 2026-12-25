@@ -30,7 +30,8 @@ object LyricSecondaryContentTransformer {
             ?.let(LyricSecondaryContent::fromPreferenceValue)
             ?.takeUnless {
                 it == LyricSecondaryContent.NEXT_LINE ||
-                        it == LyricSecondaryContent.OVERLAPPING_LINE
+                        it == LyricSecondaryContent.OVERLAPPING_LINE ||
+                        it == LyricSecondaryContent.AUTO_WRAP
             }
             ?.takeIf(settings::isEnabled)
         val selectedContent = resolvedContent

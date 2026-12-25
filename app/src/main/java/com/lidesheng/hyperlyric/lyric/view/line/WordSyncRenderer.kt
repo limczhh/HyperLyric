@@ -23,8 +23,14 @@ internal class WordSyncRenderer(private val view: LyricLineView) : LineRenderer 
     private val progressController = WordProgressController()
     private val scrollStepper = ScrollStepper()
     private val textDrawer = TextDrawer()
+    private val secondaryTextDrawer = TextDrawer()
+    val secondaryBgPaint = TextPaint(Paint.ANTI_ALIAS_FLAG)
+    val secondaryHlPaint = TextPaint(Paint.ANTI_ALIAS_FLAG)
+    val secondaryNormPaint = TextPaintX()
+    private var hasSecondaryStyle = false
 
     var isScrollOnly = false
+    var wrappedLayout: WrappedLineLayout? = null
     override var centerIfPossible = false
     override var rightIfPossible = false
 
@@ -59,30 +65,35 @@ internal class WordSyncRenderer(private val view: LyricLineView) : LineRenderer 
         get() = textDrawer.cjkLiftFactor
         set(value) {
             textDrawer.cjkLiftFactor = value
+            secondaryTextDrawer.cjkLiftFactor = value
         }
 
     var cjkMotionWaveFactor: Float
         get() = textDrawer.cjkWaveFactor
         set(value) {
             textDrawer.cjkWaveFactor = value
+            secondaryTextDrawer.cjkWaveFactor = value
         }
 
     var latinMotionByCharacter: Boolean
         get() = textDrawer.latinByCharacter
         set(value) {
             textDrawer.latinByCharacter = value
+            secondaryTextDrawer.latinByCharacter = value
         }
 
     var latinMotionLiftFactor: Float
         get() = textDrawer.latinLiftFactor
         set(value) {
             textDrawer.latinLiftFactor = value
+            secondaryTextDrawer.latinLiftFactor = value
         }
 
     var latinMotionWaveFactor: Float
         get() = textDrawer.latinWaveFactor
         set(value) {
             textDrawer.latinWaveFactor = value
+            secondaryTextDrawer.latinWaveFactor = value
         }
 
     var isGradientEnabled = true
@@ -90,6 +101,7 @@ internal class WordSyncRenderer(private val view: LyricLineView) : LineRenderer 
             if (field != value) {
                 field = value
                 textDrawer.clearShaderCache()
+                secondaryTextDrawer.clearShaderCache()
             }
         }
 
@@ -144,6 +156,46 @@ internal class WordSyncRenderer(private val view: LyricLineView) : LineRenderer 
         if (highlight.isNotEmpty()) hlPaint.color = highlight[0]
         textDrawer.setColors(background, highlight)
         textDrawer.clearShaderCache()
+    }
+
+    fun setSecondaryStyle(
+        size: Float,
+        tf: Typeface?,
+        variationSettings: String?,
+        normColor: IntArray,
+        background: IntArray,
+        highlight: IntArray,
+        unsungOpacity: Float,
+        sungOpacity: Float,
+    ) {
+        hasSecondaryStyle = true
+        secondaryBgPaint.textSize = size
+        secondaryHlPaint.textSize = size
+        secondaryNormPaint.textSize = size
+        secondaryBgPaint.applyFont(tf, variationSettings)
+        secondaryHlPaint.applyFont(tf, variationSettings)
+        secondaryNormPaint.applyFont(tf, variationSettings)
+        secondaryTextDrawer.updateMetrics(secondaryBgPaint)
+        secondaryTextDrawer.unsungOpacity = unsungOpacity
+        secondaryTextDrawer.sungOpacity = sungOpacity
+        setSecondaryColors(normColor, background, highlight)
+    }
+
+    fun setSecondaryColors(normColor: IntArray, background: IntArray, highlight: IntArray) {
+        if (normColor.isNotEmpty()) {
+            secondaryNormPaint.shader = null
+            secondaryNormPaint.color = normColor[0]
+        }
+        if (background.isNotEmpty()) secondaryBgPaint.color = background[0]
+        if (highlight.isNotEmpty()) secondaryHlPaint.color = highlight[0]
+        secondaryTextDrawer.setColors(background, highlight)
+        secondaryTextDrawer.clearShaderCache()
+    }
+
+    fun setSecondaryWordHighlight(unsungOpacity: Float, sungOpacity: Float) {
+        secondaryTextDrawer.unsungOpacity = unsungOpacity
+        secondaryTextDrawer.sungOpacity = sungOpacity
+        secondaryTextDrawer.clearShaderCache()
     }
 
     fun updateLayout(model: LyricModel, state: LineState, viewWidth: Int, viewHeight: Int) {
@@ -204,6 +256,30 @@ internal class WordSyncRenderer(private val view: LyricLineView) : LineRenderer 
         viewWidth: Int,
         viewHeight: Int
     ) {
+        val wrapped = wrappedLayout
+        if (wrapped != null) {
+            val secDrawer = if (hasSecondaryStyle) secondaryTextDrawer else textDrawer
+            val secBg = if (hasSecondaryStyle) secondaryBgPaint else bgPaint
+            val secHl = if (hasSecondaryStyle) secondaryHlPaint else hlPaint
+            val secNorm = if (hasSecondaryStyle) secondaryNormPaint else paint
+            textDrawer.drawWrappedTwoLine(
+                canvas, model, wrapped, viewWidth, viewHeight,
+                state.scrollOffset,
+                progressController.animator.currentWidth,
+                progressController.currentPositionMs,
+                isWordRevealEnabled && hasRevealWordTiming,
+                wordRevealAnimation, revealDurationMs,
+                isGradientEnabled, isScrollOnly, isCharMotionEnabled,
+                centerIfPossible, rightIfPossible,
+                bgPaint, hlPaint, paint,
+                0f, model.width,
+                secondaryDrawer = secDrawer,
+                secondaryBgPaint = secBg,
+                secondaryHlPaint = secHl,
+                secondaryNormPaint = secNorm,
+            )
+            return
+        }
         textDrawer.draw(
             canvas, model, viewWidth, viewHeight,
             state.scrollOffset, model.width > viewWidth,
@@ -225,6 +301,7 @@ internal class WordSyncRenderer(private val view: LyricLineView) : LineRenderer 
         progressController.reset()
         state.reset()
         textDrawer.clearShaderCache()
+        secondaryTextDrawer.clearShaderCache()
     }
 
     fun freeze(model: LyricModel, state: LineState, viewWidth: Int) {
@@ -234,10 +311,33 @@ internal class WordSyncRenderer(private val view: LyricLineView) : LineRenderer 
     }
 
     private fun updateScrollState(model: LyricModel, state: LineState, viewWidth: Int) {
-        val offset = scrollStepper.compute(
-            progressController.animator.currentWidth, model.width,
-            viewWidth.toFloat(), progressController.animator.hasFinished, state.isScrollFinished
-        )
+        val wrapped = wrappedLayout
+        val offset = if (wrapped != null) {
+            if (!wrapped.isSecondLineOverflow) {
+                0f
+            } else {
+                val second = wrapped.second
+                val secondSpan = second.linearEnd - second.linearStart
+                val secondHighlight = when {
+                    progressController.animator.currentWidth <= second.linearStart -> 0f
+                    progressController.animator.currentWidth >= second.linearEnd -> second.width
+                    secondSpan <= 0f -> 0f
+                    else -> ((progressController.animator.currentWidth - second.linearStart) / secondSpan) * second.width
+                }
+                scrollStepper.compute(
+                    secondHighlight,
+                    second.width,
+                    wrapped.wrapWidthPx,
+                    progressController.animator.hasFinished,
+                    state.isScrollFinished
+                )
+            }
+        } else {
+            scrollStepper.compute(
+                progressController.animator.currentWidth, model.width,
+                viewWidth.toFloat(), progressController.animator.hasFinished, state.isScrollFinished
+            )
+        }
         state.scrollOffset = offset
         if (progressController.animator.hasFinished) {
             state.isScrollFinished = true

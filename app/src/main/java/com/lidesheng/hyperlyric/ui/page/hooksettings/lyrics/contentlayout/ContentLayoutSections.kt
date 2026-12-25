@@ -672,7 +672,9 @@ internal fun LyricContentDisplayBottomSheet(
                         showBackgroundVocal =
                             LyricSecondaryContent.BACKGROUND_VOCAL in draftSelection,
                         showOverlappingLine =
-                            LyricSecondaryContent.OVERLAPPING_LINE in draftSelection
+                            LyricSecondaryContent.OVERLAPPING_LINE in draftSelection,
+                        showAutoWrap =
+                            LyricSecondaryContent.AUTO_WRAP in draftSelection
                     )
                     onConfirm(settings)
                     onDismiss()
@@ -727,6 +729,7 @@ private fun LyricSecondaryContent.labelRes(): Int = when (this) {
     LyricSecondaryContent.TRANSLATION -> R.string.title_translation
     LyricSecondaryContent.ROMA -> R.string.title_roma
     LyricSecondaryContent.NEXT_LINE -> R.string.title_next_lyric
+    LyricSecondaryContent.AUTO_WRAP -> R.string.title_auto_wrap_lyric
 }
 
 private fun <T> List<T>.move(fromIndex: Int, toIndex: Int): List<T> {

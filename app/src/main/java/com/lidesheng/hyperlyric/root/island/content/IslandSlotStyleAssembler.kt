@@ -101,14 +101,21 @@ internal object IslandSlotStyleAssembler {
                     view.setStyle(style)
                 } else {
                     val secondaryHighlight = style.secondaryHighlight ?: style.highlight
+                    val secondaryWordHighlight = style.secondaryWordHighlight ?: style.wordHighlight
                     view.main.wordHighlight = style.wordHighlight
-                    view.secondary.wordHighlight = style.secondaryWordHighlight ?: style.wordHighlight
+                    view.secondary.wordHighlight = secondaryWordHighlight
                     view.main.updateColor(
                         style.primary.color,
                         style.highlight.background,
                         style.highlight.foreground
                     )
                     view.secondary.updateColor(
+                        style.secondary.color,
+                        secondaryHighlight.background,
+                        secondaryHighlight.foreground
+                    )
+                    view.main.updateSecondaryWrapWordHighlight(secondaryWordHighlight)
+                    view.main.updateSecondaryWrapColor(
                         style.secondary.color,
                         secondaryHighlight.background,
                         secondaryHighlight.foreground

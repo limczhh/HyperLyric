@@ -224,6 +224,10 @@ object LyricStyleHelper {
             ),
             scaleMultiLine = multiLineScale,
             lineDisplay = syllableSettings.lineDisplay,
+            autoWrap = isLyricMode && prefs.getBoolean(
+                RootConstants.KEY_HOOK_LYRIC_SHOW_AUTO_WRAP,
+                RootConstants.DEFAULT_HOOK_LYRIC_SHOW_AUTO_WRAP
+            ),
             fadingEdge = prefs.getInt(
                 RootConstants.KEY_HOOK_FADING_EDGE_LENGTH,
                 RootConstants.DEFAULT_HOOK_FADING_EDGE_LENGTH

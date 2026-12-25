@@ -406,6 +406,137 @@ internal class TextDrawer {
         }
     }
 
+    /**
+     * Draws a two-line wrapped lyric by reusing [draw] directly for both rows:
+     * - Row 0 uses this [TextDrawer], primary paints and [wrapped].firstModel.
+     * - Row 1 uses [secondaryDrawer], secondary paints and [wrapped].secondModel so typography,
+     *   color, highlight and opacity match the secondary lyric row.
+     * - Both rows share one continuous gradient band (`[0, firstW + secondW]` and
+     *   `[-firstW, secondW]`), matching the SpaceGate split-gradient convention.
+     */
+    fun drawWrappedTwoLine(
+        canvas: Canvas,
+        model: LyricModel,
+        wrapped: WrappedLineLayout,
+        viewWidth: Int,
+        viewHeight: Int,
+        secondScrollX: Float,
+        highlightWidth: Float,
+        positionMs: Double,
+        revealWords: Boolean,
+        revealAnimation: WordRevealAnimation,
+        revealDurationMs: Int,
+        useGradient: Boolean,
+        scrollOnly: Boolean,
+        charMotionEnabled: Boolean,
+        centerIfPossible: Boolean,
+        rightIfPossible: Boolean,
+        bgPaint: TextPaint,
+        hlPaint: TextPaint,
+        normPaint: TextPaint,
+        gradientStartX: Float,
+        gradientEndX: Float,
+        secondaryDrawer: TextDrawer = this,
+        secondaryBgPaint: TextPaint = bgPaint,
+        secondaryHlPaint: TextPaint = hlPaint,
+        secondaryNormPaint: TextPaint = normPaint,
+    ) {
+        val firstModel = wrapped.firstModel ?: return
+        val secondModel = wrapped.secondModel ?: return
+        val motionPadding = if (revealWords && !scrollOnly) {
+            0f
+        } else if (charMotionEnabled && !scrollOnly) {
+            max(
+                motionBottomPadding(firstModel, bgPaint.textSize),
+                secondaryDrawer.motionBottomPadding(secondModel, secondaryBgPaint.textSize)
+            )
+        } else {
+            0f
+        }
+        val firstLineHeight = (fontMetrics.descent - fontMetrics.ascent).coerceAtLeast(1f)
+        val secondLineHeight = (
+            secondaryDrawer.fontMetrics.descent - secondaryDrawer.fontMetrics.ascent
+        ).coerceAtLeast(1f)
+        val totalHeight = firstLineHeight + secondLineHeight
+        val contentTop = (viewHeight - motionPadding - totalHeight) / 2f
+
+        val firstGradWidth = firstModel.width.coerceAtLeast(0f)
+        val secondGradWidth = secondModel.width.coerceAtLeast(0f)
+        val totalGradWidth = firstGradWidth + secondGradWidth
+
+        val firstSpan = wrapped.first.linearEnd - wrapped.first.linearStart
+        val firstHighlightWidth = when {
+            highlightWidth <= wrapped.first.linearStart -> 0f
+            highlightWidth >= wrapped.first.linearEnd -> firstModel.width
+            firstSpan <= 0f -> 0f
+            else -> ((highlightWidth - wrapped.first.linearStart) / firstSpan) * firstModel.width
+        }
+        val firstRowHeight = firstLineHeight.toInt().coerceAtLeast(1)
+        canvas.withSave {
+            translate(0f, contentTop)
+            clipRect(0f, 0f, viewWidth.toFloat(), firstRowHeight.toFloat())
+            draw(
+                canvas = this,
+                model = firstModel,
+                viewWidth = viewWidth,
+                viewHeight = firstRowHeight,
+                scrollX = 0f,
+                isOverflow = false,
+                highlightWidth = firstHighlightWidth,
+                positionMs = positionMs,
+                revealWords = revealWords,
+                revealAnimation = revealAnimation,
+                revealDurationMs = revealDurationMs,
+                useGradient = useGradient,
+                scrollOnly = scrollOnly,
+                charMotionEnabled = charMotionEnabled,
+                centerIfPossible = centerIfPossible,
+                rightIfPossible = rightIfPossible,
+                bgPaint = bgPaint,
+                hlPaint = hlPaint,
+                normPaint = normPaint,
+                gradientStartX = 0f,
+                gradientEndX = totalGradWidth,
+            )
+        }
+
+        val secondSpan = wrapped.second.linearEnd - wrapped.second.linearStart
+        val secondHighlightWidth = when {
+            highlightWidth <= wrapped.second.linearStart -> 0f
+            highlightWidth >= wrapped.second.linearEnd -> secondModel.width
+            secondSpan <= 0f -> 0f
+            else -> ((highlightWidth - wrapped.second.linearStart) / secondSpan) * secondModel.width
+        }
+        val secondRowHeight = (secondLineHeight + motionPadding).toInt().coerceAtLeast(1)
+        canvas.withSave {
+            translate(0f, contentTop + firstLineHeight)
+            clipRect(0f, 0f, viewWidth.toFloat(), secondRowHeight.toFloat())
+            secondaryDrawer.draw(
+                canvas = this,
+                model = secondModel,
+                viewWidth = viewWidth,
+                viewHeight = secondRowHeight,
+                scrollX = secondScrollX,
+                isOverflow = wrapped.isSecondLineOverflow,
+                highlightWidth = secondHighlightWidth,
+                positionMs = positionMs,
+                revealWords = revealWords,
+                revealAnimation = revealAnimation,
+                revealDurationMs = revealDurationMs,
+                useGradient = useGradient,
+                scrollOnly = scrollOnly,
+                charMotionEnabled = charMotionEnabled,
+                centerIfPossible = centerIfPossible,
+                rightIfPossible = rightIfPossible,
+                bgPaint = secondaryBgPaint,
+                hlPaint = secondaryHlPaint,
+                normPaint = secondaryNormPaint,
+                gradientStartX = -firstGradWidth,
+                gradientEndX = secondGradWidth,
+            )
+        }
+    }
+
     private var animBatchStart = -1
     private var animBatchEnd = -1
     private var animBatchDrawX = 0f

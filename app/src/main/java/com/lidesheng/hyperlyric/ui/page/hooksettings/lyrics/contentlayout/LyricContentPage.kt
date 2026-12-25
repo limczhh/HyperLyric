@@ -234,6 +234,10 @@ fun LyricContentPage() {
                 settings.showOverlappingLine
             )
             saveConfig(
+                RootConstants.KEY_HOOK_LYRIC_SHOW_AUTO_WRAP,
+                settings.showAutoWrap
+            )
+            saveConfig(
                 RootConstants.KEY_HOOK_LYRIC_SECONDARY_ORDER,
                 LyricContentDisplayPolicy.encodeOrder(settings.order)
             )

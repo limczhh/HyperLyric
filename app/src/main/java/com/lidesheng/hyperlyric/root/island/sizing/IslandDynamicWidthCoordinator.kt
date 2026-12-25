@@ -240,6 +240,14 @@ internal object IslandDynamicWidthCoordinator {
 
         wrapper.maxWidthPx = configuredMaxWidthPx
         wrapper.desiredWidthPx = targetWidthPx
+        val contentMaxWidthPx = (configuredMaxWidthPx - wrapper.paddingLeft - wrapper.paddingRight)
+            .coerceAtLeast(0)
+        for (i in 0 until wrapper.childCount) {
+            val child = wrapper.getChildAt(i)
+            if (child is RichLyricLineView) {
+                child.setAutoWrapMaxWidthPx(contentMaxWidthPx)
+            }
+        }
         // Keep MATCH_PARENT: desiredWidthPx participates in native pre-measurement,
         // while the final parent spec bounds the visible lyric viewport.
         wrapper.requestLayout()

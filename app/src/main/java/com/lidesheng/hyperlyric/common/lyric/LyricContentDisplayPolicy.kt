@@ -17,7 +17,8 @@ enum class LyricSecondaryContent(val preferenceValue: String) {
 
     TRANSLATION("translation"),
     ROMA("roma"),
-    NEXT_LINE("next_line");
+    NEXT_LINE("next_line"),
+    AUTO_WRAP("auto_wrap");
 
     companion object {
         val DEFAULT_ORDER: List<LyricSecondaryContent> = listOf(
@@ -25,7 +26,8 @@ enum class LyricSecondaryContent(val preferenceValue: String) {
             OVERLAPPING_LINE,
             TRANSLATION,
             NEXT_LINE,
-            ROMA
+            ROMA,
+            AUTO_WRAP
         )
 
         fun fromPreferenceValue(value: String): LyricSecondaryContent? =
@@ -40,7 +42,8 @@ data class LyricContentDisplaySettings(
     val showNextLyric: Boolean,
     val order: List<LyricSecondaryContent>,
     val showBackgroundVocal: Boolean = true,
-    val showOverlappingLine: Boolean = true
+    val showOverlappingLine: Boolean = true,
+    val showAutoWrap: Boolean = false
 ) {
     fun isEnabled(content: LyricSecondaryContent): Boolean = when (content) {
         LyricSecondaryContent.BACKGROUND_VOCAL -> showBackgroundVocal
@@ -48,9 +51,27 @@ data class LyricContentDisplaySettings(
         LyricSecondaryContent.TRANSLATION -> showTranslation
         LyricSecondaryContent.ROMA -> showRoma
         LyricSecondaryContent.NEXT_LINE -> showNextLyric
+        LyricSecondaryContent.AUTO_WRAP -> showAutoWrap
     }
 
     fun hasEnabledContent(): Boolean = LyricSecondaryContent.entries.any { isEnabled(it) }
+
+    /**
+     * Returns whether [LyricSecondaryContent.AUTO_WRAP] is enabled and outranks
+     * [fallbackContent] in the normalized secondary-content order.
+     *
+     * When [fallbackContent] is null (either the song has no other lane or the current line
+     * is missing it), AUTO_WRAP may take over as a per-line fallback whenever it is enabled.
+     */
+    fun autoWrapOutranks(fallbackContent: LyricSecondaryContent?): Boolean {
+        if (!showAutoWrap) return false
+        if (fallbackContent == null) return true
+        val normalized = LyricContentDisplayPolicy.normalizeOrder(order)
+        val wrapIndex = normalized.indexOf(LyricSecondaryContent.AUTO_WRAP)
+        val fallbackIndex = normalized.indexOf(fallbackContent)
+        if (wrapIndex < 0) return false
+        return fallbackIndex < 0 || wrapIndex < fallbackIndex
+    }
 }
 
 /**
@@ -80,6 +101,8 @@ fun LyricContentDisplaySettings.preferredContentFor(
                 ?: content.hasContent(line)
 
             LyricSecondaryContent.NEXT_LINE -> nextLine.hasLyricContent()
+            // AUTO_WRAP depends on per-line rendered width and is evaluated at the View layer.
+            LyricSecondaryContent.AUTO_WRAP -> false
         }
     }
 
@@ -92,6 +115,7 @@ fun LyricContentDisplaySettings.preferredSecondaryContentFor(
     .firstOrNull { content ->
         content != LyricSecondaryContent.NEXT_LINE &&
                 content != LyricSecondaryContent.OVERLAPPING_LINE &&
+                content != LyricSecondaryContent.AUTO_WRAP &&
                 isEnabled(content) &&
                 (songLines?.any { songLine -> content.hasContent(songLine) }
                     ?: content.hasContent(line))
@@ -103,6 +127,7 @@ fun LyricSecondaryContent.textOf(line: IRichLyricLine): String? = when (this) {
     LyricSecondaryContent.TRANSLATION -> line.translation
     LyricSecondaryContent.ROMA -> line.roma
     LyricSecondaryContent.NEXT_LINE -> null
+    LyricSecondaryContent.AUTO_WRAP -> null
 }
 
 fun LyricSecondaryContent.wordsOf(line: IRichLyricLine): List<LyricWord>? = when (this) {
@@ -110,7 +135,8 @@ fun LyricSecondaryContent.wordsOf(line: IRichLyricLine): List<LyricWord>? = when
     LyricSecondaryContent.OVERLAPPING_LINE -> null
     LyricSecondaryContent.TRANSLATION -> line.translationWords
     LyricSecondaryContent.ROMA,
-    LyricSecondaryContent.NEXT_LINE -> null
+    LyricSecondaryContent.NEXT_LINE,
+    LyricSecondaryContent.AUTO_WRAP -> null
 }
 
 fun LyricSecondaryContent.hasContent(line: IRichLyricLine): Boolean =
@@ -149,6 +175,10 @@ object LyricContentDisplayPolicy {
             showOverlappingLine = prefs.getBoolean(
                 RootConstants.KEY_HOOK_LYRIC_SHOW_OVERLAPPING_LINE,
                 RootConstants.DEFAULT_HOOK_LYRIC_SHOW_OVERLAPPING_LINE
+            ),
+            showAutoWrap = prefs.getBoolean(
+                RootConstants.KEY_HOOK_LYRIC_SHOW_AUTO_WRAP,
+                RootConstants.DEFAULT_HOOK_LYRIC_SHOW_AUTO_WRAP
             )
         )
     }

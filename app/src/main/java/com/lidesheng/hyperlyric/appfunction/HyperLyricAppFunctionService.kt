@@ -90,6 +90,7 @@ abstract class HyperLyricAppFunctionService : AppFunctionService() {
      * @param showNextLine 是否在副行显示下一句歌词。
      * @param showBackgroundVocal 是否显示和声歌词。
      * @param showOverlappingLine 是否显示重叠歌词行。
+     * @param showAutoWrap 是否启用长歌词自动换行到副行。
      * @param longInterludeCountdown 是否启用长间奏倒计时点。
      * @param placeholderFormat 占位符格式：`"none"`、`"title_artist"`、`"title"`、`"countdown"` 或 `"countdown_amll"`。
      * @param noLyricsBehavior 无歌词时的行为：`"keep"`、`"music_info"` 或 `"restore_default"`。
@@ -102,6 +103,7 @@ abstract class HyperLyricAppFunctionService : AppFunctionService() {
         showNextLine: Boolean? = null,
         showBackgroundVocal: Boolean? = null,
         showOverlappingLine: Boolean? = null,
+        showAutoWrap: Boolean? = null,
         longInterludeCountdown: Boolean? = null,
         placeholderFormat: String? = null,
         noLyricsBehavior: String? = null,
@@ -112,6 +114,7 @@ abstract class HyperLyricAppFunctionService : AppFunctionService() {
         showNextLine = showNextLine,
         showBackgroundVocal = showBackgroundVocal,
         showOverlappingLine = showOverlappingLine,
+        showAutoWrap = showAutoWrap,
         longInterludeCountdown = longInterludeCountdown,
         placeholderFormat = placeholderFormat,
         noLyricsBehavior = noLyricsBehavior,

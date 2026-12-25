@@ -140,6 +140,10 @@ internal class AppFunctionSettingsRepository(
                 RootConstants.KEY_HOOK_LYRIC_SHOW_OVERLAPPING_LINE,
                 RootConstants.DEFAULT_HOOK_LYRIC_SHOW_OVERLAPPING_LINE
             ),
+            showAutoWrap = prefs.getBoolean(
+                RootConstants.KEY_HOOK_LYRIC_SHOW_AUTO_WRAP,
+                RootConstants.DEFAULT_HOOK_LYRIC_SHOW_AUTO_WRAP
+            ),
             longInterludeCountdown = prefs.getBoolean(
                 RootConstants.KEY_HOOK_LYRIC_LONG_INTERLUDE_COUNTDOWN,
                 RootConstants.DEFAULT_HOOK_LYRIC_LONG_INTERLUDE_COUNTDOWN
@@ -342,6 +346,7 @@ internal class AppFunctionSettingsRepository(
         showNextLine: Boolean? = null,
         showBackgroundVocal: Boolean? = null,
         showOverlappingLine: Boolean? = null,
+        showAutoWrap: Boolean? = null,
         longInterludeCountdown: Boolean? = null,
         placeholderFormat: String? = null,
         noLyricsBehavior: String? = null,
@@ -370,6 +375,10 @@ internal class AppFunctionSettingsRepository(
         showOverlappingLine?.let {
             editor.putBoolean(RootConstants.KEY_HOOK_LYRIC_SHOW_OVERLAPPING_LINE, it)
             applied += "showOverlappingLine"
+        }
+        showAutoWrap?.let {
+            editor.putBoolean(RootConstants.KEY_HOOK_LYRIC_SHOW_AUTO_WRAP, it)
+            applied += "showAutoWrap"
         }
         longInterludeCountdown?.let {
             editor.putBoolean(RootConstants.KEY_HOOK_LYRIC_LONG_INTERLUDE_COUNTDOWN, it)

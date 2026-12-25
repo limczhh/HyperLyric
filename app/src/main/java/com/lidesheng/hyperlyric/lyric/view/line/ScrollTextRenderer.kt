@@ -33,6 +33,8 @@ internal class ScrollTextRenderer : LineRenderer {
     var repeatCount: Int = -1
     var stopAtEnd: Boolean = false
     var peerLineWidth: Float = 0f
+    var wrappedLayout: WrappedLineLayout? = null
+    var secondaryPaint: TextPaint? = null
 
     override val isPlaying get() = isRunning || isPendingDelay
     override val isFinished get() = finished
@@ -63,8 +65,10 @@ internal class ScrollTextRenderer : LineRenderer {
     ): Boolean {
         if (finished) return false
 
-        val vw = viewWidth.toFloat()
-        if (model.width <= vw) {
+        val wrapped = wrappedLayout
+        val vw = if (wrapped != null) wrapped.wrapWidthPx else viewWidth.toFloat()
+        val scrollTargetWidth = wrapped?.second?.width ?: model.width
+        if (scrollTargetWidth <= vw) {
             state.scrollOffset = 0f
             state.isScrollFinished = true
             markFinished(state)
@@ -88,20 +92,20 @@ internal class ScrollTextRenderer : LineRenderer {
 
         if (!isRunning) return false
 
-        val unit = model.width + ghostSpacing
+        val unit = scrollTargetWidth + ghostSpacing
         val deltaPx = scrollSpeed * (stepNanos / 1_000_000f)
         currentUnitOffset += deltaPx
 
         // 无限循环 + stopAtEnd + 有对端行: 在尾部暂停，等待对端行也到达尾部
         if (stopAtEnd && repeatCount < 0 && !_isAtTail && peerLineWidth > 0) {
-            val tailOffset = model.width - vw
+            val tailOffset = scrollTargetWidth - vw
             if (tailOffset > 0 && currentUnitOffset >= tailOffset) {
                 currentUnitOffset = tailOffset
                 state.scrollOffset = -tailOffset
                 _isAtTail = true
                 // 短行额外等待时间 = ceil((对端行宽度 - 本行宽度) / 速度)
-                val extraDelayMs = if (peerLineWidth > model.width && scrollSpeed > 0) {
-                    ceil((peerLineWidth - model.width).toDouble() / scrollSpeed).toLong()
+                val extraDelayMs = if (peerLineWidth > scrollTargetWidth && scrollSpeed > 0) {
+                    ceil((peerLineWidth - scrollTargetWidth).toDouble() / scrollSpeed).toLong()
                 } else {
                     0L
                 }
@@ -113,7 +117,7 @@ internal class ScrollTextRenderer : LineRenderer {
         val isLastRepeat = repeatCount > 0 && (currentRepeat + 1) >= repeatCount
 
         if (stopAtEnd && isLastRepeat) {
-            val targetStopOffset = model.width - vw
+            val targetStopOffset = scrollTargetWidth - vw
             if (currentUnitOffset >= targetStopOffset) {
                 currentUnitOffset = targetStopOffset
                 state.scrollOffset = -targetStopOffset
@@ -155,6 +159,77 @@ internal class ScrollTextRenderer : LineRenderer {
         viewWidth: Int,
         viewHeight: Int
     ) {
+        val wrapped = wrappedLayout
+        if (wrapped != null) {
+            val vw = viewWidth.toFloat()
+            val fm = paint.fontMetrics
+            val secPaint = secondaryPaint ?: paint
+            val secFm = secPaint.fontMetrics
+            val firstLineHeight = (fm.descent - fm.ascent).coerceAtLeast(1f)
+            val secondLineHeight = (secFm.descent - secFm.ascent).coerceAtLeast(1f)
+            val contentTop = (viewHeight - (firstLineHeight + secondLineHeight)) / 2f
+            val firstBaseline = contentTop - fm.ascent
+            val secondBaseline = contentTop + firstLineHeight - secFm.ascent
+
+            val firstX = when {
+                model.isAlignedRight || rightIfPossible -> vw - wrapped.first.width
+                centerIfPossible -> (vw - wrapped.first.width) / 2f
+                else -> 0f
+            }
+            canvas.withTranslation(x = firstX) {
+                drawText(
+                    model.text,
+                    wrapped.first.charStart,
+                    wrapped.first.charEnd,
+                    0f,
+                    firstBaseline,
+                    paint
+                )
+            }
+
+            val second = wrapped.second
+            val secondX = if (!wrapped.isSecondLineOverflow) {
+                when {
+                    model.isAlignedRight || rightIfPossible -> vw - second.width
+                    centerIfPossible -> (vw - second.width) / 2f
+                    else -> 0f
+                }
+            } else {
+                state.scrollOffset
+            }
+            if (secondX < vw && secondX + second.width > 0) {
+                canvas.withTranslation(x = secondX) {
+                    drawText(
+                        model.text,
+                        second.charStart,
+                        second.charEnd,
+                        0f,
+                        secondBaseline,
+                        secPaint
+                    )
+                }
+            }
+            if (wrapped.isSecondLineOverflow) {
+                val rightEdge = secondX + second.width
+                if (rightEdge < vw) {
+                    val ghostX = rightEdge + ghostSpacing
+                    if (ghostX < vw) {
+                        canvas.withTranslation(x = ghostX) {
+                            drawText(
+                                model.text,
+                                second.charStart,
+                                second.charEnd,
+                                0f,
+                                secondBaseline,
+                                secPaint
+                            )
+                        }
+                    }
+                }
+            }
+            return
+        }
+
         val vw = viewWidth.toFloat()
         val offset = if (model.width <= vw) {
             when {
@@ -219,10 +294,13 @@ internal class ScrollTextRenderer : LineRenderer {
         state: LineState,
         viewWidth: Int
     ) {
+        val wrapped = wrappedLayout
+        val targetWidth = wrapped?.second?.width ?: model.width
+        val targetViewWidth = wrapped?.wrapWidthPx?.toInt() ?: viewWidth
         val frame = MarqueeTimeline.resolve(
             elapsedMs = activeTimeMs,
-            lineWidth = model.width,
-            viewWidth = viewWidth,
+            lineWidth = targetWidth,
+            viewWidth = targetViewWidth,
             ghostSpacing = ghostSpacing,
             speedPxPerMs = scrollSpeed,
             initialDelayMs = initialDelayMs,

@@ -243,7 +243,14 @@ internal object IslandSlotStructureInjector {
                         config,
                         mode,
                         playbackActive
-                    ), createLyricTextLayoutParams()
+                    ).also { created ->
+                        if (created is RichLyricLineView) {
+                            created.setAutoWrapMaxWidthPx(
+                                (widthPx - existingWrapper.paddingLeft - existingWrapper.paddingRight)
+                                    .coerceAtLeast(0)
+                            )
+                        }
+                    }, createLyricTextLayoutParams()
                 )
                 changed = true
             } else if (!isViewTypeCorrect(targetView, config.activeMode)) {
@@ -256,7 +263,14 @@ internal object IslandSlotStructureInjector {
                         config,
                         mode,
                         playbackActive
-                    ), createLyricTextLayoutParams()
+                    ).also { created ->
+                        if (created is RichLyricLineView) {
+                            created.setAutoWrapMaxWidthPx(
+                                (widthPx - existingWrapper.paddingLeft - existingWrapper.paddingRight)
+                                    .coerceAtLeast(0)
+                            )
+                        }
+                    }, createLyricTextLayoutParams()
                 )
                 changed = true
             } else {
@@ -416,6 +430,13 @@ internal object IslandSlotStructureInjector {
         if (wrapper.desiredWidthPx != targetDesiredWidthPx) {
             wrapper.desiredWidthPx = targetDesiredWidthPx
             changed = true
+        }
+        val contentMaxWidthPx = (targetMaxWidthPx - paddingLeft - paddingRight).coerceAtLeast(0)
+        for (i in 0 until wrapper.childCount) {
+            val child = wrapper.getChildAt(i)
+            if (child is RichLyricLineView) {
+                child.setAutoWrapMaxWidthPx(contentMaxWidthPx)
+            }
         }
         val layoutParams = wrapper.layoutParams
         val expectedWidth = FrameLayout.LayoutParams.MATCH_PARENT

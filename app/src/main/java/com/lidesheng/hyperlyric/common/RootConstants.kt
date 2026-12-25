@@ -294,6 +294,7 @@ object RootConstants {
     const val KEY_HOOK_LYRIC_SHOW_NEXT_LINE = "key_hook_lyric_show_next_line"
     const val KEY_HOOK_LYRIC_SHOW_BACKGROUND_VOCAL = "key_hook_lyric_show_background_vocal"
     const val KEY_HOOK_LYRIC_SHOW_OVERLAPPING_LINE = "key_hook_lyric_show_overlapping_line"
+    const val KEY_HOOK_LYRIC_SHOW_AUTO_WRAP = "key_hook_lyric_show_auto_wrap"
     const val KEY_HOOK_LYRIC_SECONDARY_ORDER = "key_hook_lyric_secondary_order"
     const val KEY_HOOK_LYRIC_AUTO_DUET = "key_hook_lyric_auto_duet"
 
@@ -805,8 +806,9 @@ object RootConstants {
     const val DEFAULT_HOOK_LYRIC_SHOW_NEXT_LINE = false
     const val DEFAULT_HOOK_LYRIC_SHOW_BACKGROUND_VOCAL = true
     const val DEFAULT_HOOK_LYRIC_SHOW_OVERLAPPING_LINE = true
+    const val DEFAULT_HOOK_LYRIC_SHOW_AUTO_WRAP = false
     const val DEFAULT_HOOK_LYRIC_SECONDARY_ORDER =
-        "background_vocal,overlapping_line,translation,next_line,roma"
+        "background_vocal,overlapping_line,translation,next_line,roma,auto_wrap"
     const val DEFAULT_HOOK_LYRIC_AUTO_DUET = true
     const val DEFAULT_HOOK_AI_TRANS_ENABLE = false
     val DEFAULT_HOOK_AI_TRANS_SKIP_LANGUAGES: Set<String> = emptySet()

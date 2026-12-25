@@ -24,6 +24,7 @@ data class LyricViewStyle(
     val wordRevealAnimation: WordRevealAnimation = WordRevealAnimation.NONE,
     val wordRevealSpeedRate: Int = 100,
     val lineDisplay: Boolean = false,
+    val autoWrap: Boolean = false,
     val fadingEdge: Int = 10,
     val scaleMultiLine: Float = 1f,
     val animation: AnimParams = AnimParams(),

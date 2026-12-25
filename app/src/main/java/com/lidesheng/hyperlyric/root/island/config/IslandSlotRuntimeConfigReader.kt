@@ -447,6 +447,7 @@ internal object IslandSlotRuntimeConfigReader {
                     "${config.lyricContentDisplay.showNextLyric}/" +
                     "${config.lyricContentDisplay.showBackgroundVocal}/" +
                     "${config.lyricContentDisplay.showOverlappingLine}/" +
+                    "${config.lyricContentDisplay.showAutoWrap}/" +
                     config.lyricContentDisplay.order.joinToString(",") {
                         it.preferenceValue
                     },

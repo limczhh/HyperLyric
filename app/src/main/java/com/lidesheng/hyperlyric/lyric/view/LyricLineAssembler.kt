@@ -158,7 +158,8 @@ internal class LyricLineAssembler(
                 ?.let(LyricSecondaryContent::fromPreferenceValue)
                 ?.takeUnless {
                     it == LyricSecondaryContent.NEXT_LINE ||
-                            it == LyricSecondaryContent.OVERLAPPING_LINE
+                            it == LyricSecondaryContent.OVERLAPPING_LINE ||
+                            it == LyricSecondaryContent.AUTO_WRAP
                 }
                 ?.takeIf(::isContentEnabled)
             val selectedContent = if (hasExplicitSecondary) {
@@ -280,6 +281,7 @@ internal class LyricLineAssembler(
         LyricSecondaryContent.TRANSLATION -> displayTranslation
         LyricSecondaryContent.ROMA -> displayRoma
         LyricSecondaryContent.NEXT_LINE -> false
+        LyricSecondaryContent.AUTO_WRAP -> false
     }
 
     /**

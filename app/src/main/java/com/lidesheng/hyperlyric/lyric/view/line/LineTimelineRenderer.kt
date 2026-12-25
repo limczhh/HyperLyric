@@ -24,6 +24,8 @@ internal class LineTimelineRenderer : LineRenderer {
 
     override var centerIfPossible = false
     override var rightIfPossible = false
+    var wrappedLayout: WrappedLineLayout? = null
+    var secondaryPaint: TextPaint? = null
 
     private var lastPosition = Long.MIN_VALUE
 
@@ -57,6 +59,58 @@ internal class LineTimelineRenderer : LineRenderer {
         viewHeight: Int
     ) {
         val width = viewWidth.toFloat()
+        val fontMetrics = paint.fontMetrics
+        val wrapped = wrappedLayout
+        if (wrapped != null) {
+            val secPaint = secondaryPaint ?: paint
+            val secFm = secPaint.fontMetrics
+            val firstLineHeight = (fontMetrics.descent - fontMetrics.ascent).coerceAtLeast(1f)
+            val secondLineHeight = (secFm.descent - secFm.ascent).coerceAtLeast(1f)
+            val contentTop = (viewHeight - (firstLineHeight + secondLineHeight)) / 2f
+            val firstBaseline = contentTop - fontMetrics.ascent
+            val secondBaseline = contentTop + firstLineHeight - secFm.ascent
+
+            val firstX = when {
+                model.isAlignedRight || rightIfPossible -> width - wrapped.first.width
+                centerIfPossible -> (width - wrapped.first.width) / 2f
+                else -> 0f
+            }
+            canvas.withTranslation(x = firstX) {
+                drawText(
+                    model.text,
+                    wrapped.first.charStart,
+                    wrapped.first.charEnd,
+                    0f,
+                    firstBaseline,
+                    paint
+                )
+            }
+
+            val second = wrapped.second
+            val secondX = if (!wrapped.isSecondLineOverflow) {
+                when {
+                    model.isAlignedRight || rightIfPossible -> width - second.width
+                    centerIfPossible -> (width - second.width) / 2f
+                    else -> 0f
+                }
+            } else {
+                state.scrollOffset
+            }
+            if (secondX < width && secondX + second.width > 0f) {
+                canvas.withTranslation(x = secondX) {
+                    drawText(
+                        model.text,
+                        second.charStart,
+                        second.charEnd,
+                        0f,
+                        secondBaseline,
+                        secPaint
+                    )
+                }
+            }
+            return
+        }
+
         val offset = if (model.width <= width) {
             when {
                 model.isAlignedRight || rightIfPossible -> width - model.width
@@ -67,7 +121,6 @@ internal class LineTimelineRenderer : LineRenderer {
             state.scrollOffset
         }
 
-        val fontMetrics = paint.fontMetrics
         val baseline = (viewHeight - (fontMetrics.descent - fontMetrics.ascent)) / 2f -
                 fontMetrics.ascent
 
@@ -178,6 +231,31 @@ internal class LineTimelineRenderer : LineRenderer {
     }
 
     private fun updateScrollState(model: LyricModel, state: LineState, viewWidth: Int) {
+        val wrapped = wrappedLayout
+        if (wrapped != null) {
+            if (!wrapped.isSecondLineOverflow) {
+                state.scrollOffset = 0f
+                state.isScrollFinished = true
+            } else {
+                val second = wrapped.second
+                val secondSpan = second.linearEnd - second.linearStart
+                val secondProgress = when {
+                    progressAnimator.currentWidth <= second.linearStart -> 0f
+                    progressAnimator.currentWidth >= second.linearEnd -> second.width
+                    secondSpan <= 0f -> 0f
+                    else -> ((progressAnimator.currentWidth - second.linearStart) / secondSpan) * second.width
+                }
+                state.scrollOffset = scrollStepper.compute(
+                    secondProgress,
+                    second.width,
+                    wrapped.wrapWidthPx,
+                    progressAnimator.hasFinished,
+                    state.isScrollFinished
+                )
+                state.isScrollFinished = progressAnimator.hasFinished
+            }
+            return
+        }
         state.scrollOffset = scrollStepper.compute(
             progressAnimator.currentWidth,
             model.width,

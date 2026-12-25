@@ -495,6 +495,7 @@
     <string name="title_swap_secondary_lyric">Swap Original and Translation/Romanization</string>
     <string name="label_custom_font_path">Enter full path of the font file</string>
     <string name="title_next_lyric">Next Lyric Line</string>
+    <string name="title_auto_wrap_lyric">Auto-Wrap Long Lyrics</string>
     <string name="summary_lyric_content_none">Do not show second-line content</string>
     <string name="title_word_motion">Word-by-Word Lift Animation</string>
     <string name="title_word_motion_latin_by_character">Lift Latin Text by Letter</string>

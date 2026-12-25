@@ -142,6 +142,7 @@ internal data class IslandSlotRuntimeConfig(
         lyricContentDisplay.showNextLyric,
         lyricContentDisplay.showBackgroundVocal,
         lyricContentDisplay.showOverlappingLine,
+        lyricContentDisplay.showAutoWrap,
         lyricContentDisplay.order,
         customFontPath,
         narrowLatinFont,

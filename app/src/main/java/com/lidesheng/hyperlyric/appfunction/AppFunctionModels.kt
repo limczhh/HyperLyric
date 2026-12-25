@@ -44,6 +44,7 @@ data class HyperLyricStatusResult(
  * @property showNextLine 是否在副行显示下一句歌词。
  * @property showBackgroundVocal 是否显示和声歌词。
  * @property showOverlappingLine 是否显示重叠歌词行。
+ * @property showAutoWrap 是否启用长歌词自动换行到副行。
  * @property longInterludeCountdown 是否启用长间奏倒计时点。
  * @property placeholderFormat 占位符格式：`"none"`、`"title_artist"`、`"title"`、`"countdown"` 或 `"countdown_amll"`。
  * @property noLyricsBehavior 无歌词时的行为：`"keep"`、`"music_info"` 或 `"restore_default"`。
@@ -91,6 +92,7 @@ data class LyricSettingsSummaryResult(
     val showNextLine: Boolean,
     val showBackgroundVocal: Boolean,
     val showOverlappingLine: Boolean,
+    val showAutoWrap: Boolean,
     val longInterludeCountdown: Boolean,
     val placeholderFormat: String,
     val noLyricsBehavior: String,

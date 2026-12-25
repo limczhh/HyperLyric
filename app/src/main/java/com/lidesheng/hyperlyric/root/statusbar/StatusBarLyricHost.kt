@@ -255,6 +255,10 @@ internal class StatusBarLyricHost(
         wrapper.maxWidthPx = effectiveWidthLimitPx
         if (widthLimitChanged) wrapper.requestLayout()
         iconWidthPx = updateIcon(lyrics, layoutConfig, effectiveWidthLimitPx)
+        lyrics.setAutoWrapMaxWidthPx(
+            (effectiveWidthLimitPx - layoutConfig.paddingLeftPx - layoutConfig.paddingRightPx - iconWidthPx)
+                .coerceAtLeast(0)
+        )
         wrapper.visibility = if (lyricTemporarilyHidden) View.GONE else View.VISIBLE
 
         SlotContentCoordinator.applySlotContent(
@@ -372,6 +376,10 @@ internal class StatusBarLyricHost(
                 iconWidthPx = iconWidthPx,
             ).coerceAtMost(effectiveWidthLimitPx)
         }
+        lyrics?.setAutoWrapMaxWidthPx(
+            (effectiveWidthLimitPx - config.paddingLeftPx - config.paddingRightPx - iconWidthPx)
+                .coerceAtLeast(0)
+        )
         if (wrapper.desiredWidthPx != requestedWidth) {
             wrapper.desiredWidthPx = requestedWidth
             changed = true
