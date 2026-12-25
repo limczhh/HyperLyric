@@ -16,6 +16,7 @@ object LyricSwitchAnimator {
 
     private const val KEY_ANIM_LOCK = 0x7F_114514
     private const val KEY_ANIM_HANDLE = 0x7F_191981
+    private const val KEY_CAMERA_DISTANCE = 0x7F_191982
 
     private fun resetView(target: View) {
         target.alpha = 1f
@@ -26,6 +27,10 @@ object LyricSwitchAnimator {
         target.rotation = 0f
         target.rotationX = 0f
         target.rotationY = 0f
+        (target.getTag(KEY_CAMERA_DISTANCE) as? Float)?.let {
+            target.cameraDistance = it
+            target.setTag(KEY_CAMERA_DISTANCE, null)
+        }
     }
 
     private fun play(
@@ -42,6 +47,9 @@ object LyricSwitchAnimator {
             phase.rotationX.from != 0f || phase.rotationY.from != 0f
         ) {
             // 翻转时拉远相机，避免透视变形过大
+            if (target.getTag(KEY_CAMERA_DISTANCE) == null) {
+                target.setTag(KEY_CAMERA_DISTANCE, target.cameraDistance)
+            }
             target.cameraDistance = maxOf(width, height, 1f) * 12f
         }
 
@@ -100,9 +108,21 @@ object LyricSwitchAnimator {
 
             override fun onAnimationEnd(animation: Animator) {
                 if (target.getTag(KEY_ANIM_LOCK) !== token) return
+                if (!target.isAttachedToWindow) {
+                    target.setTag(KEY_ANIM_LOCK, null)
+                    target.setTag(KEY_ANIM_HANDLE, null)
+                    resetView(target)
+                    return
+                }
 
                 action(target)
                 // The commit may detach the target or synchronously start another update.
+                if (!target.isAttachedToWindow) {
+                    target.setTag(KEY_ANIM_LOCK, null)
+                    target.setTag(KEY_ANIM_HANDLE, null)
+                    resetView(target)
+                    return
+                }
                 if (target.getTag(KEY_ANIM_LOCK) !== token) return
 
                 val inHandle = play(target, inPhase, object : AnimatorListenerAdapter() {

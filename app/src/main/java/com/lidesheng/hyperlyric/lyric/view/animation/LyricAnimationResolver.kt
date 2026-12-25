@@ -14,11 +14,10 @@ object LyricAnimationResolver {
 
     private data class CacheKey(val id: String?, val custom: Boolean, val draft: String?, val list: String?)
 
-    @Volatile
-    private var cachedKey: CacheKey? = null
+    private data class CacheEntry(val key: CacheKey, val spec: LyricAnimSpec)
 
     @Volatile
-    private var cachedSpec: LyricAnimSpec? = null
+    private var cache: CacheEntry? = null
 
     fun resolve(prefs: SharedPreferences): LyricAnimSpec {
         val id = prefs.getString(RootConstants.KEY_HOOK_ANIM_ID, RootConstants.DEFAULT_HOOK_ANIM_ID)
@@ -36,7 +35,8 @@ object LyricAnimationResolver {
         }
 
         val key = CacheKey(id, custom, draftRaw, listRaw)
-        cachedSpec?.let { spec -> if (cachedKey == key) return spec }
+        val cached = cache
+        if (cached != null && cached.key == key) return cached.spec
 
         val spec = when {
             custom -> LyricAnimSpecCodec.decode(draftRaw) ?: builtinOrDefault(id)
@@ -45,8 +45,7 @@ object LyricAnimationResolver {
 
             else -> builtinOrDefault(id)
         }
-        cachedKey = key
-        cachedSpec = spec
+        cache = CacheEntry(key, spec)
         return spec
     }
 

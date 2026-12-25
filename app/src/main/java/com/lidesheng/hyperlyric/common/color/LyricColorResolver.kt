@@ -43,7 +43,7 @@ object LyricColorResolver {
         coverPaletteProvider: (gradient: Boolean) -> IntArray?,
     ): ResolvedLyricColors {
         val globalPalette = when {
-            textColorOverride != null -> solidPalette(textColorOverride)
+            textColorOverride != null -> solidPalette(stripAlphaToOpaque(textColorOverride))
             LyricTextColorStylePolicy.usesCoverColor(settings.globalStyle) -> {
                 val useGradient = LyricTextColorStylePolicy.usesCoverGradient(settings.globalStyle)
                 resolveCoverPalette(

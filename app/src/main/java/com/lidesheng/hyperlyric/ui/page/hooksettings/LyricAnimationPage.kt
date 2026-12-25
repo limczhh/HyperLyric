@@ -12,7 +12,6 @@ import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import android.content.Intent
-import android.widget.Toast
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
@@ -177,7 +176,12 @@ fun LyricAnimationPage() {
     val defaultNameFormat = stringResource(R.string.format_anim_default_name)
 
     fun toast(message: String) {
-        Toast.makeText(context, message, Toast.LENGTH_SHORT).show()
+        scope.launch {
+            snackbarHostState.showSnackbar(
+                message = message,
+                duration = SnackbarDuration.Custom(2000L)
+            )
+        }
     }
 
     fun persistList(list: List<LyricAnimSpec>) {
@@ -259,8 +263,11 @@ fun LyricAnimationPage() {
         }
         animId = saved.id
         PrefsBridge.putString(RootConstants.KEY_HOOK_ANIM_ID, saved.id)
+        customEnabled = false
+        PrefsBridge.putBoolean(RootConstants.KEY_HOOK_ANIM_CUSTOM_ENABLED, false)
         sheetDraft = saved; sheetName = saved.name; sheetInitial = saved; sheetInitialName = saved.name
         editor = saved
+        applyDraft(saved)
         return true
     }
     fun applySheet() {
@@ -308,9 +315,6 @@ fun LyricAnimationPage() {
                 contentPadding = contentPadding,
             ) {
                 item(key = "anim_controls") {
-                    val animSpeedOptions = RootConstants.HOOK_ANIM_SPEED_RATES.map { rate ->
-                        stringResource(id = R.string.format_anim_speed, RootConstants.hookAnimSpeedLabel(rate))
-                    }
                     Card(
                         modifier = Modifier
                             .padding(horizontal = 12.dp)
@@ -449,7 +453,6 @@ fun LyricAnimationPage() {
 
     val sheetScrollState = rememberScrollState()
     BackHandler(enabled = showCustomSheet && sheetDirty) { showUnsaved = true }
-    var sheetTab by remember { mutableIntStateOf(0) }
     val sheetPagerState = rememberPagerState(pageCount = { 2 })
     val sheetNavPagerState = rememberNavPagerState(sheetPagerState)
     AdaptiveBottomSheet(
@@ -555,24 +558,12 @@ fun LyricAnimationPage() {
         ) {
             AdaptiveDialogButton(
                 role = AdaptiveDialogButtonRole.Primary,
-                text = stringResource(id = R.string.action_save_as_new_anim),
+                text = stringResource(
+                    id = if (sheetEditId != null) R.string.action_save_changes else R.string.action_save_as_new_anim
+                ),
                 onClick = {
-                    val newName = LyricAnimSpecCodec.sanitizeName(sheetName, sheetInitialName)
-                    if (userList.any { it.name == newName }) {
-                        toast(msgNameTaken)
-                    } else if (userList.size >= LyricAnimSpecCodec.MAX_USER_ANIMATIONS) {
-                        toast(msgLimit)
-                    } else {
-                        val saved = sheetDraft.clamped().copy(
-                            id = LyricAnimSpecCodec.newUserId(),
-                            name = LyricAnimSpecCodec.sanitizeName(sheetName, sheetInitialName)
-                        )
-                        persistList(userList + saved)
-                        animId = saved.id
-                        PrefsBridge.putString(RootConstants.KEY_HOOK_ANIM_ID, saved.id)
-                        editor = saved
-                        applyDraft(saved)
-                                        showUnsaved = false
+                    if (saveSheet()) {
+                        showUnsaved = false
                         showCustomSheet = false
                     }
                 },
@@ -598,26 +589,28 @@ fun LyricAnimationPage() {
         summary = stringResource(id = R.string.dialog_anim_delete_summary, deleteEntry?.name.orEmpty()),
         onDismissRequest = { deleteEntry = null }
     ) {
-        Column(
+        Row(
             modifier = Modifier.fillMaxWidth(),
-            verticalArrangement = Arrangement.spacedBy(12.dp)
+            horizontalArrangement = Arrangement.spacedBy(12.dp)
         ) {
+            AdaptiveDialogButton(
+                text = stringResource(id = R.string.cancel),
+                onClick = { deleteEntry = null },
+                modifier = Modifier.weight(1f)
+            )
             AdaptiveDialogButton(
                 text = stringResource(id = R.string.action_delete),
                 contentColor = MiuixTheme.colorScheme.error,
                 onClick = {
                     deleteEntry?.let { entry ->
-                        persistList(userList.filter { it.id != entry.id })
+                        val nextList = userList.filter { it.id != entry.id }
+                        persistList(nextList)
+                        if (nextList.isEmpty()) editingList = false
                         if (animId == entry.id) selectAnimation(LyricAnimationPresets.Default.id)
                     }
                     deleteEntry = null
                 },
-                modifier = Modifier.fillMaxWidth()
-            )
-            AdaptiveDialogButton(
-                text = stringResource(id = R.string.cancel),
-                onClick = { deleteEntry = null },
-                modifier = Modifier.fillMaxWidth()
+                modifier = Modifier.weight(1f)
             )
         }
     }
@@ -661,7 +654,12 @@ fun LyricAnimationPage() {
                     val imported = LyricAnimSpecCodec.decodeImport(text)
                     if (imported.isEmpty()) toast(msgImportEmpty) else {
                         val room = LyricAnimSpecCodec.MAX_USER_ANIMATIONS - userList.size
-                        val accepted = imported.take(room.coerceAtLeast(0))
+                        val takenNames = userList.mapTo(mutableSetOf()) { it.name }
+                        val accepted = imported.take(room.coerceAtLeast(0)).map { spec ->
+                            val uniqueName = generateUniqueAnimName(spec.name, takenNames)
+                            takenNames += uniqueName
+                            spec.copy(name = uniqueName)
+                        }
                         if (accepted.isEmpty()) toast(msgLimit) else {
                             persistList(userList + accepted)
                             toast(context.getString(if (accepted.size < imported.size) R.string.toast_anim_import_partial else R.string.toast_anim_import_ok, accepted.size))
@@ -685,5 +683,18 @@ fun LyricAnimationPage() {
                 modifier = Modifier.fillMaxWidth()
             )
         }
+    }
+}
+
+private fun generateUniqueAnimName(baseName: String, takenNames: Set<String>): String {
+    val cleanBase = LyricAnimSpecCodec.sanitizeName(baseName, baseName)
+    if (cleanBase !in takenNames) return cleanBase
+    var index = 2
+    while (true) {
+        val suffix = " ($index)"
+        val maxBaseLen = (LyricAnimSpecCodec.MAX_NAME_LENGTH - suffix.length).coerceAtLeast(1)
+        val candidate = cleanBase.take(maxBaseLen) + suffix
+        if (candidate !in takenNames) return candidate
+        index++
     }
 }

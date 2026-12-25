@@ -18,6 +18,7 @@ import com.lidesheng.hyperlyric.utils.LogManager
 object FairMemoryReceiver {
     private const val TAG = "FairMemory"
     private const val ACTION_TRIM = "itgsa.intent.action.TRIM"
+    private const val ACTION_KILL = "itgsa.intent.action.KILL"
     private const val TRANSACTION_EXCEPTION_REPLY = IBinder.FIRST_CALL_TRANSACTION
 
     private var registered = false
@@ -29,7 +30,7 @@ object FairMemoryReceiver {
         val handler = Handler(thread.looper)
         val receiver = object : BroadcastReceiver() {
             override fun onReceive(context: Context, intent: Intent) {
-                if (intent.action != ACTION_TRIM) return
+                if (intent.action != ACTION_TRIM && intent.action != ACTION_KILL) return
                 val common = intent.getBundleExtra("common") ?: return
                 val notifyType = common.getInt("notifyType")
                 val notifyId = common.getInt("notifyId")
@@ -39,7 +40,7 @@ object FairMemoryReceiver {
                 if (callback != null) reply(callback, notifyType, notifyId)
             }
         }
-        val filter = IntentFilter(ACTION_TRIM)
+        val filter = IntentFilter().apply { addAction(ACTION_TRIM); addAction(ACTION_KILL) }
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
             context.registerReceiver(receiver, filter, null, handler, Context.RECEIVER_EXPORTED)
         } else {
