@@ -273,10 +273,10 @@ internal class LyricSessionArbiter(
                         packageSlots.forEach(::bind)
                         val affected = packageSlots.filter { it.token == token }
                         affected.forEach {
-                            it.onPlaybackStateChanged(LyricPlaybackState.isAdvancing(state),
-                                state?.playbackSpeed ?: Float.NaN, LyricPlaybackState.isActive(state))
                             it.onPositionChanged(MediaMetadataHelper.estimatePlaybackPosition(state),
                                 state?.playbackSpeed ?: Float.NaN)
+                            it.onPlaybackStateChanged(LyricPlaybackState.isAdvancing(state),
+                                state?.playbackSpeed ?: Float.NaN, LyricPlaybackState.isActive(state))
                         }
                         reconcile()
                         affected.forEach { it.clearChanges() }

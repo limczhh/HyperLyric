@@ -1,6 +1,7 @@
 package com.lidesheng.hyperlyric.root.island.hooks
 
 import android.content.Context
+import android.content.res.Configuration
 import android.content.res.Resources
 import android.view.View
 import android.view.ViewGroup
@@ -295,9 +296,9 @@ internal object IslandWidthLimitHooker {
     }
 
     /**
-     * Returns the largest display-width candidate instead of WindowConfiguration.maxBounds. The
-     * latter is the width of the current window/container on this SystemUI build (916px), while
-     * the phone's actual root/display width is 1440px.
+     * Returns the current display width instead of WindowConfiguration.maxBounds (which can be
+     * narrowed to the container/window width on some SystemUI builds). Avoids using a stale
+     * pre-rotation View.width when transitioning from landscape back to portrait.
      */
     private class DisplayWidthProvider {
         @Volatile
@@ -307,38 +308,52 @@ internal object IslandWidthLimitHooker {
         private var cachedSystemWidthPx = -1
 
         @Volatile
+        private var cachedOrientation = Configuration.ORIENTATION_UNDEFINED
+
+        @Volatile
         private var cachedViewWidthPx = -1
 
         @Volatile
         private var cachedWidth: Float? = null
 
         fun width(context: Context, viewWidthPx: Int = 0): Float? {
-            val contextWidthPx = context.resources.displayMetrics.widthPixels
+            val contextMetrics = context.resources.displayMetrics
+            val contextWidthPx = contextMetrics.widthPixels
             val systemWidthPx = Resources.getSystem().displayMetrics.widthPixels
+            val orientation = context.resources.configuration.orientation
             val previousWidth = cachedWidth
             if (contextWidthPx == cachedContextWidthPx &&
                 systemWidthPx == cachedSystemWidthPx &&
+                orientation == cachedOrientation &&
                 viewWidthPx == cachedViewWidthPx &&
                 previousWidth != null
             ) {
                 return previousWidth
             }
 
-            val width = maxOf(contextWidthPx, systemWidthPx, viewWidthPx)
+            val metricWidths = listOf(contextWidthPx, systemWidthPx).filter { it > 0 }
+            val resolvedWidth = when {
+                metricWidths.isEmpty() -> viewWidthPx
+                orientation == Configuration.ORIENTATION_PORTRAIT -> metricWidths.min()
+                orientation == Configuration.ORIENTATION_LANDSCAPE -> metricWidths.max()
+                else -> metricWidths.max()
+            }
+            val width = resolvedWidth
                 .toFloat()
                 .takeIf { it > 0f }
             cachedContextWidthPx = contextWidthPx
             cachedSystemWidthPx = systemWidthPx
+            cachedOrientation = orientation
             cachedViewWidthPx = viewWidthPx
             cachedWidth = width
             if (width != null) {
                 HookLogger.dState(
                     stateId = "$TAG:display-width",
                     tag = TAG,
-                    state = "$contextWidthPx/$systemWidthPx/$viewWidthPx/${width.toInt()}"
+                    state = "$contextWidthPx/$systemWidthPx/$orientation/$viewWidthPx/${width.toInt()}"
                 ) {
                     "超级岛使用显示宽度: context=$contextWidthPx, system=$systemWidthPx, " +
-                            "view=$viewWidthPx, selected=${width.toInt()}"
+                            "orientation=$orientation, view=$viewWidthPx, selected=${width.toInt()}"
                 }
             }
             return width

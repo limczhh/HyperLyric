@@ -23,8 +23,11 @@ import com.lidesheng.hyperlyric.root.bridge.LyriconDataBridge
 import com.lidesheng.hyperlyric.root.island.config.IslandSlotRuntimeConfig
 import com.lidesheng.hyperlyric.root.island.host.IslandProbeUtils
 import com.lidesheng.hyperlyric.root.island.view.IslandLyricViewController
+import java.util.Collections
+import java.util.WeakHashMap
 
 internal object IslandLyricContentAssembler {
+    private val pendingTransitionSignatures = Collections.synchronizedMap(WeakHashMap<View, String>())
 
     fun apply(
         view: View,
@@ -63,15 +66,19 @@ internal object IslandLyricContentAssembler {
         } else {
             0L
         }
+        val isPendingSameTransition = pendingTransitionSignatures[view] == signature
         if (!force && IslandSlotContentSignatureCache.get(view) == signature &&
-            appliedLineSignature(view) == targetLineSignature
+            (appliedLineSignature(view) == targetLineSignature || isPendingSameTransition)
         ) {
             IslandLyricViewController.useSharedMarqueeClock(
                 view,
                 useSharedMarqueeClock,
                 marqueeClockOriginActiveTimeMs
             )
-            applyPlaybackSnapshot(view, playbackActive, playbackClock)
+            // Keep the outgoing row untouched while its exit phase is still running.
+            if (!isPendingSameTransition) {
+                applyPlaybackSnapshot(view, playbackActive, playbackClock)
+            }
             return false
         }
 
@@ -86,6 +93,7 @@ internal object IslandLyricContentAssembler {
         val lyricVersion = LyriconDataBridge.versionCounter.get()
         val songAtSubmission = LyriconDataBridge.currentSong
         val applyLine: (View) -> Unit = { target ->
+            pendingTransitionSignatures.remove(target)
             // A non-animated creation/restoration owns the initial active state. Once a View is
             // live, playback callbacks remain authoritative; delayed line commits must never
             // replay a state captured before their animation or width preflight.
@@ -169,6 +177,7 @@ internal object IslandLyricContentAssembler {
                         LyricTransitionScope.SECONDARY_ROW -> secondaryRowOf(view) ?: view
                         else -> view
                     }
+                    pendingTransitionSignatures[view] = signature
                     LyricSwitchAnimator.switchContent(
                         transitionView,
                         outPhase,
@@ -459,6 +468,7 @@ internal object IslandLyricContentAssembler {
     }
 
     private fun resetTransitionAnimations(view: View) {
+        pendingTransitionSignatures.remove(view)
         when (view) {
             is RichLyricLineView -> view.resetTransitionAnimations()
             is SpaceGateRichLyricLineView -> view.resetTransitionAnimations()
