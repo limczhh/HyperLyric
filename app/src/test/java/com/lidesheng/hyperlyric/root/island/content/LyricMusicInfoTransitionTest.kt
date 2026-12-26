@@ -266,6 +266,26 @@ class LyricMusicInfoTransitionTest {
 
     @Test
     fun emptyOldContentSkipsTheOutPhase() {
+        startEntryFromEmptySlot()
+        assertEquals("Song title", view.committedLine?.text)
+        assertTrue(view.alpha < 1f)
+        idle(300)
+        assertEquals(1f, view.alpha)
+    }
+
+    @Test
+    fun cancellingBeforeLayoutRetiresThePendingEntry() {
+        startEntryFromEmptySlot()
+        assertEquals(0f, view.alpha)
+        loadSong()
+        render(suppressAnimation = true)
+        view.viewTreeObserver.dispatchOnPreDraw()
+        idle(100)
+        assertEquals("Original lyric", view.committedLine?.text)
+        assertEquals(1f, view.alpha)
+    }
+
+    private fun startEntryFromEmptySlot() {
         prefs.edit()
             .putInt(RootConstants.KEY_HOOK_NO_LYRICS_LYRIC_BEHAVIOR,
                 RootConstants.NO_LYRICS_LYRIC_BEHAVIOR_KEEP)
@@ -282,12 +302,6 @@ class LyricMusicInfoTransitionTest {
             .commit()
         IslandSlotRuntimeConfigReader.invalidateCache()
         render()
-
-        assertEquals("empty old content commits without an out phase", "Song title",
-            view.rawLine?.text)
-        assertTrue("entering phase starts faded", view.alpha < 1f)
-        idle(300)
-        assertEquals(1f, view.alpha)
     }
 
     @Test

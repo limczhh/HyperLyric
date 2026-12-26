@@ -193,13 +193,10 @@ internal object SlotContentCoordinator {
                 playbackActive = playbackActive,
                 playbackClock = playbackClock,
                 suppressAnimation = suppressAnimation,
-                onLineWillApply = if (committingTransition) {
-                    // Only the entry animation needs to wait for the new viewport.
-                    { width ->
-                        onLineWillApply?.invoke(width)
-                        false
-                    }
-                } else onLineWillApply,
+                // The mode switch waits for layout at entry, after applying the line.
+                onLineWillApply = onLineWillApply?.let { prepareWidth ->
+                    { width -> prepareWidth(width) && !committingTransition }
+                },
                 onLineApplied = onLineApplied,
                 onLineCancelled = onLineCancelled,
                 forceUnsplit = forceUnsplit,
