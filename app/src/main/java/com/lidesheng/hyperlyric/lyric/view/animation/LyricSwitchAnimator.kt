@@ -8,6 +8,7 @@ import android.view.View
 
 /**
  * 歌词内容切换动画：先播放退出阶段，提交内容后再播放进入阶段。
+ * [switchContent] 的退出阶段为空时跳过退出，提交后直接播放进入阶段。
  *
  * 并发语义：每次切换持有独立 token；取消、重入或 View 被 detach 后，
  * 迟到的回调不会提交旧内容，也不会污染新动画的状态。
@@ -87,7 +88,7 @@ object LyricSwitchAnimator {
 
     fun <T : View> switchContent(
         target: T,
-        outPhase: LyricAnimPhase,
+        outPhase: LyricAnimPhase?,
         inPhase: LyricAnimPhase,
         action: (T) -> Unit
     ) {
@@ -99,6 +100,49 @@ object LyricSwitchAnimator {
         val token = Any()
         target.setTag(KEY_ANIM_LOCK, token)
 
+        fun commitAndEnter() {
+            if (!target.isAttachedToWindow) {
+                target.setTag(KEY_ANIM_LOCK, null)
+                target.setTag(KEY_ANIM_HANDLE, null)
+                resetView(target)
+                return
+            }
+
+            action(target)
+            // The commit may detach the target or synchronously start another update.
+            if (!target.isAttachedToWindow) {
+                target.setTag(KEY_ANIM_LOCK, null)
+                target.setTag(KEY_ANIM_HANDLE, null)
+                resetView(target)
+                return
+            }
+            if (target.getTag(KEY_ANIM_LOCK) !== token) return
+
+            val inHandle = play(target, inPhase, object : AnimatorListenerAdapter() {
+                override fun onAnimationCancel(animation: Animator) {
+                    if (target.getTag(KEY_ANIM_LOCK) === token) {
+                        target.setTag(KEY_ANIM_LOCK, null)
+                    }
+                }
+
+                override fun onAnimationEnd(animation: Animator) {
+                    if (target.getTag(KEY_ANIM_LOCK) === token) {
+                        target.setTag(KEY_ANIM_LOCK, null)
+                        target.setTag(KEY_ANIM_HANDLE, null)
+                    }
+                }
+            })
+
+            if (target.getTag(KEY_ANIM_LOCK) === token) {
+                target.setTag(KEY_ANIM_HANDLE, inHandle)
+            }
+        }
+
+        if (outPhase == null) {
+            commitAndEnter()
+            return
+        }
+
         val outHandle = play(target, outPhase, object : AnimatorListenerAdapter() {
             override fun onAnimationCancel(animation: Animator) {
                 if (target.getTag(KEY_ANIM_LOCK) === token) {
@@ -108,41 +152,7 @@ object LyricSwitchAnimator {
 
             override fun onAnimationEnd(animation: Animator) {
                 if (target.getTag(KEY_ANIM_LOCK) !== token) return
-                if (!target.isAttachedToWindow) {
-                    target.setTag(KEY_ANIM_LOCK, null)
-                    target.setTag(KEY_ANIM_HANDLE, null)
-                    resetView(target)
-                    return
-                }
-
-                action(target)
-                // The commit may detach the target or synchronously start another update.
-                if (!target.isAttachedToWindow) {
-                    target.setTag(KEY_ANIM_LOCK, null)
-                    target.setTag(KEY_ANIM_HANDLE, null)
-                    resetView(target)
-                    return
-                }
-                if (target.getTag(KEY_ANIM_LOCK) !== token) return
-
-                val inHandle = play(target, inPhase, object : AnimatorListenerAdapter() {
-                    override fun onAnimationCancel(animation: Animator) {
-                        if (target.getTag(KEY_ANIM_LOCK) === token) {
-                            target.setTag(KEY_ANIM_LOCK, null)
-                        }
-                    }
-
-                    override fun onAnimationEnd(animation: Animator) {
-                        if (target.getTag(KEY_ANIM_LOCK) === token) {
-                            target.setTag(KEY_ANIM_LOCK, null)
-                            target.setTag(KEY_ANIM_HANDLE, null)
-                        }
-                    }
-                })
-
-                if (target.getTag(KEY_ANIM_LOCK) === token) {
-                    target.setTag(KEY_ANIM_HANDLE, inHandle)
-                }
+                commitAndEnter()
             }
         })
 

@@ -429,7 +429,7 @@ internal class RootLyricSink(
                 "颜色绑定未就绪: trigger=$reason, reason=${update.reason}"
             }
             if (update.stateChanged) {
-                SlotContentCoordinator.invalidate()
+                SlotContentCoordinator.invalidateContent()
                 IslandMusicWaveColorHooker.refresh()
                 renderer.updateTextColors()
             }
@@ -446,7 +446,7 @@ internal class RootLyricSink(
                     "tokenHash=${colorSession.sessionToken.hashCode()}"
         }
         if (update.stateChanged) {
-            SlotContentCoordinator.invalidate()
+            SlotContentCoordinator.invalidateContent()
             IslandMusicWaveColorHooker.refresh()
             renderer.updateTextColors()
         }
@@ -455,7 +455,7 @@ internal class RootLyricSink(
     private fun endColorBinding() {
         cancelArtworkColorRefresh()
         if (LyricColorBindingCoordinator.clear()) {
-            SlotContentCoordinator.invalidate()
+            SlotContentCoordinator.invalidateContent()
             IslandMusicWaveColorHooker.refresh()
         }
     }

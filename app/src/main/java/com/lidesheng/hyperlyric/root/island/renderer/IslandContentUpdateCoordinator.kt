@@ -33,7 +33,7 @@ import com.lidesheng.hyperlyric.root.utils.HookLogger
 internal object IslandContentUpdateCoordinator {
 
     fun invalidate() {
-        SlotContentCoordinator.invalidate()
+        SlotContentCoordinator.invalidateContent()
     }
 
     fun updateContentForView(

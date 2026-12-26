@@ -290,6 +290,7 @@ internal class StatusBarLyricHost(
             },
             onLineApplied = {
                 commitPendingContentWidth(lyrics)
+                refreshIslandWidth()
                 updateVisibility(wrapper, lyrics)
             },
             onLineCancelled = {
