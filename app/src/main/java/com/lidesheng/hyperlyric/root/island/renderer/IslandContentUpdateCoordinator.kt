@@ -42,7 +42,8 @@ internal object IslandContentUpdateCoordinator {
         prefs: SharedPreferences,
         config: IslandSlotRuntimeConfig,
         playbackActive: Boolean,
-        hostKind: IslandViewRegistry.HostKind
+        hostKind: IslandViewRegistry.HostKind,
+        suppressAnimation: Boolean = false,
     ) {
         val mediaInfo = CurrentMediaInfoResolver.getMediaInfo(view.context, packageName, HookLogger)
         prepareSharedCoverPalette(mediaInfo, prefs)
@@ -57,7 +58,8 @@ internal object IslandContentUpdateCoordinator {
             prefs,
             config,
             mediaInfo,
-            playbackActive
+            playbackActive,
+            suppressAnimation
         )
         updateSlot(
             view,
@@ -66,7 +68,8 @@ internal object IslandContentUpdateCoordinator {
             prefs,
             config,
             mediaInfo,
-            playbackActive
+            playbackActive,
+            suppressAnimation
         )
         if (hostKind == IslandViewRegistry.HostKind.REAL) {
             IslandMusicWaveColorHooker.refresh()
@@ -290,7 +293,8 @@ internal object IslandContentUpdateCoordinator {
         prefs: SharedPreferences,
         config: IslandSlotRuntimeConfig,
         mediaInfo: MediaMetadataHelper.MediaInfo,
-        playbackActive: Boolean
+        playbackActive: Boolean,
+        suppressAnimation: Boolean = false,
     ): Boolean {
         val slotView = view.findViewWithTag<View>(tag) ?: return false
         val contentChanged = SlotContentCoordinator.applySlotContent(
@@ -302,6 +306,7 @@ internal object IslandContentUpdateCoordinator {
             // line from that paint. This keeps the split boundary in sync with custom fonts and
             // weight changes during a full island refresh.
             playbackActive = playbackActive,
+            suppressAnimation = suppressAnimation,
             mediaInfo = mediaInfo,
             coverPaletteBackgroundIsDark = config.effectiveBackgroundIsDark,
             onLineWillApply = { contentWidthPx ->

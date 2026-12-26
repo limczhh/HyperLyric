@@ -145,7 +145,8 @@ internal object IslandPlaybackStateCoordinator {
                 prefs = currentPrefs,
                 config = config,
                 playbackActive = true,
-                hostKind = token.kind
+                hostKind = token.kind,
+                suppressAnimation = true,
             )
         }
     }

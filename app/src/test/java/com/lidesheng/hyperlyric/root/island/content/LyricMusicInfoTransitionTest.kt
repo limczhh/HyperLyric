@@ -17,6 +17,8 @@ import com.lidesheng.hyperlyric.root.bridge.LyriconDataBridge
 import com.lidesheng.hyperlyric.root.island.config.IslandSlotRuntimeConfig
 import com.lidesheng.hyperlyric.root.island.config.IslandSlotRuntimeConfigReader
 import com.lidesheng.hyperlyric.root.island.host.IslandProbeUtils
+import com.lidesheng.hyperlyric.root.island.host.IslandViewRegistry
+import com.lidesheng.hyperlyric.root.island.renderer.IslandContentUpdateCoordinator
 import com.lidesheng.hyperlyric.root.presentation.LyricPresentationScheduler
 import org.junit.After
 import org.junit.Assert.assertEquals
@@ -426,6 +428,34 @@ class LyricMusicInfoTransitionTest {
         idle(200)
         assertEquals("Song title", left.committedLine?.text)
         assertEquals("Artist", right.committedLine?.text)
+    }
+
+    @Test
+    fun restoringAnIslandSlotAfterSeekingPastTheOutroCommitsImmediately() {
+        loadSong()
+        view.tag = IslandProbeUtils.LEFT_TEST_VIEW_TAG
+        render(suppressAnimation = true)
+        assertEquals("Original lyric", view.committedLine?.text)
+        root.visibility = View.GONE
+        triggerTailTimeout()
+        root.visibility = View.VISIBLE
+        val config = IslandSlotRuntimeConfig.from(prefs).copy(
+            leftMode = RootConstants.ISLAND_CONTENT_MODE_LYRIC,
+            rightMode = RootConstants.ISLAND_CONTENT_MODE_NONE,
+        )
+        IslandContentUpdateCoordinator.updateContentForView(
+            view = root,
+            packageName = activity.get().packageName,
+            prefs = prefs,
+            config = config,
+            playbackActive = true,
+            hostKind = IslandViewRegistry.HostKind.FAKE,
+            suppressAnimation = true,
+        )
+        assertEquals("Song title", view.committedLine?.text)
+        assertEquals(1f, view.alpha)
+        idle(100)
+        assertEquals(1f, view.alpha)
     }
 
     private fun loadSong() {
