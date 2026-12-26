@@ -66,7 +66,11 @@ internal class ScrollTextRenderer : LineRenderer {
         if (finished) return false
 
         val wrapped = wrappedLayout
-        val vw = if (wrapped != null) wrapped.wrapWidthPx else viewWidth.toFloat()
+        val vw = if (wrapped != null) {
+            if (viewWidth > 0) viewWidth.toFloat() else wrapped.wrapWidthPx
+        } else {
+            viewWidth.toFloat()
+        }
         val scrollTargetWidth = wrapped?.second?.width ?: model.width
         if (scrollTargetWidth <= vw) {
             state.scrollOffset = 0f
@@ -188,7 +192,8 @@ internal class ScrollTextRenderer : LineRenderer {
             }
 
             val second = wrapped.second
-            val secondX = if (!wrapped.isSecondLineOverflow) {
+            val secondOverflow = wrapped.isSecondLineOverflowIn(vw)
+            val secondX = if (!secondOverflow) {
                 when {
                     model.isAlignedRight || rightIfPossible -> vw - second.width
                     centerIfPossible -> (vw - second.width) / 2f
@@ -209,7 +214,7 @@ internal class ScrollTextRenderer : LineRenderer {
                     )
                 }
             }
-            if (wrapped.isSecondLineOverflow) {
+            if (secondOverflow) {
                 val rightEdge = secondX + second.width
                 if (rightEdge < vw) {
                     val ghostX = rightEdge + ghostSpacing
@@ -296,7 +301,11 @@ internal class ScrollTextRenderer : LineRenderer {
     ) {
         val wrapped = wrappedLayout
         val targetWidth = wrapped?.second?.width ?: model.width
-        val targetViewWidth = wrapped?.wrapWidthPx?.toInt() ?: viewWidth
+        val targetViewWidth = if (wrapped != null && viewWidth <= 0) {
+            wrapped.wrapWidthPx.toInt()
+        } else {
+            viewWidth
+        }
         val frame = MarqueeTimeline.resolve(
             elapsedMs = activeTimeMs,
             lineWidth = targetWidth,

@@ -58,6 +58,10 @@ open class LyricLineView(context: Context, attrs: AttributeSet? = null) :
             else -> _model.width
         }
 
+    /** Actual unscaled width occupied on screen (max of both rows when auto-wrapped). */
+    val displayWidth: Float
+        get() = wrappedLayout?.displayWidth ?: lineWidth
+
     // ---- Metadata marquee overrides (called from HyperLyric) ----
     fun setMarqueeSpeed(speed: Float) {
         scrollRenderer.scrollSpeed = speed
@@ -88,7 +92,12 @@ open class LyricLineView(context: Context, attrs: AttributeSet? = null) :
     val isOverflow: Boolean
         get() {
             val wrapped = wrappedLayout
-            return if (wrapped != null) wrapped.isSecondLineOverflow else lineWidth > measuredWidth
+            return if (wrapped != null) {
+                val viewportWidth = if (measuredWidth > 0) measuredWidth.toFloat() else wrapped.wrapWidthPx
+                wrapped.isSecondLineOverflowIn(viewportWidth)
+            } else {
+                lineWidth > measuredWidth
+            }
         }
     val isPlaying: Boolean get() = activeRenderer.isPlaying
     val isFinished: Boolean get() = activeRenderer.isFinished
@@ -115,6 +124,18 @@ open class LyricLineView(context: Context, attrs: AttributeSet? = null) :
         }
 
     var autoWrapMaxWidthPx: Int = 0
+        set(value) {
+            val normalized = value.coerceAtLeast(0)
+            if (field == normalized) return
+            field = normalized
+            updateWrappedLayout()
+            updateFadingEdgeEnabled()
+            relayout()
+            requestLayout()
+            invalidate()
+        }
+
+    var autoWrapSplitWidthPx: Int = 0
         set(value) {
             val normalized = value.coerceAtLeast(0)
             if (field == normalized) return
@@ -450,6 +471,33 @@ open class LyricLineView(context: Context, attrs: AttributeSet? = null) :
         return measureLyricTextWidth(textPaint, normalized?.text.orEmpty(), drawingClipBounds)
     }
 
+    /** Measures a candidate line's unscaled wrapped footprint without mutating displayed state. */
+    fun measureWrappedDisplayWidth(
+        rawLine: LyricLine?,
+        wrapWidthPx: Int,
+        splitWidthPx: Int = wrapWidthPx,
+    ): Float? {
+        if (wrapWidthPx <= 0 || isStaticPreview) return null
+        val line = if (rawLine?.text.isNullOrBlank() && !rawLine.isCountdownLine()) null else rawLine
+        val normalized = line?.normalize() ?: return null
+        if (normalized.isAmllCountdownLine() || normalized.isCountdownLine()) return null
+        val candidateModel = normalized.createModel().apply { updateSizes(textPaint) }
+        val secondaryPaint = if (hasSecondaryWrapStyle) secondaryWrapPaint else null
+        val effectiveSplit = splitWidthPx.coerceAtLeast(wrapWidthPx)
+        val wrapped = WrappedLineLayout.build(
+            model = candidateModel,
+            paint = textPaint,
+            wrapWidthPx = effectiveSplit.toFloat(),
+            secondaryPaint = secondaryPaint,
+        ) ?: WrappedLineLayout.build(
+            model = candidateModel,
+            paint = textPaint,
+            wrapWidthPx = wrapWidthPx.toFloat(),
+            secondaryPaint = secondaryPaint,
+        ) ?: return null
+        return wrapped.displayWidth
+    }
+
     fun configureWith(
         text: TextLook, highlight: Highlight, marquee: Marquee,
         gradient: Boolean, fadingEdge: Int, center: Boolean, right: Boolean
@@ -610,11 +658,18 @@ open class LyricLineView(context: Context, attrs: AttributeSet? = null) :
             !_model.isCountdownLine() &&
             !_model.isAmllCountdownLine()
         ) {
+            val secondaryPaint = if (hasSecondaryWrapStyle) secondaryWrapPaint else null
+            val effectiveSplit = autoWrapSplitWidthPx.coerceAtLeast(autoWrapMaxWidthPx)
             WrappedLineLayout.build(
                 _model,
                 textPaint,
+                effectiveSplit.toFloat(),
+                secondaryPaint = secondaryPaint,
+            ) ?: WrappedLineLayout.build(
+                _model,
+                textPaint,
                 autoWrapMaxWidthPx.toFloat(),
-                secondaryPaint = if (hasSecondaryWrapStyle) secondaryWrapPaint else null,
+                secondaryPaint = secondaryPaint,
             )
         } else {
             null
@@ -697,7 +752,7 @@ open class LyricLineView(context: Context, attrs: AttributeSet? = null) :
 
     override fun getLeftFadingEdgeStrength(): Float {
         val wrapped = wrappedLayout
-        if (wrapped != null && !wrapped.isSecondLineOverflow) return 0f
+        if (wrapped != null && !wrapped.isSecondLineOverflowIn(width.toFloat())) return 0f
         if (lineWidth <= width || horizontalFadingEdgeLength <= 0) return 0f
         val edgeL = horizontalFadingEdgeLength.toFloat()
 
@@ -714,7 +769,7 @@ open class LyricLineView(context: Context, attrs: AttributeSet? = null) :
 
     override fun getRightFadingEdgeStrength(): Float {
         val wrapped = wrappedLayout
-        if (wrapped != null && !wrapped.isSecondLineOverflow) return 0f
+        if (wrapped != null && !wrapped.isSecondLineOverflowIn(width.toFloat())) return 0f
         val targetWidth = wrapped?.second?.width ?: lineWidth
         if (targetWidth <= width || horizontalFadingEdgeLength <= 0) return 0f
         val viewW = width.toFloat()

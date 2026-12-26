@@ -214,7 +214,11 @@ internal object IslandDynamicWidthCoordinator {
     /** Row models already retain text widths; read the current view instead of a second cache. */
     private fun renderedContentWidthPx(view: View): Float? = when (view) {
         is RichLyricLineView ->
-            maxOf(view.main.lineWidth, view.secondary.lineWidth) * view.renderScale
+            (if (view.main.isWrappedMultiLine) {
+                view.main.displayWidth
+            } else {
+                maxOf(view.main.displayWidth, view.secondary.lineWidth)
+            }) * view.renderScale
         is SpaceGateRichLyricLineView ->
             maxOf(view.main.lineWidth, view.secondary.lineWidth) * view.renderScale
         else -> null

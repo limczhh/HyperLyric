@@ -313,7 +313,8 @@ internal class WordSyncRenderer(private val view: LyricLineView) : LineRenderer 
     private fun updateScrollState(model: LyricModel, state: LineState, viewWidth: Int) {
         val wrapped = wrappedLayout
         val offset = if (wrapped != null) {
-            if (!wrapped.isSecondLineOverflow) {
+            val viewportWidth = if (viewWidth > 0) viewWidth.toFloat() else wrapped.wrapWidthPx
+            if (!wrapped.isSecondLineOverflowIn(viewportWidth)) {
                 0f
             } else {
                 val second = wrapped.second
@@ -327,7 +328,7 @@ internal class WordSyncRenderer(private val view: LyricLineView) : LineRenderer 
                 scrollStepper.compute(
                     secondHighlight,
                     second.width,
-                    wrapped.wrapWidthPx,
+                    viewportWidth,
                     progressController.animator.hasFinished,
                     state.isScrollFinished
                 )

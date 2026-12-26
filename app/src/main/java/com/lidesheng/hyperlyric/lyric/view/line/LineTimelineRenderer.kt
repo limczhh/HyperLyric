@@ -87,7 +87,7 @@ internal class LineTimelineRenderer : LineRenderer {
             }
 
             val second = wrapped.second
-            val secondX = if (!wrapped.isSecondLineOverflow) {
+            val secondX = if (!wrapped.isSecondLineOverflowIn(width)) {
                 when {
                     model.isAlignedRight || rightIfPossible -> width - second.width
                     centerIfPossible -> (width - second.width) / 2f
@@ -233,7 +233,8 @@ internal class LineTimelineRenderer : LineRenderer {
     private fun updateScrollState(model: LyricModel, state: LineState, viewWidth: Int) {
         val wrapped = wrappedLayout
         if (wrapped != null) {
-            if (!wrapped.isSecondLineOverflow) {
+            val viewportWidth = if (viewWidth > 0) viewWidth.toFloat() else wrapped.wrapWidthPx
+            if (!wrapped.isSecondLineOverflowIn(viewportWidth)) {
                 state.scrollOffset = 0f
                 state.isScrollFinished = true
             } else {
@@ -248,7 +249,7 @@ internal class LineTimelineRenderer : LineRenderer {
                 state.scrollOffset = scrollStepper.compute(
                     secondProgress,
                     second.width,
-                    wrapped.wrapWidthPx,
+                    viewportWidth,
                     progressAnimator.hasFinished,
                     state.isScrollFinished
                 )

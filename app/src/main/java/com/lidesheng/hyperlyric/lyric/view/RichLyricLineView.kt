@@ -462,16 +462,61 @@ class RichLyricLineView(
         val mainResult = assembler.buildMain(line)
         val secResult = assembler.buildSecondary(line, rawSecondaryLine)
 
+        val fallbackType = when {
+            !secResult.alwaysShow -> null
+            secResult.isNextLinePreview -> LyricSecondaryContent.NEXT_LINE
+            secResult.line.metadata?.getBoolean("translation") == true ->
+                LyricSecondaryContent.TRANSLATION
+            secResult.line.metadata?.getBoolean("roma") == true ->
+                LyricSecondaryContent.ROMA
+            rawSecondaryLine != null -> LyricSecondaryContent.OVERLAPPING_LINE
+            else -> LyricSecondaryContent.BACKGROUND_VOCAL
+        }
+        val autoWrapOutranksFallback = fallbackType == null ||
+            LyricContentDisplayPolicy.normalizeOrder(secondaryContentOrder).let { order ->
+                val wrapIdx = order.indexOf(LyricSecondaryContent.AUTO_WRAP)
+                val fallbackIdx = order.indexOf(fallbackType)
+                wrapIdx >= 0 && (fallbackIdx < 0 || wrapIdx < fallbackIdx)
+            }
+        val mainCandidateWidth = main.measureLineWidth(mainResult.line)
+        val isEligibleForAutoWrap = autoWrapEnabled &&
+            autoWrapMaxWidthPx > 0 &&
+            !line.isTitleLine() &&
+            line?.metadata?.getBoolean(METADATA_KEY_AUTHOR_CREDIT) != true &&
+            !mainResult.line.isCountdownLine() &&
+            !mainResult.line.isAmllCountdownLine()
+        val shouldAutoWrap = isEligibleForAutoWrap &&
+            autoWrapOutranksFallback &&
+            mainCandidateWidth > autoWrapMaxWidthPx
+        val autoWrapSplitWidthPx = if (multiLineScale in 0.01f..0.999f) {
+            (autoWrapMaxWidthPx / multiLineScale).toInt().coerceAtLeast(autoWrapMaxWidthPx)
+        } else {
+            autoWrapMaxWidthPx
+        }
+
         if (!skipMainLinePreflight) {
             val onMainLineWillApply = pendingMainLineWillApply
             if (onMainLineWillApply != null) {
                 pendingMainLineWillApply = null
                 val generation = lineGeneration
-                val candidateScale = if (secResult.alwaysShow) multiLineScale else 1.0f
-                val candidateWidth = maxOf(
-                    main.measureLineWidth(mainResult.line),
-                    secondary.measureLineWidth(secResult.line)
-                ) * candidateScale
+                val candidateScale = if (secResult.alwaysShow || shouldAutoWrap) multiLineScale else 1.0f
+                val candidateMainWidth = if (shouldAutoWrap) {
+                    main.measureWrappedDisplayWidth(
+                        mainResult.line,
+                        autoWrapMaxWidthPx,
+                        autoWrapSplitWidthPx,
+                    ) ?: mainCandidateWidth
+                } else {
+                    mainCandidateWidth
+                }
+                val candidateWidth = if (shouldAutoWrap) {
+                    candidateMainWidth * candidateScale
+                } else {
+                    maxOf(
+                        candidateMainWidth,
+                        secondary.measureLineWidth(secResult.line)
+                    ) * candidateScale
+                }
                 val shouldDefer = onMainLineWillApply.invoke(candidateWidth)
                 if (generation != lineGeneration) return
                 if (shouldDefer) {
@@ -503,32 +548,6 @@ class RichLyricLineView(
         }
 
         val hasMainVisualContent = currentMainText != null || main.model.isCountdownLine()
-        val fallbackType = when {
-            !secResult.alwaysShow -> null
-            secResult.isNextLinePreview -> LyricSecondaryContent.NEXT_LINE
-            secResult.line.metadata?.getBoolean("translation") == true ->
-                LyricSecondaryContent.TRANSLATION
-            secResult.line.metadata?.getBoolean("roma") == true ->
-                LyricSecondaryContent.ROMA
-            rawSecondaryLine != null -> LyricSecondaryContent.OVERLAPPING_LINE
-            else -> LyricSecondaryContent.BACKGROUND_VOCAL
-        }
-        val autoWrapOutranksFallback = fallbackType == null ||
-            LyricContentDisplayPolicy.normalizeOrder(secondaryContentOrder).let { order ->
-                val wrapIdx = order.indexOf(LyricSecondaryContent.AUTO_WRAP)
-                val fallbackIdx = order.indexOf(fallbackType)
-                wrapIdx >= 0 && (fallbackIdx < 0 || wrapIdx < fallbackIdx)
-            }
-        val mainCandidateWidth = main.measureLineWidth(mainResult.line)
-        val isEligibleForAutoWrap = autoWrapEnabled &&
-            autoWrapMaxWidthPx > 0 &&
-            !line.isTitleLine() &&
-            line?.metadata?.getBoolean(METADATA_KEY_AUTHOR_CREDIT) != true &&
-            !mainResult.line.isCountdownLine() &&
-            !mainResult.line.isAmllCountdownLine()
-        val shouldAutoWrap = isEligibleForAutoWrap &&
-            autoWrapOutranksFallback &&
-            mainCandidateWidth > autoWrapMaxWidthPx
 
         val shouldPromote = !shouldAutoWrap &&
                 allowNextLinePromotion &&
@@ -542,6 +561,7 @@ class RichLyricLineView(
         }
 
         main.autoWrapMaxWidthPx = autoWrapMaxWidthPx
+        main.autoWrapSplitWidthPx = autoWrapSplitWidthPx
         main.autoWrapEnabled = shouldAutoWrap
         main.hasSourceWordTiming = mainResult.hasSourceWordTiming
         main.hasSimulatedWordTiming = mainResult.hasSimulatedWordTiming

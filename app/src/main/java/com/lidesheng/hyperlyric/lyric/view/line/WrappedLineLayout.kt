@@ -40,8 +40,16 @@ internal class WrappedLineLayout(
     val firstModel: LyricModel? = null,
     val secondModel: LyricModel? = null,
 ) {
+    /** Actual unscaled horizontal footprint needed to display both wrapped rows. */
+    val displayWidth: Float
+        get() = maxOf(first.width, second.width)
+
+    /** Checks whether the second row overflows the given logical viewport width. */
+    fun isSecondLineOverflowIn(viewportWidthPx: Float): Boolean =
+        viewportWidthPx > 0f && second.width > viewportWidthPx
+
     val isSecondLineOverflow: Boolean
-        get() = second.width > wrapWidthPx
+        get() = isSecondLineOverflowIn(wrapWidthPx)
 
     companion object {
         /**
@@ -112,6 +120,11 @@ internal class WrappedLineLayout(
                 isAlignedRight = model.isAlignedRight,
                 metadata = model.metadata,
             ).also { it.updateSizes(paint) }
+            val firstMeasuredWidth = if (model.isPlainText) {
+                measureLyricTextWidth(paint, firstText)
+            } else {
+                firstSubModel.width
+            }
 
             val secondText = sourceText.substring(base.second.charStart, base.second.charEnd)
             val subWords = if (model.isPlainText) {
@@ -134,7 +147,7 @@ internal class WrappedLineLayout(
                 subModel.width
             }
             return WrappedLineLayout(
-                first = base.first,
+                first = base.first.copy(width = firstMeasuredWidth),
                 second = base.second.copy(width = secondMeasuredWidth),
                 wrapWidthPx = base.wrapWidthPx,
                 firstModel = firstSubModel,

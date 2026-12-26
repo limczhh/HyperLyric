@@ -517,7 +517,7 @@ internal class TextDrawer {
                 viewWidth = viewWidth,
                 viewHeight = secondRowHeight,
                 scrollX = secondScrollX,
-                isOverflow = wrapped.isSecondLineOverflow,
+                isOverflow = wrapped.isSecondLineOverflowIn(viewWidth.toFloat()),
                 highlightWidth = secondHighlightWidth,
                 positionMs = positionMs,
                 revealWords = revealWords,

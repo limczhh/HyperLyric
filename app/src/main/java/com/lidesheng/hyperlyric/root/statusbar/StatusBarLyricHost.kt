@@ -400,8 +400,11 @@ internal class StatusBarLyricHost(
         StatusBarLyricRenderer.effectiveContentMode(prefs)
 
     private fun renderedContentWidthPx(lyrics: RichLyricLineView): Float =
-        (maxOf(lyrics.main.lineWidth, lyrics.secondary.lineWidth) * lyrics.renderScale)
-            .coerceAtLeast(0f)
+        (if (lyrics.main.isWrappedMultiLine) {
+            lyrics.main.displayWidth
+        } else {
+            maxOf(lyrics.main.displayWidth, lyrics.secondary.lineWidth)
+        } * lyrics.renderScale).coerceAtLeast(0f)
 
     private fun commitRenderedContentWidth(lyrics: RichLyricLineView) {
         committedContentWidthPx = renderedContentWidthPx(lyrics)
