@@ -5,6 +5,8 @@ import android.animation.AnimatorListenerAdapter
 import android.animation.AnimatorSet
 import android.animation.ObjectAnimator
 import android.view.View
+import androidx.core.view.OneShotPreDrawListener
+import androidx.core.view.doOnPreDraw
 
 /**
  * 歌词内容切换动画：先播放退出阶段，提交内容后再播放进入阶段。
@@ -86,13 +88,16 @@ object LyricSwitchAnimator {
         }
     }
 
-    private class Transition(val onFinished: (() -> Unit)?)
+    private class Transition(val onFinished: (() -> Unit)?) {
+        var preDraw: OneShotPreDrawListener? = null
+    }
 
     fun <T : View> switchContent(
         target: T,
         outPhase: LyricAnimPhase?,
         inPhase: LyricAnimPhase,
         onFinished: (() -> Unit)? = null,
+        waitForLayout: Boolean = false,
         action: (T) -> Unit
     ) {
         cancelAnimation(target)
@@ -104,14 +109,7 @@ object LyricSwitchAnimator {
         val token = Transition(onFinished)
         target.setTag(KEY_ANIM_LOCK, token)
 
-        fun commitAndEnter() {
-            if (!target.isAttachedToWindow) {
-                cancelAnimation(target)
-                return
-            }
-
-            action(target)
-            // The commit may detach the target or synchronously start another update.
+        fun enter() {
             if (target.getTag(KEY_ANIM_LOCK) !== token) return
             if (!target.isAttachedToWindow) {
                 cancelAnimation(target)
@@ -130,6 +128,31 @@ object LyricSwitchAnimator {
 
             if (target.getTag(KEY_ANIM_LOCK) === token) {
                 target.setTag(KEY_ANIM_HANDLE, inHandle)
+            }
+        }
+
+        fun commitAndEnter() {
+            if (!target.isAttachedToWindow) {
+                cancelAnimation(target)
+                return
+            }
+            target.setTag(KEY_ANIM_HANDLE, null)
+            action(target)
+            if (target.getTag(KEY_ANIM_LOCK) !== token) return
+            if (!target.isAttachedToWindow) {
+                cancelAnimation(target)
+                return
+            }
+            if (waitForLayout) {
+                // Enter transforms depend on the newly measured viewport.
+                target.alpha = 0f
+                token.preDraw = target.doOnPreDraw {
+                    token.preDraw = null
+                    enter()
+                }
+                target.invalidate()
+            } else {
+                enter()
             }
         }
 
@@ -165,6 +188,7 @@ object LyricSwitchAnimator {
         // Retire callbacks before cancel(), which may synchronously dispatch cancel/end.
         target.setTag(KEY_ANIM_LOCK, null)
         target.setTag(KEY_ANIM_HANDLE, null)
+        token?.preDraw?.removeListener()
         handle?.cancel()
         if (token != null || handle != null) resetView(target)
         token?.onFinished?.invoke()

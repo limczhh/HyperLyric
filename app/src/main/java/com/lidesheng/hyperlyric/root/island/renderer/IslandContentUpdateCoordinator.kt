@@ -318,7 +318,7 @@ internal object IslandContentUpdateCoordinator {
             },
             onLineApplied = {
                 IslandDynamicWidthCoordinator.clearPreflight(view, tag)
-                IslandDynamicWidthCoordinator.requestRefresh(view)
+                IslandDynamicWidthCoordinator.refreshNow(view)
             },
             onLineCancelled = {
                 IslandDynamicWidthCoordinator.clearPreflight(view, tag)

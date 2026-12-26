@@ -256,6 +256,8 @@ class StatusBarMusicInfoLayoutTest {
             assertEquals("ShortTitle", lyrics.committedLine?.text)
             val infoWidth = wrapper.width
             assertTrue(infoWidth in 1 until lockedWidth)
+            lyrics.viewTreeObserver.dispatchOnPreDraw()
+            assertEquals(lyrics.width / 2f, lyrics.pivotX, 0.01f)
             advance(500)
 
             assertTrue(LyriconDataBridge.updatePosition(600L))
@@ -268,6 +270,8 @@ class StatusBarMusicInfoLayoutTest {
             layout()
             assertEquals("Yo", lyrics.committedLine?.text)
             assertEquals(lockedWidth, wrapper.width)
+            lyrics.viewTreeObserver.dispatchOnPreDraw()
+            assertEquals(lyrics.width / 2f, lyrics.pivotX, 0.01f)
             advance(500)
         } finally {
             ShadowChoreographer.reset()

@@ -56,16 +56,22 @@ internal object IslandDynamicWidthCoordinator {
             synchronized(refreshPending) {
                 refreshPending.remove(rootView)
             }
-            if (!rootView.isAttachedToWindow ||
-                !IslandPresentationCoordinator.isCurrentHost(hostToken)
-            ) return@post
-            if (!IslandPresentationCoordinator.isPlaybackActive()) return@post
-            val prefs = HookRuntimeContext.prefs ?: return@post
-            val config = IslandSlotRuntimeConfig.from(prefs)
-            if (!config.geometry.isDynamicWidth) return@post
-            if (refreshDynamicSlotWidths(rootView, config)) {
-                scheduleSystemRelayout(rootView, hostToken)
-            }
+            refreshNow(rootView, hostToken)
+        }
+    }
+
+    fun refreshNow(
+        rootView: ViewGroup,
+        hostToken: IslandViewRegistry.HostToken? = IslandViewRegistry.tokenFor(rootView),
+    ) {
+        if (hostToken == null || !rootView.isAttachedToWindow ||
+            !IslandPresentationCoordinator.isCurrentHost(hostToken)
+        ) return
+        if (!IslandPresentationCoordinator.isPlaybackActive()) return
+        val prefs = HookRuntimeContext.prefs ?: return
+        val config = IslandSlotRuntimeConfig.from(prefs)
+        if (refreshDynamicSlotWidths(rootView, config)) {
+            scheduleSystemRelayout(rootView, hostToken)
         }
     }
 

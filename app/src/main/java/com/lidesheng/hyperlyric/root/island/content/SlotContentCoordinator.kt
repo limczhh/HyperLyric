@@ -193,7 +193,13 @@ internal object SlotContentCoordinator {
                 playbackActive = playbackActive,
                 playbackClock = playbackClock,
                 suppressAnimation = suppressAnimation,
-                onLineWillApply = onLineWillApply,
+                onLineWillApply = if (committingTransition) {
+                    // Only the entry animation needs to wait for the new viewport.
+                    { width ->
+                        onLineWillApply?.invoke(width)
+                        false
+                    }
+                } else onLineWillApply,
                 onLineApplied = onLineApplied,
                 onLineCancelled = onLineCancelled,
                 forceUnsplit = forceUnsplit,
@@ -261,6 +267,7 @@ internal object SlotContentCoordinator {
             outPhase = outPhase.takeIf { hasVisibleContent },
             inPhase = inPhase,
             onFinished = { pendingModeTransitions.remove(view, transition) },
+            waitForLayout = true,
         ) { target ->
             if (!transition.isCurrentSong()) {
                 resetTransitionAnimations(target)
