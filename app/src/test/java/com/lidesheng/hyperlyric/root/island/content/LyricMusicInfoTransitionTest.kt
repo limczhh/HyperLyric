@@ -1,0 +1,417 @@
+package com.lidesheng.hyperlyric.root.island.content
+
+import android.app.Activity
+import android.content.Context
+import android.content.SharedPreferences
+import android.os.Looper
+import android.widget.FrameLayout
+import com.lidesheng.hyperlyric.common.RootConstants
+import com.lidesheng.hyperlyric.common.media.MediaMetadataHelper
+import com.lidesheng.hyperlyric.lyric.model.LyricMediaMetadata
+import com.lidesheng.hyperlyric.lyric.model.RichLyricLine
+import com.lidesheng.hyperlyric.lyric.model.Song
+import com.lidesheng.hyperlyric.lyric.view.RichLyricLineView
+import com.lidesheng.hyperlyric.lyric.view.SpaceGateRichLyricLineView
+import com.lidesheng.hyperlyric.root.bridge.LyriconDataBridge
+import com.lidesheng.hyperlyric.root.island.config.IslandSlotRuntimeConfig
+import com.lidesheng.hyperlyric.root.island.config.IslandSlotRuntimeConfigReader
+import com.lidesheng.hyperlyric.root.presentation.LyricPresentationScheduler
+import org.junit.After
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Before
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.Robolectric
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.Shadows
+import org.robolectric.android.controller.ActivityController
+import org.robolectric.annotation.Config
+import org.robolectric.shadows.ShadowChoreographer
+import java.time.Duration
+
+@RunWith(RobolectricTestRunner::class)
+@Config(sdk = [33, 36], manifest = Config.NONE)
+class LyricMusicInfoTransitionTest {
+    private lateinit var prefs: SharedPreferences
+    private lateinit var activity: ActivityController<Activity>
+    private lateinit var root: FrameLayout
+    private lateinit var view: RichLyricLineView
+    private val media = MediaMetadataHelper.MediaInfo(
+        title = "Song title", artist = "Artist", album = "Album", duration = 30_000L
+    )
+
+    @Before
+    fun setup() {
+        activity = Robolectric.buildActivity(Activity::class.java).setup()
+        prefs = activity.get().getSharedPreferences("transition", Context.MODE_PRIVATE)
+        prefs.edit().clear()
+            .putString(RootConstants.KEY_HOOK_ISLAND_MUSIC_INFO_FIRST_LINE, "title")
+            .putString(RootConstants.KEY_HOOK_ISLAND_MUSIC_INFO_SECOND_LINE, "artist")
+            .putBoolean(RootConstants.KEY_HOOK_LYRIC_SHOW_TRANSLATION, false)
+            .putBoolean(RootConstants.KEY_HOOK_LYRIC_SHOW_ROMA, false)
+            .putBoolean(RootConstants.KEY_HOOK_ONLY_SECONDARY, false)
+            .putBoolean(RootConstants.KEY_HOOK_SWAP_SECONDARY, false)
+            .putInt(RootConstants.KEY_HOOK_NO_LYRICS_LYRIC_BEHAVIOR,
+                RootConstants.NO_LYRICS_LYRIC_BEHAVIOR_MUSIC_INFO)
+            .putInt(RootConstants.KEY_HOOK_TAIL_TIMEOUT_BEHAVIOR,
+                RootConstants.TAIL_TIMEOUT_BEHAVIOR_MUSIC_INFO)
+            .putBoolean(RootConstants.KEY_HOOK_ANIM_ENABLE, true)
+            .commit()
+        IslandSlotRuntimeConfigReader.invalidateCache()
+        LyriconDataBridge.clearState()
+        LyriconDataBridge.updateSourceState(true, null)
+        LyriconDataBridge.updateTailTimeoutDelaySeconds(1)
+        LyriconDataBridge.updateTailTimeoutBehavior(RootConstants.TAIL_TIMEOUT_BEHAVIOR_MUSIC_INFO)
+        LyriconDataBridge.updateLyricPreviewEnabled(false)
+        LyriconDataBridge.updateLongInterludeCountdownEnabled(false)
+        LyriconDataBridge.updatePlaceholderFormat(RootConstants.DEFAULT_HOOK_PLACEHOLDER_FORMAT)
+        publishMetadata()
+        root = FrameLayout(activity.get())
+        view = RichLyricLineView(activity.get())
+        root.addView(view, FrameLayout.LayoutParams(400, 120))
+        activity.get().setContentView(root)
+        assertTrue(view.isAttachedToWindow)
+        ShadowChoreographer.setPaused(true)
+        ShadowChoreographer.setFrameDelay(Duration.ofMillis(16))
+    }
+
+    @After
+    fun cleanup() {
+        LyriconDataBridge.clearState()
+        LyriconDataBridge.updateShowLyricAuthorEnabled(false)
+        LyriconDataBridge.updateAuthorCreditTexts(null)
+        IslandSlotRuntimeConfigReader.invalidateCache()
+        SlotContentCoordinator.invalidate()
+        activity.pause().stop().destroy()
+        ShadowChoreographer.reset()
+    }
+
+    @Test
+    fun tailTimeoutReplacementFadesOutBeforeCommitAndFadesInAfter() {
+        loadSong()
+        render(suppressAnimation = true)
+        assertEquals("Original lyric", view.rawLine?.text)
+
+        triggerTailTimeout()
+        assertTrue(LyricPresentationScheduler.snapshot(prefs).hasMusicInfo)
+        render()
+
+        assertEquals("out phase keeps the lyric until it finishes", "Original lyric",
+            view.rawLine?.text)
+        idle(100)
+        assertEquals("Original lyric", view.rawLine?.text)
+        assertTrue("out phase animates opacity", view.alpha < 1f)
+
+        idle(200)
+        assertEquals("Song title", view.rawLine?.text)
+        assertEquals("Artist", view.rawSecondaryLine?.text)
+        assertTrue("entering phase starts faded", view.alpha < 1f)
+
+        idle(500)
+        assertEquals(1f, view.alpha)
+        assertEquals(0f, view.translationY)
+    }
+
+    @Test
+    fun disabledLyricAnimationFallsBackToCrossFade() {
+        prefs.edit().putBoolean(RootConstants.KEY_HOOK_ANIM_ENABLE, false).commit()
+        IslandSlotRuntimeConfigReader.invalidateCache()
+        loadSong()
+        render(suppressAnimation = true)
+        assertEquals("Original lyric", view.rawLine?.text)
+
+        triggerTailTimeout()
+        render()
+
+        assertEquals("Original lyric", view.rawLine?.text)
+        idle(100)
+        assertEquals("Original lyric", view.rawLine?.text)
+        assertTrue("fallback out phase animates opacity", view.alpha < 1f)
+
+        idle(120)
+        assertEquals("Song title", view.rawLine?.text)
+        assertTrue("fallback entering phase starts faded", view.alpha < 1f)
+
+        idle(300)
+        assertEquals(1f, view.alpha)
+    }
+
+    @Test
+    fun suppressedModeSwitchCommitsImmediately() {
+        loadSong()
+        render(suppressAnimation = true)
+        triggerTailTimeout()
+        render(suppressAnimation = true)
+
+        assertEquals("Song title", view.rawLine?.text)
+        assertEquals(1f, view.alpha)
+    }
+
+    @Test
+    fun seekingBackDuringOutPhaseCancelsScheduledModeSwitch() {
+        loadSong()
+        render(suppressAnimation = true)
+        triggerTailTimeout()
+        render()
+        idle(100)
+        assertEquals("Original lyric", view.rawLine?.text)
+        assertTrue(view.alpha < 1f)
+
+        assertTrue(LyriconDataBridge.updatePosition(500))
+        assertTrue(LyricPresentationScheduler.snapshot(prefs).hasLyrics)
+        render()
+
+        assertEquals(1f, view.alpha)
+        assertEquals("Original lyric", view.rawLine?.text)
+        idle(1000)
+        assertEquals("Original lyric", view.rawLine?.text)
+        assertEquals(1f, view.alpha)
+    }
+
+    @Test
+    fun retriggeringTheSameTargetDuringOutPhaseRestartsTheTransition() {
+        loadSong()
+        render(suppressAnimation = true)
+        triggerTailTimeout()
+        render()
+        idle(100)
+        assertEquals("Original lyric", view.rawLine?.text)
+        assertTrue(view.alpha < 1f)
+
+        render()
+
+        assertEquals("Original lyric", view.rawLine?.text)
+        idle(150)
+        assertEquals("restarted out phase has not finished yet", "Original lyric",
+            view.rawLine?.text)
+        idle(150)
+        assertEquals("Song title", view.rawLine?.text)
+        idle(500)
+        assertEquals(1f, view.alpha)
+    }
+
+    @Test
+    fun animationSpeedRateScalesTheModeSwitchPreset() {
+        prefs.edit()
+            .putBoolean(RootConstants.KEY_HOOK_ANIM_ENABLE, true)
+            .putString(RootConstants.KEY_HOOK_ANIM_ID, "fade")
+            .putInt(RootConstants.KEY_HOOK_ANIM_SPEED_RATE, 200)
+            .commit()
+        IslandSlotRuntimeConfigReader.invalidateCache()
+        loadSong()
+        render(suppressAnimation = true)
+        triggerTailTimeout()
+        render()
+
+        idle(70)
+        assertEquals("Original lyric", view.rawLine?.text)
+        idle(90)
+        assertEquals("scaled out phase (125ms) has finished", "Song title", view.rawLine?.text)
+        idle(250)
+        assertEquals(1f, view.alpha)
+    }
+
+    @Test
+    fun emptyOldContentSkipsTheOutPhase() {
+        prefs.edit()
+            .putInt(RootConstants.KEY_HOOK_NO_LYRICS_LYRIC_BEHAVIOR,
+                RootConstants.NO_LYRICS_LYRIC_BEHAVIOR_KEEP)
+            .putBoolean(RootConstants.KEY_HOOK_ANIM_ENABLE, false)
+            .commit()
+        IslandSlotRuntimeConfigReader.invalidateCache()
+        LyriconDataBridge.updateLyric(null)
+        render(suppressAnimation = true)
+        assertNull(view.rawLine)
+
+        prefs.edit()
+            .putInt(RootConstants.KEY_HOOK_NO_LYRICS_LYRIC_BEHAVIOR,
+                RootConstants.NO_LYRICS_LYRIC_BEHAVIOR_MUSIC_INFO)
+            .commit()
+        IslandSlotRuntimeConfigReader.invalidateCache()
+        render()
+
+        assertEquals("empty old content commits without an out phase", "Song title",
+            view.rawLine?.text)
+        assertTrue("entering phase starts faded", view.alpha < 1f)
+        idle(300)
+        assertEquals(1f, view.alpha)
+    }
+
+    @Test
+    fun contentCacheInvalidationKeepsTheModeSwitchAnimation() {
+        loadSong()
+        render(suppressAnimation = true)
+        triggerTailTimeout()
+        SlotContentCoordinator.invalidateContent()
+        render()
+
+        assertEquals("Original lyric", view.rawLine?.text)
+        idle(100)
+        assertEquals("Original lyric", view.rawLine?.text)
+        assertTrue(view.alpha < 1f)
+        idle(200)
+        assertEquals("Song title", view.rawLine?.text)
+        idle(500)
+        assertEquals(1f, view.alpha)
+    }
+
+    @Test
+    fun playbackRenderingDoesNotWriteMetadataDuringTheOutPhase() {
+        loadSong()
+        render(suppressAnimation = true)
+        triggerTailTimeout()
+        render()
+        idle(60)
+
+        assertFalse(SlotContentCoordinator.updatePlaybackProgress(view, 3_500))
+        assertEquals("Original lyric", view.rawLine?.text)
+    }
+
+    @Test
+    fun placeholderToMusicInfoSwitchStaysDirect() {
+        prefs.edit()
+            .putInt(RootConstants.KEY_HOOK_NO_LYRICS_LYRIC_BEHAVIOR,
+                RootConstants.NO_LYRICS_LYRIC_BEHAVIOR_KEEP)
+            .putInt(RootConstants.KEY_HOOK_PLACEHOLDER_FORMAT,
+                RootConstants.PLACEHOLDER_FORMAT_TITLE_ARTIST)
+            .putBoolean(RootConstants.KEY_HOOK_ANIM_ENABLE, false)
+            .commit()
+        IslandSlotRuntimeConfigReader.invalidateCache()
+        LyriconDataBridge.updatePlaceholderFormat(RootConstants.PLACEHOLDER_FORMAT_TITLE_ARTIST)
+        LyriconDataBridge.updateLyric(null)
+        render(suppressAnimation = true, statusBarStyle = true)
+        assertEquals("Song title - Artist", view.rawLine?.text)
+
+        prefs.edit()
+            .putInt(RootConstants.KEY_HOOK_NO_LYRICS_LYRIC_BEHAVIOR,
+                RootConstants.NO_LYRICS_LYRIC_BEHAVIOR_MUSIC_INFO)
+            .commit()
+        IslandSlotRuntimeConfigReader.invalidateCache()
+        render(statusBarStyle = true)
+
+        assertEquals("Song title", view.rawLine?.text)
+        assertEquals("Artist", view.rawSecondaryLine?.text)
+        assertEquals(1f, view.alpha)
+    }
+
+    @Test
+    fun musicInfoToPlaceholderSwitchStaysDirect() {
+        prefs.edit()
+            .putInt(RootConstants.KEY_HOOK_NO_LYRICS_LYRIC_BEHAVIOR,
+                RootConstants.NO_LYRICS_LYRIC_BEHAVIOR_MUSIC_INFO)
+            .putInt(RootConstants.KEY_HOOK_PLACEHOLDER_FORMAT,
+                RootConstants.PLACEHOLDER_FORMAT_TITLE_ARTIST)
+            .putBoolean(RootConstants.KEY_HOOK_ANIM_ENABLE, false)
+            .commit()
+        IslandSlotRuntimeConfigReader.invalidateCache()
+        LyriconDataBridge.updatePlaceholderFormat(RootConstants.PLACEHOLDER_FORMAT_TITLE_ARTIST)
+        LyriconDataBridge.updateLyric(null)
+        render(suppressAnimation = true, statusBarStyle = true)
+        assertEquals("Song title", view.rawLine?.text)
+
+        prefs.edit()
+            .putInt(RootConstants.KEY_HOOK_NO_LYRICS_LYRIC_BEHAVIOR,
+                RootConstants.NO_LYRICS_LYRIC_BEHAVIOR_KEEP)
+            .commit()
+        IslandSlotRuntimeConfigReader.invalidateCache()
+        render(statusBarStyle = true)
+
+        assertEquals("Song title - Artist", view.rawLine?.text)
+        assertEquals(1f, view.alpha)
+    }
+
+    @Test
+    fun splitSpaceGateSlotsAlsoPlayTheModeSwitchTransition() {
+        val slot = SpaceGateRichLyricLineView(activity.get())
+        root.removeAllViews()
+        root.addView(slot, FrameLayout.LayoutParams(400, 120))
+        loadSong()
+        render(slot, suppressAnimation = true)
+        assertEquals("Original lyric", slot.rawLine?.text)
+
+        triggerTailTimeout()
+        render(slot)
+
+        assertEquals("Original lyric", slot.rawLine?.text)
+        idle(100)
+        assertEquals("Original lyric", slot.rawLine?.text)
+        idle(200)
+        assertEquals("Song title", slot.rawLine?.text)
+        assertEquals("Artist", slot.rawSecondaryLine?.text)
+        idle(500)
+        assertEquals(1f, slot.alpha)
+    }
+
+    private fun loadSong() {
+        LyriconDataBridge.updateSong(
+            Song(
+                name = media.title,
+                duration = 30_000,
+                lyrics = listOf(RichLyricLine(
+                    text = "Original lyric",
+                    begin = 0L,
+                    end = 1_000L,
+                )),
+            )
+        )
+        publishMetadata()
+        LyriconDataBridge.updatePosition(0L)
+    }
+
+    private fun triggerTailTimeout() {
+        assertTrue(LyriconDataBridge.updatePosition(3_000L))
+        assertTrue(LyriconDataBridge.isInTailTimeout)
+    }
+
+    private fun publishMetadata() {
+        LyriconDataBridge.updateMediaMetadata(LyricMediaMetadata(
+            sourceId = "test", title = media.title, artist = media.artist,
+            album = media.album, duration = media.duration
+        ))
+        LyriconDataBridge.currentResolvedMediaInfo = media
+    }
+
+    private fun render(
+        target: RichLyricLineView = view,
+        suppressAnimation: Boolean = false,
+        statusBarStyle: Boolean = false
+    ) = renderSlot(target, suppressAnimation, statusBarStyle)
+
+    private fun render(
+        target: SpaceGateRichLyricLineView,
+        suppressAnimation: Boolean = false
+    ) = renderSlot(target, suppressAnimation, false)
+
+    private fun renderSlot(
+        target: android.view.View,
+        suppressAnimation: Boolean,
+        statusBarStyle: Boolean
+    ) {
+        SlotContentCoordinator.applySlotContent(
+            view = target,
+            prefs = prefs,
+            config = IslandSlotRuntimeConfig.from(prefs),
+            mode = RootConstants.ISLAND_CONTENT_MODE_LYRIC,
+            force = true,
+            playbackActive = false,
+            suppressAnimation = suppressAnimation,
+            mediaInfo = media,
+            playbackClock = LyriconDataBridge.PlaybackClockReading(0L, 1f, 0L),
+            forceUnsplit = statusBarStyle,
+            allowNoLyricsPlaceholder = statusBarStyle,
+        )
+    }
+
+    private fun idle(millis: Long) {
+        val looper = Shadows.shadowOf(Looper.getMainLooper())
+        var remaining = millis
+        while (remaining > 0L) {
+            val step = minOf(remaining, 16L)
+            looper.idleFor(Duration.ofMillis(step))
+            remaining -= step
+        }
+    }
+}

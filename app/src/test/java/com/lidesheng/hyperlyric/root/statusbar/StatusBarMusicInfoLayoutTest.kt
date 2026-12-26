@@ -18,6 +18,7 @@ import com.lidesheng.hyperlyric.lyric.model.RichLyricLine
 import com.lidesheng.hyperlyric.lyric.model.Song
 import com.lidesheng.hyperlyric.lyric.view.RichLyricLineView
 import com.lidesheng.hyperlyric.root.bridge.LyriconDataBridge
+import com.lidesheng.hyperlyric.root.island.config.IslandSlotRuntimeConfigReader
 import com.lidesheng.hyperlyric.root.island.view.MaxWidthFrameLayout
 import org.junit.After
 import org.junit.Assert.*
@@ -30,6 +31,8 @@ import org.robolectric.Shadows
 import org.robolectric.android.controller.ActivityController
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
+import org.robolectric.shadows.ShadowChoreographer
+import java.time.Duration
 
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
@@ -149,6 +152,59 @@ class StatusBarMusicInfoLayoutTest {
             wrapper.width > metadataWidth)
         assertEquals(wrapper.desiredWidthPx, wrapper.width)
         assertTrue(host.isShowingLyric())
+    }
+
+    @Test
+    fun tailTimeoutReplacementAnimatesAndRefreshesWidthAtCommit() {
+        prefs.edit()
+            .putInt(RootConstants.KEY_HOOK_TAIL_TIMEOUT_BEHAVIOR,
+                RootConstants.TAIL_TIMEOUT_BEHAVIOR_MUSIC_INFO)
+            .putInt(RootConstants.KEY_HOOK_STATUS_BAR_LYRIC_CONTENT_MODE,
+                RootConstants.ISLAND_CONTENT_MODE_LYRIC)
+            .commit()
+        IslandSlotRuntimeConfigReader.invalidateCache()
+        LyriconDataBridge.updateTailTimeoutDelaySeconds(1)
+        LyriconDataBridge.updateTailTimeoutBehavior(RootConstants.TAIL_TIMEOUT_BEHAVIOR_MUSIC_INFO)
+        val lyric = "A deliberately much longer lyric line for the width transition"
+        LyriconDataBridge.updateSong(Song(
+            name = "T",
+            duration = 100_000L,
+            lyrics = listOf(RichLyricLine(text = lyric, begin = 0L, end = 1_000L)),
+        ))
+        LyriconDataBridge.updateMediaMetadata(LyricMediaMetadata(
+            sourceId = "test", title = "Short", artist = "A", duration = 100_000L
+        ))
+        LyriconDataBridge.updatePosition(0L)
+        host.render(prefs, force = true, suppressAnimation = true)
+        Shadows.shadowOf(Looper.getMainLooper()).idle()
+        layout()
+        val lyricWidth = wrapper().width
+
+        ShadowChoreographer.setPaused(true)
+        ShadowChoreographer.setFrameDelay(Duration.ofMillis(16))
+        try {
+            assertTrue(LyriconDataBridge.updatePosition(3_000L))
+            host.render(prefs)
+
+            assertEquals("out phase keeps the lyric", lyric, lyricView().rawLine?.text)
+            advance(100)
+            assertEquals(lyric, lyricView().rawLine?.text)
+            assertTrue("out phase animates opacity", lyricView().alpha < 1f)
+
+            advance(150)
+            assertEquals("Short", lyricView().rawLine?.text)
+            assertEquals("A", lyricView().rawSecondaryLine?.text)
+
+            advance(300)
+            assertEquals(1f, lyricView().alpha)
+            layout()
+            val wrapper = wrapper()
+            assertEquals(wrapper.desiredWidthPx, wrapper.width)
+            assertTrue("lyric=$lyricWidth, musicInfo=${wrapper.width}",
+                wrapper.width < lyricWidth)
+        } finally {
+            ShadowChoreographer.reset()
+        }
     }
 
     @Test
@@ -280,5 +336,15 @@ class StatusBarMusicInfoLayoutTest {
         root.measure(View.MeasureSpec.makeMeasureSpec(600, View.MeasureSpec.EXACTLY),
             View.MeasureSpec.makeMeasureSpec(40, View.MeasureSpec.EXACTLY))
         root.layout(0, 0, 600, 40)
+    }
+
+    private fun advance(millis: Long) {
+        val looper = Shadows.shadowOf(Looper.getMainLooper())
+        var remaining = millis
+        while (remaining > 0L) {
+            val step = minOf(remaining, 16L)
+            looper.idleFor(Duration.ofMillis(step))
+            remaining -= step
+        }
     }
 }
