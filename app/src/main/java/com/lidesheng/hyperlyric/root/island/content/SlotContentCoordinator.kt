@@ -29,7 +29,7 @@ import com.lidesheng.hyperlyric.root.utils.HookLogger
  */
 internal object SlotContentCoordinator {
     private val renderedModes = Collections.synchronizedMap(WeakHashMap<View, Int>())
-    private val pendingModeTransitions = Collections.synchronizedMap(WeakHashMap<View, Int>())
+    private val pendingModeTransitions = Collections.synchronizedMap(WeakHashMap<View, ModeTransition>())
 
     private val fallbackOutPhase = LyricAnimPhase(
         durationMs = FALLBACK_OUT_DURATION_MS,
@@ -123,49 +123,56 @@ internal object SlotContentCoordinator {
     ): Boolean {
         val resolvedMode = config.resolveContentMode(mode)
         val previousMode = renderedModes[view]
-        val pendingTarget = pendingModeTransitions.remove(view)
-        if (pendingTarget != null && pendingTarget != resolvedMode) {
-            // The requested target changed mid-transition; retire the scheduled transition so
-            // the regular path below owns the slot again.
-            LyricSwitchAnimator.cancelAnimation(view)
-        }
+        val request = SlotRequest(
+            prefs = prefs,
+            config = config,
+            resolvedMode = resolvedMode,
+            force = force,
+            mediaInfo = mediaInfo,
+            playbackDuration = playbackDuration,
+            onLineWillApply = onLineWillApply,
+            onLineApplied = onLineApplied,
+            onLineCancelled = onLineCancelled,
+            forceUnsplit = forceUnsplit,
+            allowNoLyricsPlaceholder = allowNoLyricsPlaceholder && config.presentation.hasPlaceholder,
+            coverPaletteBackgroundIsDark = coverPaletteBackgroundIsDark,
+        )
+        val pending = pendingModeTransitions[view]
+        val canAnimate = canAnimateModeSwitch(view, suppressAnimation)
+        val continuing = pending != null && canAnimate &&
+                pending.request.resolvedMode == resolvedMode && pending.isCurrentSong()
+        if (pending != null && !continuing) LyricSwitchAnimator.cancelAnimation(view)
 
-        if (previousMode != null && previousMode != resolvedMode &&
+        if (previousMode != null && previousMode != resolvedMode && canAnimate &&
             isLyricMusicInfoMode(previousMode) && isLyricMusicInfoMode(resolvedMode) &&
-            canAnimateModeSwitch(view, suppressAnimation) &&
-            !isPlaceholderContentSwitch(
-                view = view,
-                config = config,
-                resolvedMode = resolvedMode,
-                forceUnsplit = forceUnsplit,
-                allowNoLyricsPlaceholder = allowNoLyricsPlaceholder
-            )
+            !isPlaceholderContentSwitch(view, config, resolvedMode, forceUnsplit, allowNoLyricsPlaceholder)
         ) {
-            return startModeTransition(
-                view = view,
-                request = ModeSwitchRequest(
-                    prefs = prefs,
-                    config = config,
-                    resolvedMode = resolvedMode,
-                    previousMode = previousMode,
-                    force = force,
-                    mediaInfo = mediaInfo,
-                    playbackDuration = playbackDuration,
-                    onLineWillApply = onLineWillApply,
-                    onLineApplied = onLineApplied,
-                    onLineCancelled = onLineCancelled,
-                    forceUnsplit = forceUnsplit,
-                    allowNoLyricsPlaceholder = allowNoLyricsPlaceholder,
-                    coverPaletteBackgroundIsDark = coverPaletteBackgroundIsDark,
-                ),
-            )
+            if (pending != null && continuing) {
+                pending.request = request
+                return false
+            }
+            return startModeTransition(view, previousMode, request)
         }
 
         if (previousMode != resolvedMode) {
             IslandLyricViewController.stopRecursively(view)
             IslandMetadataContentAssembler.invalidate(view)
-            renderedModes[view] = resolvedMode
         }
+        return request.applyContent(
+            view, playbackActive, playbackClock, suppressAnimation,
+            preserveEntry = continuing && previousMode == resolvedMode,
+        )
+    }
+
+    private fun SlotRequest.applyContent(
+        view: View,
+        playbackActive: Boolean,
+        playbackClock: LyriconDataBridge.PlaybackClockReading,
+        suppressAnimation: Boolean,
+        committingTransition: Boolean = false,
+        preserveEntry: Boolean = false,
+    ): Boolean {
+        renderedModes[view] = resolvedMode
         configureView(
             view = view,
             prefs = prefs,
@@ -187,7 +194,9 @@ internal object SlotContentCoordinator {
                 onLineApplied = onLineApplied,
                 onLineCancelled = onLineCancelled,
                 forceUnsplit = forceUnsplit,
-                allowNoLyricsPlaceholder = allowNoLyricsPlaceholder && config.presentation.hasPlaceholder
+                allowNoLyricsPlaceholder = allowNoLyricsPlaceholder,
+                preserveOuterTransition = committingTransition,
+                preserveUnchangedEntry = preserveEntry,
             )
         } else if (resolvedMode == RootConstants.ISLAND_CONTENT_MODE_CUSTOM_MUSIC_INFO) {
             val changed = IslandMetadataContentAssembler.apply(
@@ -208,6 +217,7 @@ internal object SlotContentCoordinator {
                 activeTimeMs = playbackClock.activeTimeMs,
                 active = playbackActive
             )
+            if (committingTransition) onLineApplied?.invoke()
             changed
         } else {
             when (view) {
@@ -224,7 +234,8 @@ internal object SlotContentCoordinator {
 
     private fun startModeTransition(
         view: View,
-        request: ModeSwitchRequest,
+        previousMode: Int,
+        request: SlotRequest,
     ): Boolean {
         val config = request.config
         IslandLyricViewController.stopRecursively(view)
@@ -233,89 +244,34 @@ internal object SlotContentCoordinator {
             view = view,
             prefs = request.prefs,
             config = config,
-            mode = request.previousMode,
+            mode = previousMode,
             mediaInfo = request.mediaInfo,
             force = request.force,
             coverPaletteBackgroundIsDark = request.coverPaletteBackgroundIsDark,
         )
         val hasVisibleContent = hasRenderableCommittedContent(view)
         val (outPhase, inPhase) = resolveModeSwitchPhases(config)
-        val lyricVersion = LyriconDataBridge.versionCounter.get()
-        val songAtSubmission = LyriconDataBridge.currentSong
-        pendingModeTransitions[view] = request.resolvedMode
-
+        val transition = ModeTransition(request)
+        pendingModeTransitions[view] = transition
         LyricSwitchAnimator.switchContent(
             target = view,
             outPhase = outPhase.takeIf { hasVisibleContent },
             inPhase = inPhase,
+            onFinished = { pendingModeTransitions.remove(view, transition) },
         ) { target ->
-            pendingModeTransitions.remove(target)
-            if (LyriconDataBridge.versionCounter.get() != lyricVersion ||
-                LyriconDataBridge.currentSong !== songAtSubmission
-            ) {
+            if (!transition.isCurrentSong()) {
                 resetTransitionAnimations(target)
-            } else {
-                commitModeSwitch(target, request)
+                return@switchContent
             }
+            transition.request.copy(force = true).applyContent(
+                view = target,
+                playbackActive = LyriconDataBridge.isPlaybackActive(),
+                playbackClock = LyriconDataBridge.currentPlaybackClock(),
+                suppressAnimation = true,
+                committingTransition = true,
+            )
         }
         return true
-    }
-
-    private fun commitModeSwitch(
-        view: View,
-        request: ModeSwitchRequest,
-    ) {
-        val resolvedMode = request.resolvedMode
-        val config = request.config
-        renderedModes[view] = resolvedMode
-        configureView(
-            view = view,
-            prefs = request.prefs,
-            config = config,
-            mode = resolvedMode,
-            mediaInfo = request.mediaInfo,
-            force = true,
-            coverPaletteBackgroundIsDark = request.coverPaletteBackgroundIsDark,
-        )
-        val commitClock = LyriconDataBridge.currentPlaybackClock()
-        val playbackActive = LyriconDataBridge.isPlaybackActive()
-        if (resolvedMode == RootConstants.ISLAND_CONTENT_MODE_LYRIC) {
-            IslandLyricContentAssembler.apply(
-                view = view,
-                config = config,
-                force = true,
-                playbackActive = playbackActive,
-                playbackClock = commitClock,
-                suppressAnimation = true,
-                onLineWillApply = request.onLineWillApply,
-                onLineApplied = request.onLineApplied,
-                onLineCancelled = request.onLineCancelled,
-                forceUnsplit = request.forceUnsplit,
-                allowNoLyricsPlaceholder =
-                    request.allowNoLyricsPlaceholder && config.presentation.hasPlaceholder,
-                preserveOuterTransition = true,
-            )
-        } else {
-            IslandMetadataContentAssembler.apply(
-                view = view,
-                prefs = request.prefs,
-                config = config,
-                mode = resolvedMode,
-                force = true,
-                lineSelection = resolveMetadataLineSelection(view, config, resolvedMode),
-                mediaInfo = request.mediaInfo,
-                playbackPosition = commitClock.positionMs,
-                playbackDuration = request.playbackDuration,
-            )
-            IslandLyricViewController.applyPlaybackSnapshot(
-                view = view,
-                position = commitClock.positionMs,
-                playbackSpeed = commitClock.playbackSpeed,
-                activeTimeMs = commitClock.activeTimeMs,
-                active = playbackActive,
-            )
-            request.onLineApplied?.invoke()
-        }
     }
 
     private fun resolveModeSwitchPhases(
@@ -415,11 +371,16 @@ internal object SlotContentCoordinator {
         return CurrentMediaInfoResolver.getMediaInfo(context, targetPkg, HookLogger)
     }
 
-    private data class ModeSwitchRequest(
+    private class ModeTransition(var request: SlotRequest) {
+        private val songGeneration = LyriconDataBridge.songGeneration
+
+        fun isCurrentSong(): Boolean = songGeneration == LyriconDataBridge.songGeneration
+    }
+
+    private data class SlotRequest(
         val prefs: SharedPreferences,
         val config: IslandSlotRuntimeConfig,
         val resolvedMode: Int,
-        val previousMode: Int,
         val force: Boolean,
         val mediaInfo: MediaMetadataHelper.MediaInfo,
         val playbackDuration: Long,

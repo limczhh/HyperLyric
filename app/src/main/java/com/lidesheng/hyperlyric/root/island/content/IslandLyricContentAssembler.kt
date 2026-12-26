@@ -64,7 +64,8 @@ internal object IslandLyricContentAssembler {
         onLineCancelled: (() -> Unit)?,
         forceUnsplit: Boolean = false,
         allowNoLyricsPlaceholder: Boolean = false,
-        preserveOuterTransition: Boolean = false
+        preserveOuterTransition: Boolean = false,
+        preserveUnchangedEntry: Boolean = false
     ): Boolean {
         val targetPresentation = if (forceUnsplit) {
             processedPresentation(
@@ -107,11 +108,8 @@ internal object IslandLyricContentAssembler {
         val transitionScope = transitionScope(view, targetPresentation)
         val shouldAnimate = config.lyricAnimationEnabled && !suppressContentAnimation &&
                 transitionScope != LyricTransitionScope.NONE
-        // Every replacement, including preview/direct/style updates, supersedes pending switch animation,
-        // promotion and width-preflight commits. Fast-path progress samples above keep them.
-        // A mode switch commits inside its own outer transition on the same view; resetting here
-        // would cancel that transition's entering phase.
-        if (!preserveOuterTransition) {
+        val keepEntry = preserveUnchangedEntry && transitionScope == LyricTransitionScope.NONE
+        if (!preserveOuterTransition && !keepEntry) {
             resetTransitionAnimations(view)
         }
         val lyricVersion = LyriconDataBridge.versionCounter.get()

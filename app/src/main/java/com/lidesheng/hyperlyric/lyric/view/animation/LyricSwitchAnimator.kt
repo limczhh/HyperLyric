@@ -86,49 +86,44 @@ object LyricSwitchAnimator {
         }
     }
 
+    private class Transition(val onFinished: (() -> Unit)?)
+
     fun <T : View> switchContent(
         target: T,
         outPhase: LyricAnimPhase?,
         inPhase: LyricAnimPhase,
+        onFinished: (() -> Unit)? = null,
         action: (T) -> Unit
     ) {
         cancelAnimation(target)
         if (target.parent == null || !target.isAttachedToWindow) {
             action(target)
+            onFinished?.invoke()
             return
         }
-        val token = Any()
+        val token = Transition(onFinished)
         target.setTag(KEY_ANIM_LOCK, token)
 
         fun commitAndEnter() {
             if (!target.isAttachedToWindow) {
-                target.setTag(KEY_ANIM_LOCK, null)
-                target.setTag(KEY_ANIM_HANDLE, null)
-                resetView(target)
+                cancelAnimation(target)
                 return
             }
 
             action(target)
             // The commit may detach the target or synchronously start another update.
+            if (target.getTag(KEY_ANIM_LOCK) !== token) return
             if (!target.isAttachedToWindow) {
-                target.setTag(KEY_ANIM_LOCK, null)
-                target.setTag(KEY_ANIM_HANDLE, null)
-                resetView(target)
+                cancelAnimation(target)
                 return
             }
-            if (target.getTag(KEY_ANIM_LOCK) !== token) return
 
             val inHandle = play(target, inPhase, object : AnimatorListenerAdapter() {
-                override fun onAnimationCancel(animation: Animator) {
-                    if (target.getTag(KEY_ANIM_LOCK) === token) {
-                        target.setTag(KEY_ANIM_LOCK, null)
-                    }
-                }
-
                 override fun onAnimationEnd(animation: Animator) {
                     if (target.getTag(KEY_ANIM_LOCK) === token) {
                         target.setTag(KEY_ANIM_LOCK, null)
                         target.setTag(KEY_ANIM_HANDLE, null)
+                        token.onFinished?.invoke()
                     }
                 }
             })
@@ -147,6 +142,9 @@ object LyricSwitchAnimator {
             override fun onAnimationCancel(animation: Animator) {
                 if (target.getTag(KEY_ANIM_LOCK) === token) {
                     target.setTag(KEY_ANIM_LOCK, null)
+                    target.setTag(KEY_ANIM_HANDLE, null)
+                    resetView(target)
+                    token.onFinished?.invoke()
                 }
             }
 
@@ -162,13 +160,13 @@ object LyricSwitchAnimator {
     }
 
     fun cancelAnimation(target: View) {
+        val token = target.getTag(KEY_ANIM_LOCK) as? Transition
         val handle = target.getTag(KEY_ANIM_HANDLE) as? Animator
         // Retire callbacks before cancel(), which may synchronously dispatch cancel/end.
         target.setTag(KEY_ANIM_LOCK, null)
         target.setTag(KEY_ANIM_HANDLE, null)
-        if (handle != null) {
-            handle.cancel()
-            resetView(target)
-        }
+        handle?.cancel()
+        if (token != null || handle != null) resetView(target)
+        token?.onFinished?.invoke()
     }
 }

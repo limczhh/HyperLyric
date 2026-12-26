@@ -172,25 +172,71 @@ class LyricMusicInfoTransitionTest {
     }
 
     @Test
-    fun retriggeringTheSameTargetDuringOutPhaseRestartsTheTransition() {
+    fun sameTargetRefreshKeepsTheExitDeadlineAndLatestMetadata() {
         loadSong()
         render(suppressAnimation = true)
         triggerTailTimeout()
         render()
+        val updatedMedia = media.copy(title = "Updated title")
+        repeat(2) {
+            idle(100)
+            assertEquals("Original lyric", view.rawLine?.text)
+            val alpha = view.alpha
+            assertTrue(alpha < 1f)
+            SlotContentCoordinator.invalidateContent()
+            renderSlot(view, false, false, updatedMedia)
+            assertEquals(alpha, view.alpha)
+        }
         idle(100)
-        assertEquals("Original lyric", view.rawLine?.text)
-        assertTrue(view.alpha < 1f)
-
-        render()
-
-        assertEquals("Original lyric", view.rawLine?.text)
-        idle(150)
-        assertEquals("restarted out phase has not finished yet", "Original lyric",
-            view.rawLine?.text)
-        idle(150)
-        assertEquals("Song title", view.rawLine?.text)
+        assertEquals("Updated title", view.rawLine?.text)
         idle(500)
         assertEquals(1f, view.alpha)
+    }
+
+    @Test
+    fun invalidatingDuringLyricEntryPreservesTheFade() {
+        startReturnToLyrics()
+        idle(340)
+        assertEquals("Original lyric", view.committedLine?.text)
+        val alpha = view.alpha
+        assertTrue(alpha > 0f && alpha < 1f)
+        SlotContentCoordinator.invalidateContent()
+        render()
+        assertEquals(alpha, view.alpha)
+        idle(500)
+        assertEquals(1f, view.alpha)
+    }
+
+    @Test
+    fun sameSongMetadataEnrichmentKeepsTheReturnToLyrics() {
+        startReturnToLyrics()
+        idle(90)
+        assertTrue(LyriconDataBridge.applyResolvedMediaInfo(media))
+        idle(800)
+        assertEquals("Original lyric", view.committedLine?.text)
+        assertEquals(1f, view.alpha)
+    }
+
+    @Test
+    fun changingSongRetiresThePreviousSubmission() {
+        startReturnToLyrics()
+        idle(90)
+        loadSong()
+        idle(800)
+        assertEquals("Song title", view.committedLine?.text)
+        assertEquals(1f, view.alpha)
+        render()
+        idle(800)
+        assertEquals("Original lyric", view.committedLine?.text)
+    }
+
+    private fun startReturnToLyrics() {
+        loadSong()
+        triggerTailTimeout()
+        render(suppressAnimation = true)
+        assertTrue(LyriconDataBridge.updatePosition(500))
+        render()
+        assertEquals("Song title", view.committedLine?.text)
     }
 
     @Test
@@ -388,7 +434,8 @@ class LyricMusicInfoTransitionTest {
     private fun renderSlot(
         target: android.view.View,
         suppressAnimation: Boolean,
-        statusBarStyle: Boolean
+        statusBarStyle: Boolean,
+        mediaInfo: MediaMetadataHelper.MediaInfo = media
     ) {
         SlotContentCoordinator.applySlotContent(
             view = target,
@@ -398,7 +445,7 @@ class LyricMusicInfoTransitionTest {
             force = true,
             playbackActive = false,
             suppressAnimation = suppressAnimation,
-            mediaInfo = media,
+            mediaInfo = mediaInfo,
             playbackClock = LyriconDataBridge.PlaybackClockReading(0L, 1f, 0L),
             forceUnsplit = statusBarStyle,
             allowNoLyricsPlaceholder = statusBarStyle,
