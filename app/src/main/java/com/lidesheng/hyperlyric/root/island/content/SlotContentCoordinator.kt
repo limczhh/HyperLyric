@@ -5,11 +5,10 @@ import android.content.SharedPreferences
 import android.view.View
 import java.util.WeakHashMap
 import java.util.Collections
-import com.lidesheng.hyperlyric.lyric.model.interfaces.IRichLyricLine
+import com.lidesheng.hyperlyric.lyric.view.line.model.LyricModel
 import com.lidesheng.hyperlyric.lyric.view.RichLyricLineView
 import com.lidesheng.hyperlyric.lyric.view.SpaceGateRichLyricLineView
 import com.lidesheng.hyperlyric.lyric.view.isCountdownLine
-import com.lidesheng.hyperlyric.lyric.view.isTitleLine
 import com.lidesheng.hyperlyric.lyric.view.animation.FloatRange
 import com.lidesheng.hyperlyric.lyric.view.animation.LyricAnimPhase
 import com.lidesheng.hyperlyric.lyric.view.animation.LyricEasing
@@ -143,9 +142,10 @@ internal object SlotContentCoordinator {
                 pending.request.resolvedMode == resolvedMode && pending.isCurrentSong()
         if (pending != null && !continuing) LyricSwitchAnimator.cancelAnimation(view)
 
-        if (previousMode != null && previousMode != resolvedMode && canAnimate &&
+        val modeChanged = previousMode != resolvedMode
+        if (previousMode != null && modeChanged && canAnimate &&
             isLyricMusicInfoMode(previousMode) && isLyricMusicInfoMode(resolvedMode) &&
-            !isPlaceholderContentSwitch(view, config, resolvedMode, forceUnsplit, allowNoLyricsPlaceholder)
+            !request.isPlaceholderContentSwitch(view)
         ) {
             if (pending != null && continuing) {
                 pending.request = request
@@ -154,13 +154,14 @@ internal object SlotContentCoordinator {
             return startModeTransition(view, previousMode, request)
         }
 
-        if (previousMode != resolvedMode) {
+        if (modeChanged) {
             IslandLyricViewController.stopRecursively(view)
             IslandMetadataContentAssembler.invalidate(view)
         }
         return request.applyContent(
-            view, playbackActive, playbackClock, suppressAnimation,
-            preserveEntry = continuing && previousMode == resolvedMode,
+            view, playbackActive, playbackClock,
+            suppressAnimation = suppressAnimation || modeChanged,
+            preserveEntry = continuing && !modeChanged,
         )
     }
 
@@ -290,48 +291,24 @@ internal object SlotContentCoordinator {
         mode == RootConstants.ISLAND_CONTENT_MODE_LYRIC ||
                 mode == RootConstants.ISLAND_CONTENT_MODE_CUSTOM_MUSIC_INFO
 
-    private fun isPlaceholderContentSwitch(
-        view: View,
-        config: IslandSlotRuntimeConfig,
-        resolvedMode: Int,
-        forceUnsplit: Boolean,
-        allowNoLyricsPlaceholder: Boolean
-    ): Boolean {
-        if (hasPlaceholderCommittedContent(view)) return true
-        if (resolvedMode != RootConstants.ISLAND_CONTENT_MODE_LYRIC) return false
-        return IslandLyricContentAssembler.isPlaceholderPresentation(
-            view = view,
-            config = config,
-            forceUnsplit = forceUnsplit,
-            allowNoLyricsPlaceholder =
-                allowNoLyricsPlaceholder && config.presentation.hasPlaceholder
-        )
-    }
-
-    private fun hasPlaceholderCommittedContent(view: View): Boolean {
-        val (primary, secondary) = when (view) {
-            is RichLyricLineView -> view.committedLine to view.committedSecondaryLine
-            is SpaceGateRichLyricLineView -> view.committedLine to view.committedSecondaryLine
-            else -> return false
-        }
-        return primary?.isTitleLine() == true || secondary?.isTitleLine() == true
-    }
-
-    private fun hasRenderableCommittedContent(view: View): Boolean {
-        val (primary, secondary) = when (view) {
-            is RichLyricLineView -> view.committedLine to view.committedSecondaryLine
-            is SpaceGateRichLyricLineView -> view.committedLine to view.committedSecondaryLine
-            else -> return false
-        }
-        return isRenderableLine(primary) || isRenderableLine(secondary)
-    }
-
-    private fun isRenderableLine(line: IRichLyricLine?): Boolean =
-        line != null && (
-                !line.text.isNullOrBlank() ||
-                        !line.words.isNullOrEmpty() ||
-                        line.isCountdownLine()
+    private fun SlotRequest.isPlaceholderContentSwitch(view: View): Boolean {
+        if (IslandLyricContentAssembler.hasCommittedPlaceholder(view)) return true
+        return resolvedMode == RootConstants.ISLAND_CONTENT_MODE_LYRIC &&
+                IslandLyricContentAssembler.isPlaceholderPresentation(
+                    view, config, forceUnsplit, allowNoLyricsPlaceholder
                 )
+    }
+
+    private fun hasRenderableCommittedContent(view: View): Boolean = when (view) {
+        is RichLyricLineView -> view.main.model.isRenderable(view.main) ||
+                view.secondary.model.isRenderable(view.secondary)
+        is SpaceGateRichLyricLineView -> view.main.model.isRenderable(view.main) ||
+                view.secondary.model.isRenderable(view.secondary)
+        else -> false
+    }
+
+    private fun LyricModel.isRenderable(row: View): Boolean =
+        row.visibility == View.VISIBLE && (text.isNotBlank() || words.isNotEmpty() || isCountdownLine())
 
     private fun resetTransitionAnimations(view: View) {
         when (view) {

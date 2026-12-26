@@ -4,6 +4,7 @@ import android.app.Activity
 import android.content.Context
 import android.content.SharedPreferences
 import android.os.Looper
+import android.view.View
 import android.widget.FrameLayout
 import com.lidesheng.hyperlyric.common.RootConstants
 import com.lidesheng.hyperlyric.common.media.MediaMetadataHelper
@@ -15,6 +16,7 @@ import com.lidesheng.hyperlyric.lyric.view.SpaceGateRichLyricLineView
 import com.lidesheng.hyperlyric.root.bridge.LyriconDataBridge
 import com.lidesheng.hyperlyric.root.island.config.IslandSlotRuntimeConfig
 import com.lidesheng.hyperlyric.root.island.config.IslandSlotRuntimeConfigReader
+import com.lidesheng.hyperlyric.root.island.host.IslandProbeUtils
 import com.lidesheng.hyperlyric.root.presentation.LyricPresentationScheduler
 import org.junit.After
 import org.junit.Assert.assertEquals
@@ -323,7 +325,6 @@ class LyricMusicInfoTransitionTest {
                 RootConstants.NO_LYRICS_LYRIC_BEHAVIOR_KEEP)
             .putInt(RootConstants.KEY_HOOK_PLACEHOLDER_FORMAT,
                 RootConstants.PLACEHOLDER_FORMAT_TITLE_ARTIST)
-            .putBoolean(RootConstants.KEY_HOOK_ANIM_ENABLE, false)
             .commit()
         IslandSlotRuntimeConfigReader.invalidateCache()
         LyriconDataBridge.updatePlaceholderFormat(RootConstants.PLACEHOLDER_FORMAT_TITLE_ARTIST)
@@ -350,7 +351,6 @@ class LyricMusicInfoTransitionTest {
                 RootConstants.NO_LYRICS_LYRIC_BEHAVIOR_MUSIC_INFO)
             .putInt(RootConstants.KEY_HOOK_PLACEHOLDER_FORMAT,
                 RootConstants.PLACEHOLDER_FORMAT_TITLE_ARTIST)
-            .putBoolean(RootConstants.KEY_HOOK_ANIM_ENABLE, false)
             .commit()
         IslandSlotRuntimeConfigReader.invalidateCache()
         LyriconDataBridge.updatePlaceholderFormat(RootConstants.PLACEHOLDER_FORMAT_TITLE_ARTIST)
@@ -389,6 +389,43 @@ class LyricMusicInfoTransitionTest {
         assertEquals("Artist", slot.rawSecondaryLine?.text)
         idle(500)
         assertEquals(1f, slot.alpha)
+    }
+
+    @Test
+    fun splitTranslationOnAnEmptyPrimaryRowStillPlaysTheExit() {
+        prefs.edit().putInt(RootConstants.KEY_HOOK_LYRIC_MODE, 1)
+            .putBoolean(RootConstants.KEY_HOOK_LYRIC_SHOW_TRANSLATION, true).commit()
+        IslandSlotRuntimeConfigReader.invalidateCache()
+        root.removeAllViews()
+        fun slot(tag: String) = SpaceGateRichLyricLineView(activity.get()).also {
+            it.tag = tag
+            root.addView(it, FrameLayout.LayoutParams(400, 120))
+        }
+        val left = slot(IslandProbeUtils.LEFT_TEST_VIEW_TAG)
+        val right = slot(IslandProbeUtils.RIGHT_TEST_VIEW_TAG)
+        val line = RichLyricLine(
+            text = "A", translation = "A rather long translation for the same short line",
+            begin = 0L, end = 1_000L,
+        )
+        LyriconDataBridge.updateSong(Song(name = media.title, duration = 30_000L, lyrics = listOf(line)))
+        publishMetadata()
+        LyriconDataBridge.updatePosition(0L)
+        render(left, suppressAnimation = true)
+        render(right, suppressAnimation = true)
+        val translationOnly = listOf(left, right).single { it.main.model.text.isBlank() }
+        assertEquals(View.VISIBLE, translationOnly.secondary.visibility)
+        assertTrue(translationOnly.secondary.model.text.isNotBlank())
+        assertNull(translationOnly.committedSecondaryLine)
+
+        triggerTailTimeout()
+        render(left)
+        render(right)
+        idle(100)
+        assertTrue(left.alpha < 1f && right.alpha < 1f)
+        assertTrue(translationOnly.main.model.text.isBlank())
+        idle(200)
+        assertEquals("Song title", left.committedLine?.text)
+        assertEquals("Artist", right.committedLine?.text)
     }
 
     private fun loadSong() {

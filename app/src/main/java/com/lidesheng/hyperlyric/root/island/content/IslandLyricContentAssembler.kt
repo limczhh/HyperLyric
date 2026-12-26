@@ -27,29 +27,27 @@ import com.lidesheng.hyperlyric.root.island.view.IslandLyricViewController
 
 internal object IslandLyricContentAssembler {
 
-    /**
-     * Whether the slot resolves to a placeholder line for the current presentation.
-     */
+    fun hasCommittedPlaceholder(view: View): Boolean = appliedPresentation(view)?.hasPlaceholder() == true
+
     fun isPlaceholderPresentation(
         view: View,
         config: IslandSlotRuntimeConfig,
         forceUnsplit: Boolean,
         allowNoLyricsPlaceholder: Boolean
-    ): Boolean {
-        val presentation = if (forceUnsplit) {
-            processedPresentation(
-                config = config,
-                allowNoLyricsPlaceholder = allowNoLyricsPlaceholder
-            )
-        } else {
-            buildSlotLyricPresentation(
-                view = view,
-                config = config,
-                isLeft = view.tag == IslandProbeUtils.LEFT_TEST_VIEW_TAG
-            )
-        }
-        return presentation.primary.isPlaceholderLine() ||
-                presentation.secondary.isPlaceholderLine()
+    ): Boolean = resolvePresentation(view, config, forceUnsplit, allowNoLyricsPlaceholder).hasPlaceholder()
+
+    private fun LyricPresentation.hasPlaceholder(): Boolean =
+        primary.isTitleLine() || secondary.isTitleLine()
+
+    private fun resolvePresentation(
+        view: View,
+        config: IslandSlotRuntimeConfig,
+        forceUnsplit: Boolean,
+        allowNoLyricsPlaceholder: Boolean
+    ): LyricPresentation = if (forceUnsplit) {
+        processedPresentation(config, allowNoLyricsPlaceholder)
+    } else {
+        buildSlotLyricPresentation(view, config, isLeft = view.tag == IslandProbeUtils.LEFT_TEST_VIEW_TAG)
     }
 
     fun apply(
@@ -67,18 +65,7 @@ internal object IslandLyricContentAssembler {
         preserveOuterTransition: Boolean = false,
         preserveUnchangedEntry: Boolean = false
     ): Boolean {
-        val targetPresentation = if (forceUnsplit) {
-            processedPresentation(
-                config = config,
-                allowNoLyricsPlaceholder = allowNoLyricsPlaceholder
-            )
-        } else {
-            buildSlotLyricPresentation(
-                view = view,
-                config = config,
-                isLeft = view.tag == IslandProbeUtils.LEFT_TEST_VIEW_TAG
-            )
-        }
+        val targetPresentation = resolvePresentation(view, config, forceUnsplit, allowNoLyricsPlaceholder)
         val targetLine = targetPresentation.primary
         val nextLinePreviewEnabledForView =
             targetLine?.metadata?.getBoolean(METADATA_NEXT_LINE_PREVIEW) == true ||
@@ -440,8 +427,6 @@ internal object IslandLyricContentAssembler {
         lineContentSignature(presentation.primary),
         lineContentSignature(presentation.secondary)
     ).hashCode()
-
-    private fun IRichLyricLine?.isPlaceholderLine(): Boolean = this?.isTitleLine() == true
 
     private fun appliedLineSignature(view: View): Int? =
         appliedPresentation(view)?.let(::presentationSignature)
