@@ -16,6 +16,7 @@ import com.lidesheng.hyperlyric.common.RootConstants
 import com.lidesheng.hyperlyric.lyric.model.LyricMediaMetadata
 import com.lidesheng.hyperlyric.lyric.model.RichLyricLine
 import com.lidesheng.hyperlyric.lyric.model.Song
+import com.lidesheng.hyperlyric.lyric.model.lyricMetadataOf
 import com.lidesheng.hyperlyric.lyric.view.RichLyricLineView
 import com.lidesheng.hyperlyric.root.bridge.LyriconDataBridge
 import com.lidesheng.hyperlyric.root.island.config.IslandSlotRuntimeConfigReader
@@ -202,6 +203,72 @@ class StatusBarMusicInfoLayoutTest {
             assertEquals(wrapper.desiredWidthPx, wrapper.width)
             assertTrue("lyric=$lyricWidth, musicInfo=${wrapper.width}",
                 wrapper.width < lyricWidth)
+        } finally {
+            ShadowChoreographer.reset()
+        }
+    }
+
+    @Test
+    fun duetWidthRemainsLockedUntilMusicInfoCommits() {
+        prefs.edit()
+            .putBoolean(RootConstants.KEY_HOOK_LYRIC_AUTO_DUET, true)
+            .putBoolean(RootConstants.KEY_HOOK_ANIM_ENABLE, true)
+            .putString(RootConstants.KEY_HOOK_ANIM_ID, "slide_left")
+            .putInt(RootConstants.KEY_HOOK_STATUS_BAR_LYRIC_CONTENT_MODE,
+                RootConstants.ISLAND_CONTENT_MODE_LYRIC)
+            .putInt(RootConstants.KEY_HOOK_TAIL_TIMEOUT_BEHAVIOR,
+                RootConstants.TAIL_TIMEOUT_BEHAVIOR_MUSIC_INFO)
+            .commit()
+        IslandSlotRuntimeConfigReader.invalidateCache()
+        LyriconDataBridge.updateTailTimeoutDelaySeconds(1)
+        LyriconDataBridge.updateTailTimeoutBehavior(RootConstants.TAIL_TIMEOUT_BEHAVIOR_MUSIC_INFO)
+        LyriconDataBridge.updateSong(Song(
+            name = "T", duration = 100_000L,
+            lyrics = listOf(
+                RichLyricLine(text = "Hi", begin = 0L, end = 490L,
+                    metadata = lyricMetadataOf("agent" to "a")),
+                RichLyricLine(text = "Yo", begin = 500L, end = 1_000L, isAlignedRight = true,
+                    metadata = lyricMetadataOf("agent" to "b")),
+            ),
+        ))
+        LyriconDataBridge.updateMediaMetadata(LyricMediaMetadata(
+            sourceId = "test", title = "ShortTitle", artist = "A", duration = 100_000L,
+        ))
+        LyriconDataBridge.updatePosition(600L)
+        host.render(prefs, force = true, suppressAnimation = true)
+        Shadows.shadowOf(Looper.getMainLooper()).idle()
+        layout()
+        val wrapper = wrapper()
+        val lyrics = lyricView()
+        val lockedWidth = wrapper.maxWidthPx
+        assertEquals(lockedWidth, wrapper.width)
+        ShadowChoreographer.setPaused(true)
+        ShadowChoreographer.setFrameDelay(Duration.ofMillis(16))
+        try {
+            assertTrue(LyriconDataBridge.updatePosition(3_000L))
+            host.render(prefs)
+            advance(100)
+            layout()
+            assertEquals("Yo", lyrics.committedLine?.text)
+            assertEquals(lockedWidth, wrapper.width)
+            advance(200)
+            layout()
+            assertEquals("ShortTitle", lyrics.committedLine?.text)
+            val infoWidth = wrapper.width
+            assertTrue(infoWidth in 1 until lockedWidth)
+            advance(500)
+
+            assertTrue(LyriconDataBridge.updatePosition(600L))
+            host.render(prefs)
+            advance(100)
+            layout()
+            assertEquals("ShortTitle", lyrics.committedLine?.text)
+            assertEquals(infoWidth, wrapper.width)
+            advance(220)
+            layout()
+            assertEquals("Yo", lyrics.committedLine?.text)
+            assertEquals(lockedWidth, wrapper.width)
+            advance(500)
         } finally {
             ShadowChoreographer.reset()
         }

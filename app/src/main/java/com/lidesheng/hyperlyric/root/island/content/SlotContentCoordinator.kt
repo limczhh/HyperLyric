@@ -41,6 +41,8 @@ internal object SlotContentCoordinator {
         alpha = FloatRange(0f, 1f),
     )
 
+    fun committedMode(view: View): Int? = renderedModes[view]
+
     fun invalidate(view: View? = null) {
         if (view == null) {
             val pendingViews = synchronized(pendingModeTransitions) {
