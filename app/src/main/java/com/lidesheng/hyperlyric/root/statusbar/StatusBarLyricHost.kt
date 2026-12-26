@@ -290,6 +290,7 @@ internal class StatusBarLyricHost(
             },
             onLineApplied = {
                 commitPendingContentWidth(lyrics)
+                refreshIslandWidth()
                 updateVisibility(wrapper, lyrics)
             },
             onLineCancelled = {
@@ -386,15 +387,11 @@ internal class StatusBarLyricHost(
         if (changed) wrapper.requestLayout()
     }
 
-    /**
-     * Whether the current song holds the status-bar lyric viewport at its configured maximum
-     * width. The verdict is the song-scoped duet state, so a duet song stays locked for its whole
-     * playback and the lock is released together with the song.
-     */
-    private fun isDuetWidthLocked(): Boolean =
-        autoDuetEnabled &&
-                contentMode == RootConstants.ISLAND_CONTENT_MODE_LYRIC &&
+    private fun isDuetWidthLocked(): Boolean {
+        val visibleMode = lyricView?.let(SlotContentCoordinator::committedMode) ?: contentMode
+        return autoDuetEnabled && visibleMode == RootConstants.ISLAND_CONTENT_MODE_LYRIC &&
                 LyriconDataBridge.currentSongHasDuet
+    }
 
     private fun readContentMode(prefs: SharedPreferences): Int =
         StatusBarLyricRenderer.effectiveContentMode(prefs)

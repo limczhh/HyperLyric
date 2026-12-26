@@ -62,6 +62,11 @@ object LyriconDataBridge {
 
     val versionCounter = java.util.concurrent.atomic.AtomicInteger(0)
 
+    /** Identifies the source song across metadata enrichment. */
+    @Volatile
+    internal var songGeneration = 0
+        private set
+
     @Volatile
     var currentSong: Song? = null
 
@@ -414,7 +419,7 @@ object LyriconDataBridge {
         currentNextLyricLine = null
         this.placeholderFormat = normalizePlaceholderFormat(placeholderFormat)
 
-        versionCounter.incrementAndGet()
+        songGeneration = versionCounter.incrementAndGet()
 
         if (song != null) {
             rebuildTimeline(song, selectCurrentPosition = false)
@@ -497,7 +502,7 @@ object LyriconDataBridge {
         currentNextLyricLine = null
         currentPosition = 0L
         resetPlaybackClockPositionPreservingState()
-        versionCounter.incrementAndGet()
+        songGeneration = versionCounter.incrementAndGet()
     }
 
     /**
@@ -746,7 +751,7 @@ object LyriconDataBridge {
         interludeCountdownNavigator = TimingNavigator(emptyArray())
         leadingPlaceholderLine = null
 
-        versionCounter.incrementAndGet()
+        songGeneration = versionCounter.incrementAndGet()
     }
 
     /**

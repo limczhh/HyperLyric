@@ -18,6 +18,7 @@ import com.lidesheng.hyperlyric.lyric.view.RichLyricLineView
 import com.lidesheng.hyperlyric.lyric.view.SpaceGateRichLyricLineView
 import com.lidesheng.hyperlyric.lyric.view.sameLyricRow
 import com.lidesheng.hyperlyric.lyric.view.isCountdownLine
+import com.lidesheng.hyperlyric.lyric.view.isTitleLine
 import com.lidesheng.hyperlyric.lyric.view.animation.LyricSwitchAnimator
 import com.lidesheng.hyperlyric.root.bridge.LyriconDataBridge
 import com.lidesheng.hyperlyric.root.island.config.IslandSlotRuntimeConfig
@@ -28,6 +29,29 @@ import java.util.WeakHashMap
 
 internal object IslandLyricContentAssembler {
     private val pendingTransitionSignatures = Collections.synchronizedMap(WeakHashMap<View, String>())
+
+    fun hasCommittedPlaceholder(view: View): Boolean = appliedPresentation(view)?.hasPlaceholder() == true
+
+    fun isPlaceholderPresentation(
+        view: View,
+        config: IslandSlotRuntimeConfig,
+        forceUnsplit: Boolean,
+        allowNoLyricsPlaceholder: Boolean
+    ): Boolean = resolvePresentation(view, config, forceUnsplit, allowNoLyricsPlaceholder).hasPlaceholder()
+
+    private fun LyricPresentation.hasPlaceholder(): Boolean =
+        primary.isTitleLine() || secondary.isTitleLine()
+
+    private fun resolvePresentation(
+        view: View,
+        config: IslandSlotRuntimeConfig,
+        forceUnsplit: Boolean,
+        allowNoLyricsPlaceholder: Boolean
+    ): LyricPresentation = if (forceUnsplit) {
+        processedPresentation(config, allowNoLyricsPlaceholder)
+    } else {
+        buildSlotLyricPresentation(view, config, isLeft = view.tag == IslandProbeUtils.LEFT_TEST_VIEW_TAG)
+    }
 
     fun apply(
         view: View,
@@ -40,20 +64,11 @@ internal object IslandLyricContentAssembler {
         onLineApplied: (() -> Unit)?,
         onLineCancelled: (() -> Unit)?,
         forceUnsplit: Boolean = false,
-        allowNoLyricsPlaceholder: Boolean = false
+        allowNoLyricsPlaceholder: Boolean = false,
+        preserveOuterTransition: Boolean = false,
+        preserveUnchangedEntry: Boolean = false
     ): Boolean {
-        val targetPresentation = if (forceUnsplit) {
-            processedPresentation(
-                config = config,
-                allowNoLyricsPlaceholder = allowNoLyricsPlaceholder
-            )
-        } else {
-            buildSlotLyricPresentation(
-                view = view,
-                config = config,
-                isLeft = view.tag == IslandProbeUtils.LEFT_TEST_VIEW_TAG
-            )
-        }
+        val targetPresentation = resolvePresentation(view, config, forceUnsplit, allowNoLyricsPlaceholder)
         val targetLine = targetPresentation.primary
         val nextLinePreviewEnabledForView =
             targetLine?.metadata?.getBoolean(METADATA_NEXT_LINE_PREVIEW) == true ||
@@ -87,9 +102,10 @@ internal object IslandLyricContentAssembler {
         val transitionScope = transitionScope(view, targetPresentation)
         val shouldAnimate = config.lyricAnimationEnabled && !suppressContentAnimation &&
                 transitionScope != LyricTransitionScope.NONE
-        // Every replacement, including preview/direct/style updates, supersedes pending switch animation,
-        // promotion and width-preflight commits. Fast-path progress samples above keep them.
-        resetTransitionAnimations(view)
+        val keepEntry = preserveUnchangedEntry && transitionScope == LyricTransitionScope.NONE
+        if (!preserveOuterTransition && !keepEntry) {
+            resetTransitionAnimations(view)
+        }
         val lyricVersion = LyriconDataBridge.versionCounter.get()
         val songAtSubmission = LyriconDataBridge.currentSong
         val applyLine: (View) -> Unit = { target ->

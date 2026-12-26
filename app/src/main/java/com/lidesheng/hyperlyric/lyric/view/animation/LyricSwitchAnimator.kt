@@ -5,9 +5,12 @@ import android.animation.AnimatorListenerAdapter
 import android.animation.AnimatorSet
 import android.animation.ObjectAnimator
 import android.view.View
+import androidx.core.view.OneShotPreDrawListener
+import androidx.core.view.doOnPreDraw
 
 /**
  * 歌词内容切换动画：先播放退出阶段，提交内容后再播放进入阶段。
+ * [switchContent] 的退出阶段为空时跳过退出，提交后直接播放进入阶段。
  *
  * 并发语义：每次切换持有独立 token；取消、重入或 View 被 detach 后，
  * 迟到的回调不会提交旧内容，也不会污染新动画的状态。
@@ -85,64 +88,92 @@ object LyricSwitchAnimator {
         }
     }
 
+    private class Transition(val onFinished: (() -> Unit)?) {
+        var preDraw: OneShotPreDrawListener? = null
+    }
+
     fun <T : View> switchContent(
         target: T,
-        outPhase: LyricAnimPhase,
+        outPhase: LyricAnimPhase?,
         inPhase: LyricAnimPhase,
+        onFinished: (() -> Unit)? = null,
+        waitForLayout: Boolean = false,
         action: (T) -> Unit
     ) {
         cancelAnimation(target)
         if (target.parent == null || !target.isAttachedToWindow) {
             action(target)
+            onFinished?.invoke()
             return
         }
-        val token = Any()
+        val token = Transition(onFinished)
         target.setTag(KEY_ANIM_LOCK, token)
+
+        fun enter() {
+            if (target.getTag(KEY_ANIM_LOCK) !== token) return
+            if (!target.isAttachedToWindow) {
+                cancelAnimation(target)
+                return
+            }
+
+            val inHandle = play(target, inPhase, object : AnimatorListenerAdapter() {
+                override fun onAnimationEnd(animation: Animator) {
+                    if (target.getTag(KEY_ANIM_LOCK) === token) {
+                        target.setTag(KEY_ANIM_LOCK, null)
+                        target.setTag(KEY_ANIM_HANDLE, null)
+                        token.onFinished?.invoke()
+                    }
+                }
+            })
+
+            if (target.getTag(KEY_ANIM_LOCK) === token) {
+                target.setTag(KEY_ANIM_HANDLE, inHandle)
+            }
+        }
+
+        fun commitAndEnter() {
+            if (!target.isAttachedToWindow) {
+                cancelAnimation(target)
+                return
+            }
+            target.setTag(KEY_ANIM_HANDLE, null)
+            action(target)
+            if (target.getTag(KEY_ANIM_LOCK) !== token) return
+            if (!target.isAttachedToWindow) {
+                cancelAnimation(target)
+                return
+            }
+            if (waitForLayout) {
+                // Enter transforms depend on the newly measured viewport.
+                target.alpha = 0f
+                token.preDraw = target.doOnPreDraw {
+                    token.preDraw = null
+                    enter()
+                }
+                target.invalidate()
+            } else {
+                enter()
+            }
+        }
+
+        if (outPhase == null) {
+            commitAndEnter()
+            return
+        }
 
         val outHandle = play(target, outPhase, object : AnimatorListenerAdapter() {
             override fun onAnimationCancel(animation: Animator) {
                 if (target.getTag(KEY_ANIM_LOCK) === token) {
                     target.setTag(KEY_ANIM_LOCK, null)
+                    target.setTag(KEY_ANIM_HANDLE, null)
+                    resetView(target)
+                    token.onFinished?.invoke()
                 }
             }
 
             override fun onAnimationEnd(animation: Animator) {
                 if (target.getTag(KEY_ANIM_LOCK) !== token) return
-                if (!target.isAttachedToWindow) {
-                    target.setTag(KEY_ANIM_LOCK, null)
-                    target.setTag(KEY_ANIM_HANDLE, null)
-                    resetView(target)
-                    return
-                }
-
-                action(target)
-                // The commit may detach the target or synchronously start another update.
-                if (!target.isAttachedToWindow) {
-                    target.setTag(KEY_ANIM_LOCK, null)
-                    target.setTag(KEY_ANIM_HANDLE, null)
-                    resetView(target)
-                    return
-                }
-                if (target.getTag(KEY_ANIM_LOCK) !== token) return
-
-                val inHandle = play(target, inPhase, object : AnimatorListenerAdapter() {
-                    override fun onAnimationCancel(animation: Animator) {
-                        if (target.getTag(KEY_ANIM_LOCK) === token) {
-                            target.setTag(KEY_ANIM_LOCK, null)
-                        }
-                    }
-
-                    override fun onAnimationEnd(animation: Animator) {
-                        if (target.getTag(KEY_ANIM_LOCK) === token) {
-                            target.setTag(KEY_ANIM_LOCK, null)
-                            target.setTag(KEY_ANIM_HANDLE, null)
-                        }
-                    }
-                })
-
-                if (target.getTag(KEY_ANIM_LOCK) === token) {
-                    target.setTag(KEY_ANIM_HANDLE, inHandle)
-                }
+                commitAndEnter()
             }
         })
 
@@ -152,13 +183,14 @@ object LyricSwitchAnimator {
     }
 
     fun cancelAnimation(target: View) {
+        val token = target.getTag(KEY_ANIM_LOCK) as? Transition
         val handle = target.getTag(KEY_ANIM_HANDLE) as? Animator
         // Retire callbacks before cancel(), which may synchronously dispatch cancel/end.
         target.setTag(KEY_ANIM_LOCK, null)
         target.setTag(KEY_ANIM_HANDLE, null)
-        if (handle != null) {
-            handle.cancel()
-            resetView(target)
-        }
+        token?.preDraw?.removeListener()
+        handle?.cancel()
+        if (token != null || handle != null) resetView(target)
+        token?.onFinished?.invoke()
     }
 }
