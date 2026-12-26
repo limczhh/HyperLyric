@@ -73,7 +73,7 @@ internal object StatusBarLyricRenderer {
                 // Source ownership can outlive renderable content (loading, empty lyrics, outro).
                 refreshClockVisibility(prefs)
                 refreshNotificationIconVisibility(null)
-                refreshIslandSuppressionPolicy(null)
+                refreshIslandSuppressionPolicy(prefs)
                 clearOnMain()
                 return@dispatchLatest
             }
@@ -422,7 +422,7 @@ internal object StatusBarLyricRenderer {
     }
 
     internal fun shouldHideClockWhilePlaying(prefs: android.content.SharedPreferences): Boolean =
-        isStatusBarPresentationAllowed(prefs) && LyriconDataBridge.isPlaybackActive() &&
+        isStatusBarPresentationAllowed(prefs) &&
                 isOwningStatusBarContent() && !isLyricHidden && !clockTemporarilyRevealed
 
     private fun isKeyguardLocked(): Boolean =
@@ -451,7 +451,7 @@ internal object StatusBarLyricRenderer {
 
     internal fun shouldHideClock(prefs: android.content.SharedPreferences?): Boolean {
         if (prefs == null || !LyricTypePreference.isEnabled(prefs, RootConstants.LYRIC_TYPE_STATUS_BAR) ||
-            !LyriconDataBridge.isPlaybackActive() || clockTemporarilyRevealed
+            clockTemporarilyRevealed
         ) return false
         return when (prefs.getInt(
             RootConstants.KEY_HOOK_STATUS_BAR_LYRIC_CLOCK_HIDE_BEHAVIOR,
@@ -490,7 +490,6 @@ internal object StatusBarLyricRenderer {
                 RootConstants.STATUS_BAR_LYRIC_NOTIFICATION_ICON_MOVE_RIGHT_WHILE_PLAYING,
             ) ?: RootConstants.STATUS_BAR_LYRIC_NOTIFICATION_ICON_HIDE_NONE
             val active = enabled &&
-                    LyriconDataBridge.isPlaybackActive() &&
                     isOwningStatusBarContent() &&
                     !isLyricHidden
             StatusBarLyricHostRegistry.liveHosts().forEach { host ->
@@ -518,12 +517,13 @@ internal object StatusBarLyricRenderer {
         } else {
             RootConstants.STATUS_BAR_LYRIC_ISLAND_HIDE_NONE
         }
-        val hasLyrics = enabled && isOwningStatusBarContent()
-        val shouldOwnIsland = hasLyrics && when (behavior) {
+        val shouldOwnIsland = enabled && when (behavior) {
             RootConstants.STATUS_BAR_LYRIC_ISLAND_HIDE_WHILE_PLAYING ->
-                LyriconDataBridge.isPlaybackActive()
+                isOwningStatusBarContent()
 
-            RootConstants.STATUS_BAR_LYRIC_ISLAND_HIDE_ALWAYS -> true
+            RootConstants.STATUS_BAR_LYRIC_ISLAND_HIDE_ALWAYS ->
+                LyricPresentationScheduler.snapshot(prefs).hasManagedContent
+
             else -> false
         }
         val ownerPackageName = if (shouldOwnIsland) {

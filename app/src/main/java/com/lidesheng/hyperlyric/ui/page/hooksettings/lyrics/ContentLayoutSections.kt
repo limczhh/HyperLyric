@@ -307,6 +307,8 @@ internal fun LazyListScope.lyricContentSettingsSections(
     geekMode: Boolean,
     lyricAlignment: ContentLayoutAlignment,
     onLyricAlignmentChange: (ContentLayoutAlignment) -> Unit,
+    afterPauseBehavior: Int,
+    onAfterPauseBehaviorChange: (Int) -> Unit,
     placeholderFormat: Int,
     onPlaceholderFormatChange: (Int) -> Unit,
     placeholderMinDurationSeconds: Int,
@@ -432,6 +434,10 @@ internal fun LazyListScope.lyricContentSettingsSections(
         SmallTitle(text = stringResource(id = R.string.title_section_display_behavior))
     }
     item(key = "lyrics_display_behavior") {
+        val afterPauseOptions = listOf(
+            stringResource(id = R.string.option_after_pause_default),
+            stringResource(id = R.string.option_after_pause_keep)
+        )
         val placeholderOptions = listOf(
             stringResource(id = R.string.option_placeholder_none),
             stringResource(id = R.string.option_placeholder_title_artist),
@@ -451,6 +457,13 @@ internal fun LazyListScope.lyricContentSettingsSections(
                 .fillMaxWidth()
         ) {
             Column {
+                AdaptiveOverlayDropdownPreference(
+                    title = stringResource(id = R.string.title_behavior_after_pause),
+                    items = afterPauseOptions,
+                    selectedIndex = afterPauseBehavior.coerceIn(0, 1),
+                    onSelectedIndexChange = onAfterPauseBehaviorChange
+                )
+                HorizontalDivider(modifier = Modifier.padding(horizontal = 16.dp))
                 AdaptiveOverlayDropdownPreference(
                     title = stringResource(id = R.string.title_placeholder_format),
                     items = placeholderOptions,

@@ -43,6 +43,14 @@ fun LyricContentPage() {
             )
         )
     }
+    var afterPauseBehavior by remember(prefs) {
+        mutableIntStateOf(
+            prefs.getInt(
+                RootConstants.KEY_HOOK_ISLAND_BEHAVIOR_AFTER_PAUSE,
+                RootConstants.DEFAULT_HOOK_ISLAND_BEHAVIOR_AFTER_PAUSE
+            ).coerceIn(0, 1)
+        )
+    }
     var placeholderFormat by remember(prefs) {
         mutableStateOf(
             prefs.getInt(
@@ -330,6 +338,11 @@ fun LyricContentPage() {
             onLyricAlignmentChange = {
                 lyricAlignment = it
                 PrefsBridge.putInt(RootConstants.KEY_HOOK_LYRIC_ALIGNMENT, it.value)
+            },
+            afterPauseBehavior = afterPauseBehavior,
+            onAfterPauseBehaviorChange = {
+                afterPauseBehavior = it
+                saveConfig(RootConstants.KEY_HOOK_ISLAND_BEHAVIOR_AFTER_PAUSE, it)
             },
             placeholderFormat = placeholderFormat,
             onPlaceholderFormatChange = {

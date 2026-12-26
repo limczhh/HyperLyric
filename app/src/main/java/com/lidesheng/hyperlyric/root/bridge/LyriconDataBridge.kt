@@ -240,10 +240,13 @@ object LyriconDataBridge {
             playbackClock = PlaybackClockSnapshot(
                 positionMs = positionMs.coerceAtLeast(0L),
                 playbackSpeed = normalizePlaybackSpeed(playbackSpeed, previous.playbackSpeed),
-                activeTimeMs = previousReading.activeTimeMs,
+                activeTimeMs = if (isActive) previousReading.activeTimeMs else 0L,
                 sampledAtUptimeMs = sampledAtUptimeMs,
                 isPlaying = isPlaying
             )
+            if (!isActive) {
+                plainTextMarqueeOriginActiveTimeMs = 0L
+            }
         }
     }
 
@@ -260,10 +263,13 @@ object LyriconDataBridge {
             playbackClock = PlaybackClockSnapshot(
                 positionMs = reading.positionMs,
                 playbackSpeed = normalizePlaybackSpeed(playbackSpeed, reading.playbackSpeed),
-                activeTimeMs = reading.activeTimeMs,
+                activeTimeMs = if (isActive) reading.activeTimeMs else 0L,
                 sampledAtUptimeMs = eventUptimeMs,
                 isPlaying = isPlaying
             )
+            if (!isActive) {
+                plainTextMarqueeOriginActiveTimeMs = 0L
+            }
         }
     }
 

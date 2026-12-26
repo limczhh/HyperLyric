@@ -61,7 +61,8 @@ internal object IslandModificationTargetPolicy {
          * to native behavior instead of guessing from package name alone.
          */
         val isInjectedLyricTarget: Boolean
-            get() = isMediaTarget &&
+            get() = IslandProbeUtils.isSuperIslandEnabled() &&
+                    isMediaTarget &&
                     isCurrentLyricOwner &&
                     hostToken?.packageName == mediaInfo?.packageName &&
                     injectionState == InjectionState.PRESENT

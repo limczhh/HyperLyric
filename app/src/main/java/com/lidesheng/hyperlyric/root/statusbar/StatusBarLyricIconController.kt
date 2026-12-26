@@ -3,11 +3,11 @@ package com.lidesheng.hyperlyric.root.statusbar
 import android.graphics.Bitmap
 import android.view.View
 import android.view.ViewOutlineProvider
-import android.view.animation.LinearInterpolator
 import android.widget.ImageView
 import android.widget.LinearLayout
 import com.lidesheng.hyperlyric.common.RootConstants
 import com.lidesheng.hyperlyric.common.media.MonochromeAppIconAssets
+import com.lidesheng.hyperlyric.root.utils.CoverRotationController
 
 /** Owns the optional status-bar lyric icon and its small playback animation. */
 internal class StatusBarLyricIconController(
@@ -25,9 +25,8 @@ internal class StatusBarLyricIconController(
     private var currentSizePx = -1
     private var shapeStyle = -1
     private var shapeSizePx = -1
-    private var rotationAnimator: android.animation.ObjectAnimator? = null
-    private var hostVisible = false
-    private var shouldRotateWhenVisible = false
+    private var isRotatingCoverBound = false
+    private var currentIsPlaying = false
 
     /** Returns the width reserved inside the lyric viewport for this icon. */
     fun update(
@@ -75,8 +74,7 @@ internal class StatusBarLyricIconController(
 
         if (!fits) {
             iconView.visibility = View.GONE
-            shouldRotateWhenVisible = false
-            stopRotation(reset = true)
+            detachRotation()
             return 0
         }
 
@@ -104,8 +102,7 @@ internal class StatusBarLyricIconController(
         }
         if (!hasImage) {
             clearImage()
-            shouldRotateWhenVisible = false
-            stopRotation(reset = true)
+            detachRotation()
             if (coverStyle) {
                 iconView.visibility = View.VISIBLE
                 return reservedWidth
@@ -115,18 +112,17 @@ internal class StatusBarLyricIconController(
         }
 
         iconView.visibility = View.VISIBLE
-        shouldRotateWhenVisible =
-            config.iconStyle == RootConstants.STATUS_BAR_LYRIC_ICON_ROTATING_COVER &&
-                    usableArtwork != null && isPlaying
+        currentIsPlaying = isPlaying
         updateTint(lyricColor)
 
-        if (shouldRotateWhenVisible && hostVisible) {
-            startRotation()
+        val shouldAttachRotation =
+            config.iconStyle == RootConstants.STATUS_BAR_LYRIC_ICON_ROTATING_COVER &&
+                    usableArtwork != null
+        if (shouldAttachRotation) {
+            isRotatingCoverBound = true
+            rotationController.attach(iconView, playbackActive = isPlaying, groupKey = sharedGroupKey)
         } else {
-            stopRotation(
-                reset = config.iconStyle != RootConstants.STATUS_BAR_LYRIC_ICON_ROTATING_COVER ||
-                        usableArtwork == null,
-            )
+            detachRotation()
         }
         return reservedWidth
     }
@@ -144,19 +140,15 @@ internal class StatusBarLyricIconController(
     }
 
     fun setHostVisible(visible: Boolean) {
-        hostVisible = visible
-        if (!visible) {
-            stopRotation(reset = false)
-        } else if (shouldRotateWhenVisible) {
-            startRotation()
+        if (visible && isRotatingCoverBound) {
+            rotationController.attach(iconView, playbackActive = currentIsPlaying, groupKey = sharedGroupKey)
         }
     }
 
     fun clear() {
-        stopRotation(reset = true)
+        detachRotation()
         clearImage()
-        hostVisible = false
-        shouldRotateWhenVisible = false
+        currentIsPlaying = false
         currentStyle = -1
         currentOrder = -1
         currentSizePx = -1
@@ -291,30 +283,15 @@ internal class StatusBarLyricIconController(
         lastTintColor = null
     }
 
-    private fun startRotation() {
-        if (rotationAnimator?.isStarted == true) return
-        rotationAnimator = android.animation.ObjectAnimator.ofFloat(
-            iconView,
-            View.ROTATION,
-            iconView.rotation,
-            iconView.rotation + 360f,
-        ).apply {
-            duration = ROTATION_DURATION_MS
-            repeatCount = android.animation.ObjectAnimator.INFINITE
-            interpolator = LinearInterpolator()
-            start()
-        }
-    }
-
-    private fun stopRotation(reset: Boolean) {
-        rotationAnimator?.cancel()
-        rotationAnimator = null
-        if (reset) iconView.rotation = 0f
+    private fun detachRotation() {
+        isRotatingCoverBound = false
+        rotationController.detach(iconView)
     }
 
     private enum class ImageKind { NONE, ARTWORK, APP, MONOCHROME_APP }
 
     private companion object {
-        const val ROTATION_DURATION_MS = 8_000L
+        val rotationController = CoverRotationController()
+        val sharedGroupKey = Any()
     }
 }

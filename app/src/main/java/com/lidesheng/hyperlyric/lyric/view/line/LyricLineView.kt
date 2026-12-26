@@ -559,6 +559,12 @@ open class LyricLineView(context: Context, attrs: AttributeSet? = null) :
         if (!active) {
             hiddenSinceNanos = 0L
             animator.stop()
+            if (isPlainText) {
+                sharedMarqueeActiveTimeMs = 0L
+                scrollStarted = false
+                scrollRenderer.reset(lineState)
+                if (isShown) invalidate()
+            }
             (activeRenderer as? WordSyncRenderer)?.let { renderer ->
                 renderer.freeze(_model, lineState, measuredWidth)
                 if (isShown) invalidate()

@@ -532,6 +532,13 @@ open class SpaceGateLyricLineView(context: Context, attrs: AttributeSet? = null)
         if (!active) {
             hiddenSinceNanos = 0L
             animator.stop()
+            if (isPlainText) {
+                sharedMarqueeActiveTimeMs = 0L
+                scrollStarted = false
+                scrollRenderer.reset(lineState)
+                if (isShown) invalidate()
+                siblingView?.takeIf { it.isShown }?.invalidate()
+            }
             (activeRenderer as? SpaceGateWordSyncRenderer)?.let { renderer ->
                 renderer.freeze(_model, lineState, getSpaceGateVirtualWidth())
                 if (isShown) invalidate()

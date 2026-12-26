@@ -7,7 +7,9 @@ import android.os.Bundle
 import android.service.notification.StatusBarNotification
 import android.view.ViewGroup
 import android.view.View
-import com.lidesheng.hyperlyric.root.SystemUiEnhancementGate
+import com.lidesheng.hyperlyric.common.LyricTypePreference
+import com.lidesheng.hyperlyric.common.RootConstants
+import com.lidesheng.hyperlyric.root.HookRuntimeContext
 
 internal object IslandProbeUtils {
     const val LEFT_PARENT_NAME = "island_container_module_image_text_1"
@@ -20,7 +22,8 @@ internal object IslandProbeUtils {
     const val RIGHT_TEST_WRAPPER_TAG = "HYPERLYRIC_RIGHT_VIEW_WRAPPER"
 
     fun isSuperIslandEnabled(): Boolean {
-        return SystemUiEnhancementGate.isEnabled()
+        val prefs = HookRuntimeContext.prefs ?: return false
+        return LyricTypePreference.isEnabled(prefs, RootConstants.LYRIC_TYPE_SUPER_ISLAND)
     }
 
     fun extractMediaIslandInfo(data: Any?): MediaIslandInfo? {

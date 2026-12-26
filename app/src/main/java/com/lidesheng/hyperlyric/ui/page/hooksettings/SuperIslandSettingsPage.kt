@@ -213,14 +213,6 @@ fun SuperIslandSettingsPage() {
             )
         )
     }
-    var afterPauseBehavior by remember {
-        mutableIntStateOf(
-            prefs.getInt(
-                RootConstants.KEY_HOOK_ISLAND_BEHAVIOR_AFTER_PAUSE,
-                RootConstants.DEFAULT_HOOK_ISLAND_BEHAVIOR_AFTER_PAUSE
-            )
-        )
-    }
     var longPressBehavior by remember {
         mutableIntStateOf(
             prefs.getInt(
@@ -410,9 +402,6 @@ fun SuperIslandSettingsPage() {
         )
     }.map { stringResource(id = it) }
 
-    val afterPauseOptions = remember {
-        listOf(R.string.option_after_pause_default, R.string.option_after_pause_keep)
-    }.map { stringResource(id = it) }
     val longPressBehaviorOptions = remember {
         listOf(
             R.string.option_island_long_press_default,
@@ -838,17 +827,6 @@ fun SuperIslandSettingsPage() {
                                 onCheckedChange = {
                                     splitLyric = it
                                     saveConfig(RootConstants.KEY_HOOK_LYRIC_MODE, if (it) 1 else 0)
-                                }
-                            )
-                            AdaptiveOverlayDropdownPreference(
-                                title = stringResource(id = R.string.title_behavior_after_pause),
-                                items = afterPauseOptions,
-                                selectedIndex = afterPauseBehavior,
-                                onSelectedIndexChange = {
-                                    afterPauseBehavior = it; saveConfig(
-                                    RootConstants.KEY_HOOK_ISLAND_BEHAVIOR_AFTER_PAUSE,
-                                    it
-                                )
                                 }
                             )
                         }
