@@ -16,8 +16,8 @@ import com.lidesheng.hyperlyric.common.SyllablePreferencePolicy
 import com.lidesheng.hyperlyric.common.UIConstants
 import com.lidesheng.hyperlyric.common.WordHighlightPreferencePolicy
 import com.lidesheng.hyperlyric.common.WordMotionPreferencePolicy
-import com.lidesheng.hyperlyric.ui.component.DualOpacityInputDialog
-import com.lidesheng.hyperlyric.ui.component.FloatInputDialog
+import com.lidesheng.hyperlyric.ui.component.dialog.DualOpacityInputDialog
+import com.lidesheng.hyperlyric.ui.component.dialog.FloatInputDialog
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 
 @Composable

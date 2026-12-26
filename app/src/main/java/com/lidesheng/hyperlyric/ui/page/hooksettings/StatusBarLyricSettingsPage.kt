@@ -30,8 +30,8 @@ import androidx.compose.ui.unit.dp
 import com.lidesheng.hyperlyric.R
 import com.lidesheng.hyperlyric.common.RootConstants
 import com.lidesheng.hyperlyric.common.UIConstants
-import com.lidesheng.hyperlyric.ui.component.NumberInputDialog
-import com.lidesheng.hyperlyric.ui.component.AdaptiveTextField
+import com.lidesheng.hyperlyric.ui.component.dialog.NumberInputDialog
+import com.lidesheng.hyperlyric.ui.component.dialog.AdaptiveTextField
 import com.lidesheng.hyperlyric.ui.page.hooksettings.lyrics.rememberHookConfigSaver
 import com.lidesheng.hyperlyric.ui.page.hooksettings.lyrics.rememberHookPrefs
 import com.lidesheng.hyperlyric.ui.page.hooksettings.lyrics.XposedLyricSettingPage
@@ -45,10 +45,10 @@ import top.yukonga.miuix.kmp.preference.SwitchPreference
 import com.lidesheng.hyperlyric.ui.component.AdaptiveBottomSheet
 import com.lidesheng.hyperlyric.ui.component.adaptiveBottomSheetCardColors
 import top.yukonga.miuix.kmp.theme.MiuixTheme
-import com.lidesheng.hyperlyric.ui.component.AdaptiveDialog
-import com.lidesheng.hyperlyric.ui.component.AdaptiveDialogButton
-import com.lidesheng.hyperlyric.ui.component.AdaptiveDialogButtonRole
-import com.lidesheng.hyperlyric.ui.component.dialogButtonSpacing
+import com.lidesheng.hyperlyric.ui.component.dialog.AdaptiveDialog
+import com.lidesheng.hyperlyric.ui.component.dialog.AdaptiveDialogButton
+import com.lidesheng.hyperlyric.ui.component.dialog.AdaptiveDialogButtonRole
+import com.lidesheng.hyperlyric.ui.component.dialog.dialogButtonSpacing
 import kotlin.math.roundToInt
 
 private val STATUS_BAR_LYRIC_PADDING_INPUT_PATTERN = Regex("-?\\d*(\\.\\d*)?")

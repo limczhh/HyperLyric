@@ -7,8 +7,8 @@ import java.util.Locale
 
 tasks.register("generateContributors") {
     doLast {
-        def outputFile = new File(projectDir, "src/main/java/com/lidesheng/hyperlyric/ui/utils/ContributorsProvider.kt")
-        def fallbackContent = """package com.lidesheng.hyperlyric.ui.utils
+        def outputFile = new File(projectDir, "src/main/java/com/lidesheng/hyperlyric/ui/data/ContributorsProvider.kt")
+        def fallbackContent = """package com.lidesheng.hyperlyric.ui.data
 
 data class ContributorItem(
     val name: String,
@@ -110,7 +110,7 @@ object ContributorsProvider {
                     .replace("\n", "\\n")
             }
 
-            def content = """package com.lidesheng.hyperlyric.ui.utils
+            def content = """package com.lidesheng.hyperlyric.ui.data
 
 data class ContributorItem(
     val name: String,

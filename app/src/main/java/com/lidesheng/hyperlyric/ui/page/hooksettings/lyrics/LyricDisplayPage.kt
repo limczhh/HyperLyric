@@ -17,11 +17,11 @@ import com.lidesheng.hyperlyric.common.RootConstants
 import com.lidesheng.hyperlyric.common.UIConstants
 import com.lidesheng.hyperlyric.common.color.LyricColorSettings
 import com.lidesheng.hyperlyric.common.getFloatCompat
-import com.lidesheng.hyperlyric.ui.component.DualColorPaletteDialog
-import com.lidesheng.hyperlyric.ui.component.DualOpacityInputDialog
-import com.lidesheng.hyperlyric.ui.component.FloatInputDialog
-import com.lidesheng.hyperlyric.ui.component.NumberInputDialog
-import com.lidesheng.hyperlyric.ui.component.TextInputDialog
+import com.lidesheng.hyperlyric.ui.component.dialog.DualColorPaletteDialog
+import com.lidesheng.hyperlyric.ui.component.dialog.DualOpacityInputDialog
+import com.lidesheng.hyperlyric.ui.component.dialog.FloatInputDialog
+import com.lidesheng.hyperlyric.ui.component.dialog.NumberInputDialog
+import com.lidesheng.hyperlyric.ui.component.dialog.TextInputDialog
 
 @Composable
 fun LyricDisplayPage(statusBarLyrics: Boolean = false) {

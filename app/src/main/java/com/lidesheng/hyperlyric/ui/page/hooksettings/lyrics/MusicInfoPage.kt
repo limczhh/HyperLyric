@@ -14,7 +14,7 @@ import com.lidesheng.hyperlyric.common.MusicInfoLayoutPolicy
 import com.lidesheng.hyperlyric.common.PrefsBridge
 import com.lidesheng.hyperlyric.common.RootConstants
 import com.lidesheng.hyperlyric.common.UIConstants
-import com.lidesheng.hyperlyric.ui.component.NumberInputDialog
+import com.lidesheng.hyperlyric.ui.component.dialog.NumberInputDialog
 
 private const val MAX_METADATA_MARQUEE_DELAY_MS = 20_000
 
