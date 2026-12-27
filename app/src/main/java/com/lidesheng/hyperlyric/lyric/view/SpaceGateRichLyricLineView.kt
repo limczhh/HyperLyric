@@ -17,7 +17,12 @@ import android.widget.LinearLayout
 import androidx.core.graphics.withScale
 import androidx.core.view.forEach
 import com.lidesheng.hyperlyric.lyric.policy.LyricSecondaryContent
+import com.lidesheng.hyperlyric.lyric.policy.METADATA_SPLIT_AUTO_WRAP
+import com.lidesheng.hyperlyric.lyric.policy.METADATA_SPLIT_DIVIDER_X
 import com.lidesheng.hyperlyric.lyric.policy.METADATA_SPLIT_LYRIC_FRAGMENT
+import com.lidesheng.hyperlyric.lyric.policy.METADATA_SPLIT_OVERFLOW
+import com.lidesheng.hyperlyric.lyric.policy.METADATA_SPLIT_SAFE_LEFT_WIDTH_PX
+import com.lidesheng.hyperlyric.lyric.policy.METADATA_SPLIT_SECONDARY_PLACEHOLDER
 import com.lidesheng.hyperlyric.lyric.model.LyricMetadata
 import com.lidesheng.hyperlyric.lyric.model.interfaces.IRichLyricLine
 import com.lidesheng.hyperlyric.lyric.view.line.SpaceGateLyricLineView
@@ -158,6 +163,8 @@ class SpaceGateRichLyricLineView(
         clipChildren = false
         addView(main, LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT))
         addView(secondary, LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT))
+        main.setWrappedGradientPeer(isSecondRow = false, peer = secondary)
+        secondary.setWrappedGradientPeer(isSecondRow = true, peer = main)
         updateLayoutTransitionX()
     }
 
@@ -474,13 +481,16 @@ class SpaceGateRichLyricLineView(
         val secResult = assembler.buildSecondary(line, rawSecondaryLine)
         val mainContentWidth = main.measureLineWidth(mainResult.line)
         val secondaryContentWidth = secondary.measureLineWidth(secResult.line)
+        val hasSecondaryPlaceholder =
+            line?.metadata?.getBoolean(METADATA_SPLIT_SECONDARY_PLACEHOLDER) == true
+        val effectiveAlwaysShowSecondary = secResult.alwaysShow || hasSecondaryPlaceholder
 
         if (!skipMainLinePreflight) {
             val onMainLineWillApply = pendingMainLineWillApply
             if (onMainLineWillApply != null) {
                 pendingMainLineWillApply = null
                 val generation = lineGeneration
-                val candidateScale = if (secResult.alwaysShow) multiLineScale else 1.0f
+                val candidateScale = if (effectiveAlwaysShowSecondary) multiLineScale else 1.0f
                 val candidateWidth = maxOf(mainContentWidth, secondaryContentWidth) * candidateScale
                 val shouldDefer = onMainLineWillApply.invoke(candidateWidth)
                 if (generation != lineGeneration) return
@@ -526,6 +536,21 @@ class SpaceGateRichLyricLineView(
 
         main.hasSourceWordTiming = mainResult.hasSourceWordTiming
         main.hasSimulatedWordTiming = mainResult.hasSimulatedWordTiming
+        val metadata = line?.metadata
+        val isAutoWrapGradient = metadata?.getBoolean(METADATA_SPLIT_AUTO_WRAP) == true ||
+                rawSecondaryLine?.metadata?.getBoolean(METADATA_SPLIT_AUTO_WRAP) == true
+        main.setWrappedGradientEnabled(isAutoWrapGradient)
+        secondary.setWrappedGradientEnabled(isAutoWrapGradient)
+        main.crossIslandOverflow = if (metadata?.getBoolean(METADATA_SPLIT_OVERFLOW) == true) {
+            val safeLeftWidthPx = metadata.getString(METADATA_SPLIT_SAFE_LEFT_WIDTH_PX)?.toFloatOrNull() ?: 0f
+            val dividerX = metadata.getString(METADATA_SPLIT_DIVIDER_X)?.toFloatOrNull() ?: 0f
+            SpaceGateLyricLineView.CrossIslandOverflowSpec(
+                safeLeftWidthPx = safeLeftWidthPx,
+                dividerX = dividerX
+            )
+        } else {
+            null
+        }
         // 内容没变就不重设:重设会 reset + 重新 seek 渲染器,长行还会重算滚动窗口——另一行换行时
         // 本行会跟着动一下(owner 2026-10-09 真机反馈「第二行会影响第一行」)。
         if (mainContent.changed(mainResult.line, mainResult.isLineTimeline)) {
@@ -539,12 +564,12 @@ class SpaceGateRichLyricLineView(
         main.isScrollOnly = mainResult.isScrollOnly
         currentMainText = mainResult.line.text
 
-        alwaysShowSecondary = secResult.alwaysShow
+        alwaysShowSecondary = effectiveAlwaysShowSecondary
         secondaryIsNextLinePreview = secResult.isNextLinePreview
         // Translation and preview render data can replace metadata; use the source row's marker.
         secondary.rightIfPossible = rightAlignment(rawSecondaryLine?.metadata ?: line?.metadata)
-        secondary.visibleIfChanged = secResult.alwaysShow
-        updateScaleForCurrentMode(secResult.alwaysShow)
+        secondary.visibleIfChanged = effectiveAlwaysShowSecondary
+        updateScaleForCurrentMode(effectiveAlwaysShowSecondary)
         secondary.isStaticPreview = secResult.isNextLinePreview
         secondary.hasSourceWordTiming = secResult.hasSourceWordTiming
         secondary.hasSimulatedWordTiming = secResult.hasSimulatedWordTiming

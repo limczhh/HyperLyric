@@ -52,8 +52,24 @@ open class SpaceGateLyricLineView(context: Context, attrs: AttributeSet? = null)
     var siblingView: SpaceGateLyricLineView? = null
     var spaceGateEnabled = true
 
+    internal data class CrossIslandOverflowSpec(
+        val safeLeftWidthPx: Float,
+        val dividerX: Float
+    )
+
+    internal var crossIslandOverflow: CrossIslandOverflowSpec? = null
+        set(value) {
+            if (field == value) return
+            field = value
+            invalidate()
+            splitGradientPeer?.invalidate()
+        }
+
     private var splitGradientPeer: SpaceGateLyricLineView? = null
     private var isRightSplitGradientSide = false
+    private var wrappedGradientRowPeer: SpaceGateLyricLineView? = null
+    private var isWrappedSecondRow = false
+    private var wrappedGradientEnabled = false
 
 
     val textPaint: TextPaint = TextPaintX().apply { textSize = 24f.sp }
@@ -101,16 +117,59 @@ open class SpaceGateLyricLineView(context: Context, attrs: AttributeSet? = null)
         clearSplitGradientShaders()
     }
 
+    fun setWrappedGradientPeer(isSecondRow: Boolean, peer: SpaceGateLyricLineView?) {
+        if (isWrappedSecondRow == isSecondRow && wrappedGradientRowPeer === peer) return
+        isWrappedSecondRow = isSecondRow
+        wrappedGradientRowPeer = peer
+        if (wrappedGradientEnabled) clearSplitGradientShaders()
+    }
+
+    fun setWrappedGradientEnabled(enabled: Boolean) {
+        if (wrappedGradientEnabled == enabled) return
+        wrappedGradientEnabled = enabled
+        clearSplitGradientShaders()
+    }
+
     private fun splitGradientPeerWidth(): Float = splitGradientPeer?.lineWidth
         ?.takeIf { it.isFinite() && it > 0f }
         ?: 0f
 
-    internal fun resolveSplitGradientStartX(): Float =
-        if (isRightSplitGradientSide) -splitGradientPeerWidth() else 0f
+    private fun wrappedOtherRowTotalWidth(): Float {
+        if (!wrappedGradientEnabled) return 0f
+        val otherRow = wrappedGradientRowPeer ?: return 0f
+        val otherWidth = otherRow.lineWidth.takeIf { it.isFinite() && it > 0f } ?: 0f
+        val otherPeerWidth = otherRow.splitGradientPeerWidth()
+        return otherWidth + otherPeerWidth
+    }
 
-    internal fun resolveSplitGradientEndX(localWidth: Float): Float =
-        localWidth.coerceAtLeast(0f) +
-            if (isRightSplitGradientSide) 0f else splitGradientPeerWidth()
+    internal fun resolveSplitGradientStartX(): Float {
+        val peerWidth = splitGradientPeerWidth()
+        if (!wrappedGradientEnabled) {
+            return if (isRightSplitGradientSide) -peerWidth else 0f
+        }
+        val otherRowTotal = wrappedOtherRowTotalWidth()
+        return when {
+            !isWrappedSecondRow && !isRightSplitGradientSide -> 0f
+            !isWrappedSecondRow && isRightSplitGradientSide -> -peerWidth
+            isWrappedSecondRow && !isRightSplitGradientSide -> -otherRowTotal
+            else -> -(otherRowTotal + peerWidth)
+        }
+    }
+
+    internal fun resolveSplitGradientEndX(localWidth: Float): Float {
+        val safeLocal = localWidth.coerceAtLeast(0f)
+        val peerWidth = splitGradientPeerWidth()
+        if (!wrappedGradientEnabled) {
+            return safeLocal + if (isRightSplitGradientSide) 0f else peerWidth
+        }
+        val otherRowTotal = wrappedOtherRowTotalWidth()
+        return when {
+            !isWrappedSecondRow && !isRightSplitGradientSide -> safeLocal + peerWidth + otherRowTotal
+            !isWrappedSecondRow && isRightSplitGradientSide -> safeLocal + otherRowTotal
+            isWrappedSecondRow && !isRightSplitGradientSide -> safeLocal + peerWidth
+            else -> safeLocal
+        }
+    }
 
     val isPlainText: Boolean get() = activeRenderer === scrollRenderer
     val isWordSync: Boolean get() = activeRenderer !== scrollRenderer
@@ -576,6 +635,10 @@ open class SpaceGateLyricLineView(context: Context, attrs: AttributeSet? = null)
     fun refreshSizes() {
         _model.updateSizes(textPaint)
         splitGradientPeer?.onSplitGradientGeometryChanged()
+        if (wrappedGradientEnabled) {
+            wrappedGradientRowPeer?.onSplitGradientGeometryChanged()
+            wrappedGradientRowPeer?.splitGradientPeer?.onSplitGradientGeometryChanged()
+        }
         updateFadingEdgeEnabled()
     }
 
@@ -626,6 +689,7 @@ open class SpaceGateLyricLineView(context: Context, attrs: AttributeSet? = null)
         countdownRenderer.reset(lineState)
         amllCountdownRenderer.reset(lineState)
         _model = emptyLyricModel()
+        crossIslandOverflow = null
         activeRenderer = scrollRenderer
         refreshSizes()
         invalidate()
@@ -649,6 +713,15 @@ open class SpaceGateLyricLineView(context: Context, attrs: AttributeSet? = null)
 
     override fun onDraw(canvas: Canvas) {
         if (!spaceGateEnabled) {
+            val peer = splitGradientPeer
+            if (peer != null) {
+                val master = if (isRightSplitGradientSide) this else peer
+                val masterScrollX = master.resolveCrossIslandScrollX()
+                if (crossIslandOverflow != null || masterScrollX > 0f) {
+                    drawCrossIslandOverflow(canvas, peer, master, masterScrollX)
+                    return
+                }
+            }
             drawWithinFadingEdges(canvas, lineWidth, drawingClipBounds) {
                 activeRenderer.draw(canvas, _model, textPaint, lineState, measuredWidth, measuredHeight)
             }
@@ -699,12 +772,104 @@ open class SpaceGateLyricLineView(context: Context, attrs: AttributeSet? = null)
         }
     }
 
-    private fun findGateRoot(view: View): View? {
-        var current: ViewParent? = view.parent
-        while (current != null && current.javaClass.simpleName != "DynamicIslandContentView") {
-            current = current.parent
+    private fun resolveCrossIslandScrollX(): Float = when {
+        isPlainText -> scrollRenderer.scrollProgress.coerceAtLeast(0f)
+        else -> (-lineState.scrollOffset).coerceAtLeast(0f)
+    }
+
+    private fun resolveLeftTrailingGap(leftSlotWidth: Float): Float {
+        val leftTextWidth = crossIslandOverflow?.safeLeftWidthPx
+            ?.takeIf { it.isFinite() && it > 0f }
+            ?: lineWidth
+        val totalGap = (leftSlotWidth - leftTextWidth).coerceAtLeast(0f)
+        return when {
+            rightIfPossible -> 0f
+            centerIfPossible -> totalGap / 2f
+            else -> totalGap
         }
-        return current as? View
+    }
+
+    private fun drawCrossIslandOverflow(
+        canvas: Canvas,
+        peer: SpaceGateLyricLineView,
+        master: SpaceGateLyricLineView,
+        scrollX: Float
+    ) {
+        val leftView = if (isRightSplitGradientSide) peer else this
+        val viewWidth = measuredWidth.toFloat()
+        val leftSlotWidth = leftView.width.toFloat()
+            .takeIf { it > 0f }
+            ?: crossIslandOverflow?.dividerX
+            ?: viewWidth
+
+        if (!isRightSplitGradientSide) {
+            // Left slot:
+            // Wait until the right slot's entering text closes the trailing blank space at the
+            // end of the left slot's text, then push both segments left together with zero gap.
+            val trailingGap = resolveLeftTrailingGap(leftSlotWidth)
+            val leftPartX = -(scrollX - trailingGap).coerceAtLeast(0f)
+            val leftFadingActive = !spaceGateEnabled && configuredFadingEdgeLength > 0 &&
+                    (scrollX > 0f || isOverflow)
+            if (isHorizontalFadingEdgeEnabled != leftFadingActive) {
+                isHorizontalFadingEdgeEnabled = leftFadingActive
+            }
+
+            drawWithinFadingEdges(canvas, lineWidth + master.lineWidth, drawingClipBounds) {
+                canvas.withSave {
+                    clipRect(0f, 0f, viewWidth, measuredHeight.toFloat())
+                    if (leftPartX + leftSlotWidth > 0f && leftPartX < viewWidth) {
+                        canvas.withSave {
+                            translate(leftPartX, 0f)
+                            activeRenderer.draw(
+                                canvas,
+                                _model,
+                                textPaint,
+                                lineState,
+                                measuredWidth,
+                                measuredHeight
+                            )
+                        }
+                    }
+                    if (scrollX > 0f) {
+                        canvas.withSave {
+                            translate(leftSlotWidth, 0f)
+                            val masterRenderer = master.activeRenderer
+                            if (masterRenderer is SpaceGateWordSyncRenderer) {
+                                // Keep the left slot's visible window [-leftSlotWidth, 0] active so
+                                // words that already scrolled past master's left edge stay rendered
+                                // with word highlight, reveal, and character motion intact.
+                                masterRenderer.drawWithWindow(
+                                    canvas = canvas,
+                                    model = master._model,
+                                    paint = master.textPaint,
+                                    state = master.lineState,
+                                    viewWidth = master.measuredWidth,
+                                    viewHeight = master.measuredHeight,
+                                    visibleWindowLeftOffset = -leftSlotWidth
+                                )
+                            } else {
+                                masterRenderer.draw(
+                                    canvas,
+                                    master._model,
+                                    master.textPaint,
+                                    master.lineState,
+                                    master.measuredWidth,
+                                    master.measuredHeight
+                                )
+                            }
+                        }
+                    }
+                }
+            }
+        } else {
+            // Right slot (master): draw normally with its own renderer and scroll state.
+            drawWithinFadingEdges(canvas, lineWidth, drawingClipBounds) {
+                activeRenderer.draw(canvas, _model, textPaint, lineState, measuredWidth, measuredHeight)
+            }
+            if (scrollX > 0f || master.isPlaying) {
+                peer.postInvalidateOnAnimation()
+            }
+        }
     }
 
     private fun getSpaceGateVirtualWidth(): Int {
@@ -785,6 +950,22 @@ open class SpaceGateLyricLineView(context: Context, attrs: AttributeSet? = null)
     }
 
     override fun getLeftFadingEdgeStrength(): Float {
+        if (!spaceGateEnabled && !isRightSplitGradientSide) {
+            val master = splitGradientPeer
+            if (master != null && horizontalFadingEdgeLength > 0) {
+                val masterScrollX = master.resolveCrossIslandScrollX()
+                if (masterScrollX > 0f) {
+                    val leftSlotWidth = width.toFloat().coerceAtLeast(crossIslandOverflow?.dividerX ?: 0f)
+                    val trailingGap = resolveLeftTrailingGap(leftSlotWidth)
+                    val leftPushOffset = (masterScrollX - trailingGap).coerceAtLeast(0f)
+                    return if (leftPushOffset <= 0f) {
+                        0f
+                    } else {
+                        (leftPushOffset / horizontalFadingEdgeLength.toFloat()).coerceIn(0f, 1f)
+                    }
+                }
+            }
+        }
         val vw = getSpaceGateVirtualWidth()
         if (lineWidth <= vw || horizontalFadingEdgeLength <= 0) return 0f
         val edgeL = horizontalFadingEdgeLength.toFloat()
@@ -801,6 +982,22 @@ open class SpaceGateLyricLineView(context: Context, attrs: AttributeSet? = null)
     }
 
     override fun getRightFadingEdgeStrength(): Float {
+        if (!spaceGateEnabled && !isRightSplitGradientSide) {
+            val master = splitGradientPeer
+            if (master != null && horizontalFadingEdgeLength > 0) {
+                val masterScrollX = master.resolveCrossIslandScrollX()
+                if (masterScrollX > 0f) {
+                    val edgeL = horizontalFadingEdgeLength.toFloat()
+                    val masterTailInLeft = master.lineWidth - masterScrollX
+                    return when {
+                        masterTailInLeft <= 0f -> 0f
+                        masterScrollX < edgeL -> (masterScrollX / edgeL).coerceIn(0f, 1f)
+                        masterTailInLeft < edgeL -> (masterTailInLeft / edgeL).coerceIn(0f, 1f)
+                        else -> 1f
+                    }
+                }
+            }
+        }
         val vw = getSpaceGateVirtualWidth()
         if (lineWidth <= vw || horizontalFadingEdgeLength <= 0) return 0f
         val viewW = vw.toFloat()
@@ -1035,6 +1232,7 @@ open class SpaceGateLyricLineView(context: Context, attrs: AttributeSet? = null)
             if (changed && isShown) {
                 postInvalidateOnAnimation()
                 siblingView?.takeIf { it.isShown }?.postInvalidateOnAnimation()
+                splitGradientPeer?.takeIf { it.isShown }?.postInvalidateOnAnimation()
             }
 
             if (running && renderer.isPlaying) {

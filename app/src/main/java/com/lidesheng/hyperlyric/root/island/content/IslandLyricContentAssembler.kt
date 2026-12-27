@@ -5,6 +5,8 @@ import android.view.View
 import com.lidesheng.hyperlyric.lyric.policy.METADATA_KEY_AMLL_TTML_SOURCE
 import com.lidesheng.hyperlyric.common.RootConstants
 import com.lidesheng.hyperlyric.lyric.policy.METADATA_RESOLVED_SECONDARY_CONTENT
+import com.lidesheng.hyperlyric.lyric.policy.METADATA_SPLIT_AUTO_WRAP
+import com.lidesheng.hyperlyric.lyric.policy.METADATA_SPLIT_SECONDARY_PLACEHOLDER
 import com.lidesheng.hyperlyric.lyric.policy.LyricPresentation
 import com.lidesheng.hyperlyric.lyric.policy.LyricPresentationResolver
 import com.lidesheng.hyperlyric.lyric.policy.RichLyricLineSplitter
@@ -19,6 +21,7 @@ import com.lidesheng.hyperlyric.lyric.view.SpaceGateRichLyricLineView
 import com.lidesheng.hyperlyric.lyric.view.sameLyricRow
 import com.lidesheng.hyperlyric.lyric.view.isCountdownLine
 import com.lidesheng.hyperlyric.lyric.view.isTitleLine
+import com.lidesheng.hyperlyric.lyric.policy.METADATA_KEY_AUTHOR_CREDIT
 import com.lidesheng.hyperlyric.lyric.view.animation.LyricSwitchAnimator
 import com.lidesheng.hyperlyric.root.bridge.LyriconDataBridge
 import com.lidesheng.hyperlyric.root.island.config.IslandSlotRuntimeConfig
@@ -275,11 +278,89 @@ internal object IslandLyricContentAssembler {
             }
         }
 
-        fun contentWidthPx(widthDp: Int, parentName: String): Float {
+        val displaySettings = config.lyricContentDisplay
+        val rawHasSecondaryContent = rawPresentation.secondary != null ||
+                rawLine.metadata?.getBoolean(METADATA_NEXT_LINE_PREVIEW) == true ||
+                (displaySettings.showBackgroundVocal && !rawLine.secondary.isNullOrEmpty()) ||
+                (displaySettings.showTranslation && !rawLine.translation.isNullOrEmpty()) ||
+                (displaySettings.showRoma && !rawLine.roma.isNullOrEmpty())
+
+        val validMultiLineScale = if (config.multiLineScale.isFinite() && config.multiLineScale > 0f) {
+            config.multiLineScale
+        } else {
+            1f
+        }
+        fun physicalContentWidthPx(widthDp: Int, parentName: String): Float {
             val wrapperWidthPx = widthDp * density
             val paddingPx = config.geometry.paddingLeftPx(view, parentName) +
                     config.geometry.paddingRightPx(view, parentName)
             return (wrapperWidthPx - paddingPx).coerceAtLeast(1f)
+        }
+
+        val physicalLeftMaxPx = physicalContentWidthPx(
+            config.geometry.leftMaxWidthDp, IslandProbeUtils.LEFT_PARENT_NAME
+        )
+        val physicalRightMaxPx = physicalContentWidthPx(
+            config.geometry.rightMaxWidthDp, IslandProbeUtils.RIGHT_PARENT_NAME
+        )
+        val physicalTotalMaxPx = physicalLeftMaxPx + physicalRightMaxPx
+        // Align with RichLyricLineView: evaluate AUTO_WRAP against the current line's *actual*
+        // rendered secondary content, not the song-level lane (so a translationless line inside a
+        // translated song can still wrap to the secondary row).
+        val actualFallbackContent = when {
+            rawPresentation.secondary != null -> LyricSecondaryContent.OVERLAPPING_LINE
+            rawLine.metadata?.getBoolean(METADATA_NEXT_LINE_PREVIEW) == true ->
+                LyricSecondaryContent.NEXT_LINE
+            rawPresentation.secondaryContent == LyricSecondaryContent.TRANSLATION &&
+                    displaySettings.showTranslation &&
+                    (!rawLine.translation.isNullOrBlank() || !rawLine.translationWords.isNullOrEmpty()) ->
+                LyricSecondaryContent.TRANSLATION
+            rawPresentation.secondaryContent == LyricSecondaryContent.ROMA &&
+                    displaySettings.showRoma &&
+                    !rawLine.roma.isNullOrBlank() ->
+                LyricSecondaryContent.ROMA
+            rawPresentation.secondaryContent == LyricSecondaryContent.BACKGROUND_VOCAL &&
+                    displaySettings.showBackgroundVocal &&
+                    (!rawLine.secondary.isNullOrBlank() || !rawLine.secondaryWords.isNullOrEmpty()) ->
+                LyricSecondaryContent.BACKGROUND_VOCAL
+            else -> null
+        }
+        val canAutoWrap = !useDuetSlots &&
+                !rawLine.text.isNullOrEmpty() &&
+                !rawLine.isTitleLine() &&
+                rawLine.metadata?.getBoolean(METADATA_KEY_AUTHOR_CREDIT) != true &&
+                !rawLine.isCountdownLine() &&
+                displaySettings.autoWrapOutranks(actualFallbackContent)
+        val wrappedPair = if (canAutoWrap) {
+            val wrapBaseLine = if (rawLine.metadata?.getBoolean(METADATA_NEXT_LINE_PREVIEW) == true) {
+                rawLine.toRichCopy(
+                    metadata = rawLine.metadata?.filterKeys { it != METADATA_NEXT_LINE_PREVIEW }
+                        ?.let { com.lidesheng.hyperlyric.lyric.model.LyricMetadata(it) },
+                    secondary = null,
+                    secondaryWords = null
+                )
+            } else {
+                rawLine
+            }
+            RichLyricLineSplitter.wrapToTwoRows(
+                line = wrapBaseLine,
+                primaryPaint = textPaint,
+                secondaryPaint = secondaryPaint,
+                singleLineMaxWidthPx = physicalTotalMaxPx,
+                wrappedLeftMaxWidthPx = (physicalLeftMaxPx / validMultiLineScale).coerceAtLeast(1f),
+                wrappedRightMaxWidthPx = (physicalRightMaxPx / validMultiLineScale).coerceAtLeast(1f),
+                partitionUntimedTimeline = config.syllableRelative
+            )
+        } else {
+            null
+        }
+
+        val hasMultiLine = wrappedPair != null || rawHasSecondaryContent
+        val activeScale = if (hasMultiLine) validMultiLineScale else 1f
+        fun contentWidthPx(widthDp: Int, parentName: String): Float {
+            // SpaceGateRichLyricLineView scales the whole multi-line canvas by multiLineScale,
+            // so the unscaled textPaint effectively sees (physicalWidth / activeScale).
+            return (physicalContentWidthPx(widthDp, parentName) / activeScale).coerceAtLeast(1f)
         }
 
         val containerWidthSpec by lazy {
@@ -307,9 +388,9 @@ internal object IslandLyricContentAssembler {
                 )
             }
         }
-        fun splitLine(line: IRichLyricLine, isSecondary: Boolean): IRichLyricLine {
+        fun splitRow(line: IRichLyricLine, isSecondary: Boolean): RichLyricLineSplitter.SplitLineResult {
             val isPreview = line.metadata?.getBoolean(METADATA_NEXT_LINE_PREVIEW) == true
-            val split = RichLyricLineSplitter.split(
+            return RichLyricLineSplitter.split(
                 line = line,
                 // Previews use the main row's split boundary so promotion doesn't move text.
                 primaryPaint = if (isSecondary && !isPreview) secondaryPaint else textPaint,
@@ -317,8 +398,50 @@ internal object IslandLyricContentAssembler {
                 containerWidthSpec = containerWidthSpec,
                 partitionUntimedTimeline = config.syllableRelative
             )
+        }
+        fun splitLine(line: IRichLyricLine, isSecondary: Boolean): IRichLyricLine {
+            val split = splitRow(line, isSecondary)
             return if (isLeft) split.left else split.right
         }
+
+        if (wrappedPair != null) {
+            val leftWrapWidthPx = (physicalLeftMaxPx / validMultiLineScale).coerceAtLeast(1f)
+            val rightWrapWidthPx = (physicalRightMaxPx / validMultiLineScale).coerceAtLeast(1f)
+            val wrapWidthSpec = RichLyricLineSplitter.ContainerWidthSpec.Fixed(
+                leftWidthPx = leftWrapWidthPx,
+                rightWidthPx = rightWrapWidthPx
+            )
+            // First row uses LEFT fill order (left slot full -> right slot full) so neither slot
+            // overflows or scrolls; overflow past both slots has already moved to secondRow.
+            val firstSplit = RichLyricLineSplitter.split(
+                line = wrappedPair.firstRow,
+                primaryPaint = textPaint,
+                secondaryPaint = secondaryPaint,
+                containerWidthSpec = wrapWidthSpec,
+                partitionUntimedTimeline = config.syllableRelative
+            )
+            val secondSplit = splitRow(wrappedPair.secondRow, isSecondary = true)
+            val leftPrimary = firstSplit.left
+            val rightPrimary = firstSplit.right
+            val leftSecondary = secondSplit.left
+            val rightSecondary = secondSplit.right
+            val leftHasSub = !leftSecondary.text.isNullOrEmpty()
+            val rightHasSub = !rightSecondary.text.isNullOrEmpty()
+            val primaryHere = (if (isLeft) {
+                leftPrimary.withSecondaryPlaceholderIf(!leftHasSub && rightHasSub)
+            } else {
+                rightPrimary.withSecondaryPlaceholderIf(!rightHasSub && leftHasSub)
+            }).withAutoWrapMarker()
+            val secondaryHere = (if (isLeft) leftSecondary else rightSecondary)
+                .takeIf { !it.text.isNullOrEmpty() }
+                ?.withAutoWrapMarker()
+            return LyricPresentation(
+                primary = primaryHere,
+                secondary = secondaryHere,
+                secondaryContent = LyricSecondaryContent.AUTO_WRAP
+            )
+        }
+
         IslandSplitDuetPresentationResolver.resolve(
             presentation = rawPresentation,
             enabled = useDuetSlots,
@@ -329,9 +452,16 @@ internal object IslandLyricContentAssembler {
         )?.let { return it }
         if (rawLine.text.isNullOrEmpty()) return rawPresentation
 
+        val primarySplit = splitRow(rawLine, isSecondary = false)
+        val secondarySplit = rawPresentation.secondary?.let { splitRow(it, isSecondary = true) }
+        val primaryHere = if (isLeft) primarySplit.left else primarySplit.right
+        val secondaryHere = secondarySplit?.let { if (isLeft) it.left else it.right }
+        val needsIndependentPlaceholder = secondarySplit != null &&
+                secondaryHere?.text.isNullOrEmpty() &&
+                !(if (isLeft) secondarySplit.right.text else secondarySplit.left.text).isNullOrEmpty()
         return LyricPresentation(
-            primary = splitLine(rawLine, false),
-            secondary = rawPresentation.secondary?.let { splitLine(it, true) },
+            primary = primaryHere.withSecondaryPlaceholderIf(needsIndependentPlaceholder),
+            secondary = secondaryHere?.takeIf { !it.text.isNullOrEmpty() },
             secondaryContent = rawPresentation.secondaryContent
         )
     }
@@ -490,6 +620,53 @@ internal object IslandLyricContentAssembler {
             is SpaceGateRichLyricLineView -> view.resetTransitionAnimations()
         }
     }
+
+    private fun IRichLyricLine.withAutoWrapMarker(): IRichLyricLine {
+        if (metadata?.getBoolean(METADATA_SPLIT_AUTO_WRAP) == true) return this
+        val entries = metadata?.entries
+            ?.filter { it.key != METADATA_SPLIT_AUTO_WRAP }
+            ?.map { it.key to it.value }
+            .orEmpty()
+        return toRichCopy(
+            metadata = lyricMetadataOf(
+                *entries.toTypedArray(),
+                METADATA_SPLIT_AUTO_WRAP to "true"
+            )
+        )
+    }
+
+    private fun IRichLyricLine.withSecondaryPlaceholderIf(needed: Boolean): IRichLyricLine {
+        if (!needed || metadata?.getBoolean(METADATA_SPLIT_SECONDARY_PLACEHOLDER) == true) return this
+        val entries = metadata?.entries
+            ?.filter { it.key != METADATA_SPLIT_SECONDARY_PLACEHOLDER }
+            ?.map { it.key to it.value }
+            .orEmpty()
+        return toRichCopy(
+            metadata = lyricMetadataOf(
+                *entries.toTypedArray(),
+                METADATA_SPLIT_SECONDARY_PLACEHOLDER to "true"
+            )
+        )
+    }
+
+    private fun IRichLyricLine.toRichCopy(
+        metadata: com.lidesheng.hyperlyric.lyric.model.LyricMetadata? = this.metadata,
+        secondary: String? = this.secondary,
+        secondaryWords: List<com.lidesheng.hyperlyric.lyric.model.LyricWord>? = this.secondaryWords
+    ): RichLyricLine = RichLyricLine(
+        begin = begin,
+        end = end,
+        duration = duration,
+        isAlignedRight = isAlignedRight,
+        metadata = metadata,
+        text = text,
+        words = words,
+        secondary = secondary,
+        secondaryWords = secondaryWords,
+        translation = translation,
+        translationWords = translationWords,
+        roma = roma
+    )
 
     private fun IRichLyricLine.withNextLinePreview(nextLine: IRichLyricLine?): IRichLyricLine {
         val nextText = nextLine?.text?.takeIf { it.isNotBlank() }

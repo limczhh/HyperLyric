@@ -204,6 +204,26 @@ internal class SpaceGateWordSyncRenderer(private val view: SpaceGateLyricLineVie
         viewWidth: Int,
         viewHeight: Int
     ) {
+        drawWithWindow(
+            canvas = canvas,
+            model = model,
+            paint = paint,
+            state = state,
+            viewWidth = viewWidth,
+            viewHeight = viewHeight,
+            visibleWindowLeftOffset = 0f
+        )
+    }
+
+    fun drawWithWindow(
+        canvas: Canvas,
+        model: LyricModel,
+        paint: TextPaint,
+        state: LineState,
+        viewWidth: Int,
+        viewHeight: Int,
+        visibleWindowLeftOffset: Float
+    ) {
         textDrawer.draw(
             canvas, model, viewWidth, viewHeight,
             state.scrollOffset, model.width > viewWidth,
@@ -215,7 +235,8 @@ internal class SpaceGateWordSyncRenderer(private val view: SpaceGateLyricLineVie
             centerIfPossible, rightIfPossible,
             bgPaint, hlPaint, paint,
             view.resolveSplitGradientStartX(),
-            view.resolveSplitGradientEndX(model.width)
+            view.resolveSplitGradientEndX(model.width),
+            visibleWindowLeftOffset = visibleWindowLeftOffset
         )
     }
 

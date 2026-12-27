@@ -211,7 +211,8 @@ internal class TextDrawer {
         hlPaint: TextPaint,
         normPaint: TextPaint,
         gradientStartX: Float,
-        gradientEndX: Float
+        gradientEndX: Float,
+        visibleWindowLeftOffset: Float = 0f
     ) {
         val motionPadding = if (revealWords && !scrollOnly) {
             0f
@@ -230,7 +231,7 @@ internal class TextDrawer {
                 else -> 0f
             }
             translate(xOffset, 0f)
-            val visibleStart = (-xOffset).coerceAtLeast(0f)
+            val visibleStart = (visibleWindowLeftOffset - xOffset).coerceAtLeast(0f)
             val visibleEnd = (viewWidth - xOffset).coerceAtMost(model.width)
             if (visibleEnd <= visibleStart) return@withSave
 
