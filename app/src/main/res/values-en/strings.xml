@@ -266,11 +266,8 @@
 
     <!-- ———————————————————————— DynamicIslandNotificationPage ———————————————————————— -->
     <string name="title_service_lyric_source">Lyric Source</string>
-    <string name="option_service_lyric_source_auto">metadata (Auto)</string>
+    <string name="option_service_lyric_source_auto">metadata</string>
     <string name="option_service_lyric_source_online">Online Lyric</string>
-    <string name="option_service_lyric_source_lyricinfo">metadata.lyricInfo</string>
-    <string name="option_service_lyric_source_lyric">metadata.LYRIC</string>
-    <string name="option_service_lyric_source_title">metadata.Title</string>
     <string name="dialog_add_whitelist_title">Enter Application Package Name</string>
     <string name="dialog_add_whitelist_hint">e.g. com.spotify.music</string>
     <string name="save">Save</string>

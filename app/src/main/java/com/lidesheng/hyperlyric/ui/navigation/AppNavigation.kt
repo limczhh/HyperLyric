@@ -29,6 +29,8 @@ import androidx.compose.runtime.remember
 import com.lidesheng.hyperlyric.ui.page.about.ChangelogPage
 import com.lidesheng.hyperlyric.ui.page.about.ContributorsPage
 import com.lidesheng.hyperlyric.ui.page.notification.DynamicIslandNotificationPage
+import com.lidesheng.hyperlyric.ui.page.notification.DynamicIslandNotificationSettingsPage
+import com.lidesheng.hyperlyric.ui.page.notification.DynamicIslandNotificationWhitelistPage
 import com.lidesheng.hyperlyric.ui.page.about.HelpPage
 import com.lidesheng.hyperlyric.ui.page.hooksettings.HookSettingsPage
 import com.lidesheng.hyperlyric.ui.page.about.LicensesPage
@@ -133,6 +135,8 @@ fun AppNavigation(startRoute: Route) {
                     entry<Route.SuperIslandMediaCardSettings> { IslandExpandedMediaCardPage() }
                     entry<Route.AlwaysOnDisplaySettings> { AlwaysOnDisplayPage() }
                     entry<Route.DynamicIslandNotification> { DynamicIslandNotificationPage() }
+                    entry<Route.DynamicIslandNotificationSettings> { DynamicIslandNotificationSettingsPage() }
+                    entry<Route.DynamicIslandNotificationWhitelist> { DynamicIslandNotificationWhitelistPage() }
                     entry<Route.SpecialFeatures> { SpecialFeaturesPage() }
                     entry<Route.Log> { LogPage() }
                     entry<Route.Licenses> { LicensesPage() }

@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyListScope
+import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
@@ -16,8 +17,9 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.lidesheng.hyperlyric.R
 import com.lidesheng.hyperlyric.common.ServiceConstants
+import com.lidesheng.hyperlyric.feature.lyric.commonMusicApps
+import com.lidesheng.hyperlyric.ui.component.AdaptiveOverlayDropdownPreference
 import com.lidesheng.hyperlyric.ui.search.searchHighlightTarget
-import com.lidesheng.hyperlyric.service.lyric.commonMusicApps
 import top.yukonga.miuix.kmp.basic.BasicComponent
 import top.yukonga.miuix.kmp.basic.Card
 import top.yukonga.miuix.kmp.basic.Icon
@@ -27,67 +29,19 @@ import top.yukonga.miuix.kmp.basic.SmallTitle
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.icon.MiuixIcons
 import top.yukonga.miuix.kmp.icon.symbol.Delete
-import top.yukonga.miuix.kmp.symbol.rememberSymbolPainter
 import top.yukonga.miuix.kmp.preference.ArrowPreference
-import com.lidesheng.hyperlyric.ui.component.AdaptiveOverlayDropdownPreference
 import top.yukonga.miuix.kmp.preference.SwitchPreference
+import top.yukonga.miuix.kmp.symbol.rememberSymbolPainter
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 
-fun LazyListScope.configSections(
-    dynamicIslandEnabled: Boolean,
-    onDynamicIslandToggle: (Boolean) -> Unit,
-    notificationType: Int,
-    onNotificationTypeChange: (Int) -> Unit,
-    islandLeftIconStyle: Int,
-    onIslandLeftIconStyleChange: (Int) -> Unit,
-    disableLyricSplitEnabled: Boolean,
-    onDisableLyricSplitToggle: (Boolean) -> Unit,
-    limitWidthEnabled: Boolean,
-    onLimitWidthToggle: (Boolean) -> Unit,
-    maxWidth: Int,
-    onMaxWidthChange: (Int) -> Unit,
-    highlightColorEnabled: Boolean,
-    onHighlightColorToggle: (Boolean) -> Unit,
-    songInfoHighlightColorEnabled: Boolean,
-    onSongInfoHighlightColorToggle: (Boolean) -> Unit,
-    notificationClickAction: Int,
-    onNotificationClickActionChange: (Int) -> Unit,
-    showProgressEnabled: Boolean,
-    onShowProgressToggle: (Boolean) -> Unit,
-    progressColorEnabled: Boolean,
-    onProgressColorToggle: (Boolean) -> Unit,
-    showAlbumArtEnabled: Boolean,
-    onShowAlbumArtToggle: (Boolean) -> Unit,
-    focusNotificationType: Int,
-    onFocusNotificationTypeChange: (Int) -> Unit,
-    focusShowNotificationEnabled: Boolean,
-    onFocusShowNotificationToggle: (Boolean) -> Unit,
-    normalNotificationTitleStyle: Int,
-    onNormalNotificationTitleStyleChange: (Int) -> Unit,
-    onAutostartClick: () -> Unit,
-    onBatteryOptimizationClick: () -> Unit,
-    lyricSource: Int,
-    onLyricSourceChange: (Int) -> Unit,
-    bypassFocusLimitEnabled: Boolean,
-    onBypassFocusLimitToggle: (Boolean) -> Unit
+fun LazyListScope.notificationOverviewSections(
+    state: NotificationLyricUiState,
+    actions: NotificationLyricActions,
+    onNotificationSettingsClick: () -> Unit,
+    onWhitelistClick: () -> Unit
 ) {
-    item(key = "dynamic_island_enable") {
-        Card(
-            modifier = Modifier
-                .padding(horizontal = 12.dp)
-                .padding(bottom = 12.dp)
-                .fillMaxWidth()
-        ) {
-            SwitchPreference(
-                title = stringResource(R.string.title_enable),
-                checked = dynamicIslandEnabled,
-                onCheckedChange = onDynamicIslandToggle
-            )
-        }
-    }
-
-    // Notification Type
-    item(key = "service_lyric_source_and_notification_type") {
+    // 启用 + 歌词源 + 通知类型
+    item(key = "enable_and_source") {
         Card(
             modifier = Modifier
                 .padding(horizontal = 12.dp)
@@ -95,13 +49,16 @@ fun LazyListScope.configSections(
                 .fillMaxWidth()
         ) {
             Column {
+                SwitchPreference(
+                    title = stringResource(R.string.title_enable),
+                    checked = state.dynamicIslandEnabled,
+                    onCheckedChange = actions::onDynamicIslandToggle
+                )
+
                 val lyricSourceOptions = remember {
                     listOf(
                         R.string.option_service_lyric_source_auto,
-                        R.string.option_service_lyric_source_online,
-                        R.string.option_service_lyric_source_lyricinfo,
-                        R.string.option_service_lyric_source_lyric,
-                        R.string.option_service_lyric_source_title
+                        R.string.option_service_lyric_source_online
                     )
                 }.map { stringResource(id = it) }
 
@@ -109,9 +66,8 @@ fun LazyListScope.configSections(
                     modifier = Modifier.searchHighlightTarget("dyn_source"),
                     title = stringResource(R.string.title_service_lyric_source),
                     items = lyricSourceOptions,
-                    selectedIndex = lyricSource.takeIf { it in lyricSourceOptions.indices }
-                        ?: ServiceConstants.LYRIC_SOURCE_AUTO,
-                    onSelectedIndexChange = onLyricSourceChange
+                    selectedIndex = ServiceConstants.normalizeLyricSource(state.lyricSource),
+                    onSelectedIndexChange = actions::onLyricSourceChange
                 )
 
                 val notificationTypeOptions = remember {
@@ -122,19 +78,15 @@ fun LazyListScope.configSections(
                     modifier = Modifier.searchHighlightTarget("dyn_type"),
                     title = stringResource(R.string.title_notification_type),
                     items = notificationTypeOptions,
-                    selectedIndex = notificationType,
-                    onSelectedIndexChange = onNotificationTypeChange
+                    selectedIndex = state.notificationType,
+                    onSelectedIndexChange = actions::onNotificationTypeChange
                 )
             }
         }
     }
 
-    // Island Settings
-    item(key = "island_settings_title") {
-        SmallTitle(text = stringResource(R.string.title_island_settings))
-    }
-
-    item(key = "island_settings_content") {
+    // 子页面入口：通知设置 & 歌词白名单
+    item(key = "subpage_entries") {
         Card(
             modifier = Modifier
                 .padding(horizontal = 12.dp)
@@ -142,109 +94,185 @@ fun LazyListScope.configSections(
                 .fillMaxWidth()
         ) {
             Column {
-                val iconStyleOptions = remember(notificationType) {
-                    if (notificationType == 1) {
-                        listOf(
-                            R.string.option_icon_style_note,
-                            R.string.option_icon_style_rounded,
-                            R.string.option_icon_style_circular,
-                            R.string.option_icon_style_none
-                        )
-                    } else {
-                        listOf(
-                            R.string.option_icon_style_note,
-                            R.string.option_icon_style_rounded,
-                            R.string.option_icon_style_circular
-                        )
-                    }
-                }.map { stringResource(id = it) }
-
-                AdaptiveOverlayDropdownPreference(
-                    modifier = Modifier.searchHighlightTarget("dyn_left_icon"),
-                    title = stringResource(R.string.title_island_left_icon),
-                    items = iconStyleOptions,
-                    selectedIndex = islandLeftIconStyle,
-                    onSelectedIndexChange = onIslandLeftIconStyleChange
+                ArrowPreference(
+                    title = stringResource(R.string.title_notification_settings),
+                    onClick = onNotificationSettingsClick
                 )
-
-                AnimatedVisibility(visible = notificationType == 1 && islandLeftIconStyle in 0..2) {
-                    SwitchPreference(
-                        modifier = Modifier.searchHighlightTarget("dyn_disable_split"),
-                        title = stringResource(R.string.title_disable_lyric_split),
-                        checked = disableLyricSplitEnabled,
-                        onCheckedChange = onDisableLyricSplitToggle
-                    )
-                }
-
-                AnimatedVisibility(visible = notificationType == 1) {
-                    SwitchPreference(
-                        modifier = Modifier.searchHighlightTarget("dyn_highlight_color"),
-                        title = stringResource(R.string.title_lyric_highlight_color),
-                        checked = highlightColorEnabled,
-                        onCheckedChange = onHighlightColorToggle
-                    )
-                }
-
-                SwitchPreference(
-                    modifier = Modifier.searchHighlightTarget("dyn_limit_width"),
-                    title = stringResource(R.string.title_limit_width),
-                    summary = stringResource(R.string.summary_experimental),
-                    checked = limitWidthEnabled,
-                    onCheckedChange = onLimitWidthToggle
+                ArrowPreference(
+                    modifier = Modifier.searchHighlightTarget("dyn_whitelist"),
+                    title = stringResource(R.string.title_lyric_whitelist),
+                    onClick = onWhitelistClick
                 )
-
-                AnimatedVisibility(visible = limitWidthEnabled) {
-                    var sliderDragValue by remember(maxWidth) { mutableIntStateOf(maxWidth) }
-                    BasicComponent(
-                        title = stringResource(R.string.title_limit_width_desc),
-                        summary = stringResource(R.string.summary_limit_width),
-                        endActions = {
-                            Text(
-                                "$sliderDragValue",
-                                fontSize = MiuixTheme.textStyles.body2.fontSize,
-                                color = MiuixTheme.colorScheme.onSurfaceVariantActions
-                            )
-                        },
-                        bottomAction = {
-                            Slider(
-                                value = sliderDragValue.toFloat(),
-                                onValueChange = {
-                                    sliderDragValue = it.toInt()
-                                },
-                                onValueChangeFinished = {
-                                    onMaxWidthChange(sliderDragValue)
-                                },
-                                valueRange = 100f..720f
-                            )
-                        }
-                    )
-                }
             }
         }
     }
 
-    // Notification Settings
-    item(key = "notification_settings_title") {
-        SmallTitle(text = stringResource(R.string.title_notification_settings))
+    // 高级功能
+    item(key = "advanced_features_title") {
+        SmallTitle(text = stringResource(R.string.title_advanced_features))
     }
 
-    item(key = "notification_settings_content") {
+    item(key = "advanced_features_content") {
         Card(
             modifier = Modifier
                 .padding(horizontal = 12.dp)
                 .padding(bottom = 12.dp)
                 .fillMaxWidth()
         ) {
-            AnimatedVisibility(visible = notificationType == 1) {
-                Column {
+            Column {
+                ArrowPreference(
+                    title = stringResource(R.string.title_autostart),
+                    onClick = actions::onAutostartClick
+                )
+                ArrowPreference(
+                    title = stringResource(R.string.title_battery_optimization),
+                    onClick = actions::onBatteryOptimizationClick
+                )
+                AnimatedVisibility(visible = state.notificationType == 1) {
                     SwitchPreference(
-                        modifier = Modifier.searchHighlightTarget("dyn_focus_show"),
-                        title = stringResource(R.string.title_focus_show_notification),
-                        summary = stringResource(R.string.summary_focus_show_notification),
-                        checked = focusShowNotificationEnabled,
-                        onCheckedChange = onFocusShowNotificationToggle
+                        modifier = Modifier.searchHighlightTarget("dyn_bypass_limit"),
+                        title = stringResource(R.string.title_bypass_focus_limit),
+                        summary = stringResource(R.string.summary_bypass_focus_limit),
+                        checked = state.bypassFocusLimitEnabled,
+                        onCheckedChange = actions::onBypassFocusLimitToggle
                     )
                 }
+            }
+        }
+    }
+}
+
+fun LazyListScope.islandSettingsSections(
+    state: NotificationLyricUiState,
+    actions: NotificationLyricActions
+) {
+    item(key = "island_settings_content") {
+        IslandSettingsCard(state = state, actions = actions)
+    }
+}
+
+fun LazyListScope.notificationSettingsSections(
+    state: NotificationLyricUiState,
+    actions: NotificationLyricActions
+) {
+    item(key = "notification_settings_content") {
+        NotificationSettingsCard(state = state, actions = actions)
+    }
+}
+
+@Composable
+private fun IslandSettingsCard(
+    state: NotificationLyricUiState,
+    actions: NotificationLyricActions
+) {
+    Card(
+        modifier = Modifier
+            .padding(horizontal = 12.dp)
+            .padding(bottom = 12.dp)
+            .fillMaxWidth()
+    ) {
+        Column {
+            val iconStyleOptions = remember(state.notificationType) {
+                if (state.notificationType == 1) {
+                    listOf(
+                        R.string.option_icon_style_note,
+                        R.string.option_icon_style_rounded,
+                        R.string.option_icon_style_circular,
+                        R.string.option_icon_style_none
+                    )
+                } else {
+                    listOf(
+                        R.string.option_icon_style_note,
+                        R.string.option_icon_style_rounded,
+                        R.string.option_icon_style_circular
+                    )
+                }
+            }.map { stringResource(id = it) }
+
+            AdaptiveOverlayDropdownPreference(
+                modifier = Modifier.searchHighlightTarget("dyn_left_icon"),
+                title = stringResource(R.string.title_island_left_icon),
+                items = iconStyleOptions,
+                selectedIndex = state.islandLeftIconStyle,
+                onSelectedIndexChange = actions::onIslandLeftIconStyleChange
+            )
+
+            AnimatedVisibility(visible = state.notificationType == 1 && state.islandLeftIconStyle in 0..2) {
+                SwitchPreference(
+                    modifier = Modifier.searchHighlightTarget("dyn_disable_split"),
+                    title = stringResource(R.string.title_disable_lyric_split),
+                    checked = state.disableLyricSplitEnabled,
+                    onCheckedChange = actions::onDisableLyricSplitToggle
+                )
+            }
+
+            AnimatedVisibility(visible = state.notificationType == 1) {
+                SwitchPreference(
+                    modifier = Modifier.searchHighlightTarget("dyn_highlight_color"),
+                    title = stringResource(R.string.title_lyric_highlight_color),
+                    checked = state.highlightColorEnabled,
+                    onCheckedChange = actions::onHighlightColorToggle
+                )
+            }
+
+            SwitchPreference(
+                modifier = Modifier.searchHighlightTarget("dyn_limit_width"),
+                title = stringResource(R.string.title_limit_width),
+                summary = stringResource(R.string.summary_experimental),
+                checked = state.limitWidthEnabled,
+                onCheckedChange = actions::onLimitWidthToggle
+            )
+
+            AnimatedVisibility(visible = state.limitWidthEnabled) {
+                var sliderDragValue by remember(state.maxWidth) { mutableIntStateOf(state.maxWidth) }
+                BasicComponent(
+                    title = stringResource(R.string.title_limit_width_desc),
+                    summary = stringResource(R.string.summary_limit_width),
+                    endActions = {
+                        Text(
+                            "$sliderDragValue",
+                            fontSize = MiuixTheme.textStyles.body2.fontSize,
+                            color = MiuixTheme.colorScheme.onSurfaceVariantActions
+                        )
+                    },
+                    bottomAction = {
+                        Slider(
+                            value = sliderDragValue.toFloat(),
+                            onValueChange = {
+                                sliderDragValue = it.toInt()
+                            },
+                            onValueChangeFinished = {
+                                actions.onMaxWidthChange(sliderDragValue)
+                            },
+                            valueRange = 100f..720f
+                        )
+                    }
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun NotificationSettingsCard(
+    state: NotificationLyricUiState,
+    actions: NotificationLyricActions
+) {
+    Card(
+        modifier = Modifier
+            .padding(horizontal = 12.dp)
+            .padding(bottom = 12.dp)
+            .fillMaxWidth()
+    ) {
+        Column {
+            AnimatedVisibility(visible = state.notificationType == 1) {
+                SwitchPreference(
+                    modifier = Modifier.searchHighlightTarget("dyn_focus_show"),
+                    title = stringResource(R.string.title_focus_show_notification),
+                    summary = stringResource(R.string.summary_focus_show_notification),
+                    checked = state.focusShowNotificationEnabled,
+                    onCheckedChange = actions::onFocusShowNotificationToggle
+                )
             }
             val clickOptions = remember {
                 listOf(
@@ -257,44 +285,44 @@ fun LazyListScope.configSections(
                 modifier = Modifier.searchHighlightTarget("dyn_notif_click"),
                 title = stringResource(R.string.title_notification_click),
                 items = clickOptions,
-                selectedIndex = notificationClickAction,
-                onSelectedIndexChange = onNotificationClickActionChange
+                selectedIndex = state.notificationClickAction,
+                onSelectedIndexChange = actions::onNotificationClickActionChange
             )
 
             SwitchPreference(
                 modifier = Modifier.searchHighlightTarget("dyn_show_progress"),
                 title = stringResource(R.string.title_show_progress),
                 summary = stringResource(R.string.summary_show_progress),
-                checked = showProgressEnabled,
-                onCheckedChange = onShowProgressToggle
+                checked = state.showProgressEnabled,
+                onCheckedChange = actions::onShowProgressToggle
             )
 
-            AnimatedVisibility(visible = showProgressEnabled) {
+            AnimatedVisibility(visible = state.showProgressEnabled) {
                 SwitchPreference(
                     modifier = Modifier.searchHighlightTarget("dyn_progress_color"),
                     title = stringResource(R.string.title_progress_color),
                     summary = stringResource(R.string.summary_progress_color),
-                    checked = progressColorEnabled,
-                    onCheckedChange = onProgressColorToggle
+                    checked = state.progressColorEnabled,
+                    onCheckedChange = actions::onProgressColorToggle
                 )
             }
 
             SwitchPreference(
                 modifier = Modifier.searchHighlightTarget("dyn_show_album_art"),
                 title = stringResource(R.string.title_show_album_art),
-                checked = showAlbumArtEnabled,
-                onCheckedChange = onShowAlbumArtToggle
+                checked = state.showAlbumArtEnabled,
+                onCheckedChange = actions::onShowAlbumArtToggle
             )
 
             val focusStyleOptions = remember { listOf("OS2", "OS3") }
-            AnimatedVisibility(visible = notificationType == 1) {
+            AnimatedVisibility(visible = state.notificationType == 1) {
                 AdaptiveOverlayDropdownPreference(
                     modifier = Modifier.searchHighlightTarget("dyn_focus_style"),
                     title = stringResource(R.string.title_focus_style),
                     items = focusStyleOptions,
-                    selectedIndex = 1 - focusNotificationType,
+                    selectedIndex = 1 - state.focusNotificationType,
                     onSelectedIndexChange = { index ->
-                        onFocusNotificationTypeChange(1 - index)
+                        actions.onFocusNotificationTypeChange(1 - index)
                     }
                 )
             }
@@ -314,51 +342,16 @@ fun LazyListScope.configSections(
                 modifier = Modifier.searchHighlightTarget("dyn_song_info"),
                 title = stringResource(R.string.title_song_info),
                 items = normalTitleOptions,
-                selectedIndex = normalNotificationTitleStyle,
-                onSelectedIndexChange = onNormalNotificationTitleStyleChange
+                selectedIndex = state.normalNotificationTitleStyle,
+                onSelectedIndexChange = actions::onNormalNotificationTitleStyleChange
             )
 
-            AnimatedVisibility(visible = notificationType == 1) {
+            AnimatedVisibility(visible = state.notificationType == 1) {
                 SwitchPreference(
                     title = stringResource(R.string.title_song_info_highlight_color),
-                    checked = songInfoHighlightColorEnabled,
-                    onCheckedChange = onSongInfoHighlightColorToggle
+                    checked = state.songInfoHighlightColorEnabled,
+                    onCheckedChange = actions::onSongInfoHighlightColorToggle
                 )
-            }
-        }
-    }
-
-    // Advanced Features
-    item(key = "advanced_features_title") {
-        SmallTitle(text = stringResource(R.string.title_advanced_features))
-    }
-
-    item(key = "advanced_features_content") {
-        Card(
-            modifier = Modifier
-                .padding(horizontal = 12.dp)
-                .padding(bottom = 12.dp)
-                .fillMaxWidth()
-        ) {
-            Column {
-                ArrowPreference(
-                    title = stringResource(R.string.title_autostart),
-                    onClick = onAutostartClick
-                )
-                ArrowPreference(
-                    title = stringResource(R.string.title_battery_optimization),
-                    onClick = onBatteryOptimizationClick
-                )
-                AnimatedVisibility(visible = notificationType == 1) {
-                    SwitchPreference(
-                        modifier = Modifier.searchHighlightTarget("dyn_bypass_limit"),
-                        title = stringResource(R.string.title_bypass_focus_limit),
-                        summary = stringResource(R.string.summary_bypass_focus_limit),
-                        checked = bypassFocusLimitEnabled,
-                        onCheckedChange = onBypassFocusLimitToggle
-                    )
-                }
-
             }
         }
     }

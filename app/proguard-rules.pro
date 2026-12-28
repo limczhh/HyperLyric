@@ -6,7 +6,7 @@
 }
 
 # --- Shizuku User Service ---
--keep,allowoptimization class com.lidesheng.hyperlyric.service.utils.shizuku.PrivilegedServiceImpl {
+-keep,allowoptimization class com.lidesheng.hyperlyric.utils.shizuku.PrivilegedServiceImpl {
     public <init>();
 }
 

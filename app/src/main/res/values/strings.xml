@@ -266,11 +266,8 @@
 
     <!-- ———————————————————————— DynamicIslandNotificationPage ———————————————————————— -->
     <string name="title_service_lyric_source">歌词源</string>
-    <string name="option_service_lyric_source_auto">metadata（自动）</string>
+    <string name="option_service_lyric_source_auto">metadata</string>
     <string name="option_service_lyric_source_online">在线歌词（实验性功能）</string>
-    <string name="option_service_lyric_source_lyricinfo">metadata.lyricInfo</string>
-    <string name="option_service_lyric_source_lyric">metadata.LYRIC</string>
-    <string name="option_service_lyric_source_title">metadata.Title</string>
     <string name="dialog_add_whitelist_title">输入应用包名</string>
     <string name="dialog_add_whitelist_hint">例如 com.netease.cloudmusic</string>
     <string name="save">保存</string>

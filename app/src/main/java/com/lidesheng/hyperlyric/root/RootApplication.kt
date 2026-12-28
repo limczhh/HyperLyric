@@ -2,7 +2,7 @@ package com.lidesheng.hyperlyric.root
 
 import android.app.Application
 import android.content.Context
-import com.lidesheng.hyperlyric.service.FairMemoryReceiver
+import com.lidesheng.hyperlyric.utils.FairMemoryReceiver
 import com.lidesheng.hyperlyric.common.FloatPreferencePolicy
 import com.lidesheng.hyperlyric.common.PrefsBridge
 import com.lidesheng.hyperlyric.common.SyllablePreferencePolicy

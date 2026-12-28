@@ -49,6 +49,14 @@ enum class SearchPageGroup(
         Route.DynamicIslandNotification,
         R.string.title_dynamic_island_lyrics,
     ),
+    DYNAMIC_ISLAND_NOTIFICATION_SETTINGS(
+        Route.DynamicIslandNotificationSettings,
+        R.string.title_notification_settings,
+    ),
+    DYNAMIC_ISLAND_NOTIFICATION_WHITELIST(
+        Route.DynamicIslandNotificationWhitelist,
+        R.string.title_lyric_whitelist,
+    ),
     APP_SETTINGS(Route.Settings, R.string.title_settings_page),
     THEME_SETTINGS(Route.ThemeSettings, R.string.title_theme_settings),
     ABOUT_HELP(Route.Help, R.string.title_help),
@@ -386,17 +394,17 @@ object SettingsSearchIndex {
         pageEntry("dyn_notif_page", SearchPageGroup.DYNAMIC_ISLAND_NOTIFICATION, pathResIds = listOf(special, dyn))
         entry("dyn_source", SearchPageGroup.DYNAMIC_ISLAND_NOTIFICATION, R.string.title_service_lyric_source, listOf(special, dyn, R.string.title_service_lyric_source))
         entry("dyn_type", SearchPageGroup.DYNAMIC_ISLAND_NOTIFICATION, R.string.title_notification_type, listOf(special, dyn, R.string.title_notification_type))
-        entry("dyn_left_icon", SearchPageGroup.DYNAMIC_ISLAND_NOTIFICATION, R.string.title_island_left_icon, listOf(special, dyn, R.string.title_island_left_icon))
-        entry("dyn_disable_split", SearchPageGroup.DYNAMIC_ISLAND_NOTIFICATION, R.string.title_disable_lyric_split, listOf(special, dyn, R.string.title_disable_lyric_split))
-        entry("dyn_highlight_color", SearchPageGroup.DYNAMIC_ISLAND_NOTIFICATION, R.string.title_lyric_highlight_color, listOf(special, dyn, R.string.title_lyric_highlight_color))
-        entry("dyn_limit_width", SearchPageGroup.DYNAMIC_ISLAND_NOTIFICATION, R.string.title_limit_width, listOf(special, dyn, R.string.title_limit_width))
-        entry("dyn_focus_show", SearchPageGroup.DYNAMIC_ISLAND_NOTIFICATION, R.string.title_focus_show_notification, listOf(special, dyn, R.string.title_focus_show_notification))
-        entry("dyn_notif_click", SearchPageGroup.DYNAMIC_ISLAND_NOTIFICATION, R.string.title_notification_click, listOf(special, dyn, R.string.title_notification_click))
-        entry("dyn_show_progress", SearchPageGroup.DYNAMIC_ISLAND_NOTIFICATION, R.string.title_show_progress, listOf(special, dyn, R.string.title_show_progress))
-        entry("dyn_progress_color", SearchPageGroup.DYNAMIC_ISLAND_NOTIFICATION, R.string.title_progress_color, listOf(special, dyn, R.string.title_progress_color))
-        entry("dyn_show_album_art", SearchPageGroup.DYNAMIC_ISLAND_NOTIFICATION, R.string.title_show_album_art, listOf(special, dyn, R.string.title_show_album_art))
-        entry("dyn_focus_style", SearchPageGroup.DYNAMIC_ISLAND_NOTIFICATION, R.string.title_focus_style, listOf(special, dyn, R.string.title_focus_style))
-        entry("dyn_song_info", SearchPageGroup.DYNAMIC_ISLAND_NOTIFICATION, R.string.title_song_info, listOf(special, dyn, R.string.title_song_info))
+        entry("dyn_left_icon", SearchPageGroup.DYNAMIC_ISLAND_NOTIFICATION_SETTINGS, R.string.title_island_left_icon, listOf(special, dyn, R.string.title_notification_settings, R.string.title_island_left_icon))
+        entry("dyn_disable_split", SearchPageGroup.DYNAMIC_ISLAND_NOTIFICATION_SETTINGS, R.string.title_disable_lyric_split, listOf(special, dyn, R.string.title_notification_settings, R.string.title_disable_lyric_split))
+        entry("dyn_highlight_color", SearchPageGroup.DYNAMIC_ISLAND_NOTIFICATION_SETTINGS, R.string.title_lyric_highlight_color, listOf(special, dyn, R.string.title_notification_settings, R.string.title_lyric_highlight_color))
+        entry("dyn_limit_width", SearchPageGroup.DYNAMIC_ISLAND_NOTIFICATION_SETTINGS, R.string.title_limit_width, listOf(special, dyn, R.string.title_notification_settings, R.string.title_limit_width))
+        entry("dyn_focus_show", SearchPageGroup.DYNAMIC_ISLAND_NOTIFICATION_SETTINGS, R.string.title_focus_show_notification, listOf(special, dyn, R.string.title_notification_settings, R.string.title_focus_show_notification))
+        entry("dyn_notif_click", SearchPageGroup.DYNAMIC_ISLAND_NOTIFICATION_SETTINGS, R.string.title_notification_click, listOf(special, dyn, R.string.title_notification_settings, R.string.title_notification_click))
+        entry("dyn_show_progress", SearchPageGroup.DYNAMIC_ISLAND_NOTIFICATION_SETTINGS, R.string.title_show_progress, listOf(special, dyn, R.string.title_notification_settings, R.string.title_show_progress))
+        entry("dyn_progress_color", SearchPageGroup.DYNAMIC_ISLAND_NOTIFICATION_SETTINGS, R.string.title_progress_color, listOf(special, dyn, R.string.title_notification_settings, R.string.title_progress_color))
+        entry("dyn_show_album_art", SearchPageGroup.DYNAMIC_ISLAND_NOTIFICATION_SETTINGS, R.string.title_show_album_art, listOf(special, dyn, R.string.title_notification_settings, R.string.title_show_album_art))
+        entry("dyn_focus_style", SearchPageGroup.DYNAMIC_ISLAND_NOTIFICATION_SETTINGS, R.string.title_focus_style, listOf(special, dyn, R.string.title_notification_settings, R.string.title_focus_style))
+        entry("dyn_song_info", SearchPageGroup.DYNAMIC_ISLAND_NOTIFICATION_SETTINGS, R.string.title_song_info, listOf(special, dyn, R.string.title_notification_settings, R.string.title_song_info))
         entry("dyn_bypass_limit", SearchPageGroup.DYNAMIC_ISLAND_NOTIFICATION, R.string.title_bypass_focus_limit, listOf(special, dyn, R.string.title_bypass_focus_limit))
         entry("dyn_whitelist", SearchPageGroup.DYNAMIC_ISLAND_NOTIFICATION, R.string.title_lyric_whitelist, listOf(special, dyn, R.string.title_lyric_whitelist))
 

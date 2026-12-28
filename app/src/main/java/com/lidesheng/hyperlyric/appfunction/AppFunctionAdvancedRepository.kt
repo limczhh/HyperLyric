@@ -1602,7 +1602,7 @@ internal class AppFunctionAdvancedRepository(
             applied += "bypassFocusNotificationLimit"
         }
         serviceLyricSource?.let {
-            requireRange(it, ServiceConstants.LYRIC_SOURCE_AUTO, ServiceConstants.LYRIC_SOURCE_TITLE, "serviceLyricSource")
+            requireRange(it, ServiceConstants.LYRIC_SOURCE_METADATA, ServiceConstants.LYRIC_SOURCE_ONLINE, "serviceLyricSource")
             editor.putInt(ServiceConstants.KEY_SERVICE_LYRIC_SOURCE, it)
             applied += "serviceLyricSource"
         }

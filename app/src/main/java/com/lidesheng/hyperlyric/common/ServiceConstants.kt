@@ -25,11 +25,12 @@ object ServiceConstants {
     const val KEY_NOTIFICATION_FOCUS_SHOW = "key_notification_focus_show"
 
     // ================= LYRIC SOURCE TYPES =================
-    const val LYRIC_SOURCE_AUTO = 0
+    const val LYRIC_SOURCE_METADATA = 0
     const val LYRIC_SOURCE_ONLINE = 1
-    const val LYRIC_SOURCE_LYRIC_INFO = 2
-    const val LYRIC_SOURCE_LRC = 3
-    const val LYRIC_SOURCE_TITLE = 4
+
+    fun normalizeLyricSource(value: Int): Int {
+        return if (value == LYRIC_SOURCE_ONLINE) LYRIC_SOURCE_ONLINE else LYRIC_SOURCE_METADATA
+    }
 
     // ================= DEFAULTS =================
     const val DEFAULT_NOTIFICATION_TYPE = 0

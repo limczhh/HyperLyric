@@ -6,11 +6,12 @@ import android.graphics.Color
 import android.graphics.Paint
 import android.graphics.Typeface
 import android.service.notification.NotificationListenerService
-import com.lidesheng.hyperlyric.service.utils.LyricSplitter
-import com.lidesheng.hyperlyric.service.lyric.ConfigRepository
-import com.lidesheng.hyperlyric.service.lyric.DynamicLyricData
-import com.lidesheng.hyperlyric.service.source.AppLyricSink
-import com.lidesheng.hyperlyric.service.source.MetadataSource
+import com.lidesheng.hyperlyric.feature.notification.LyricSplitter
+import com.lidesheng.hyperlyric.feature.lyric.ConfigRepository
+import com.lidesheng.hyperlyric.feature.lyric.DynamicLyricData
+import com.lidesheng.hyperlyric.feature.notification.AppLyricSink
+import com.lidesheng.hyperlyric.feature.notification.NotificationPresenter
+import com.lidesheng.hyperlyric.feature.media.MetadataSource
 import com.lidesheng.hyperlyric.utils.LogManager
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers

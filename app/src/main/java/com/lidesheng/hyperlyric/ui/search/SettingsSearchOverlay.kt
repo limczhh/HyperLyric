@@ -357,6 +357,8 @@ private fun searchDisplayCategory(group: SearchPageGroup): SearchDisplayCategory
 
     SearchPageGroup.SPECIAL_FEATURES,
     SearchPageGroup.DYNAMIC_ISLAND_NOTIFICATION,
+    SearchPageGroup.DYNAMIC_ISLAND_NOTIFICATION_SETTINGS,
+    SearchPageGroup.DYNAMIC_ISLAND_NOTIFICATION_WHITELIST,
     -> SearchDisplayCategory.SPECIAL_FEATURES
 
     SearchPageGroup.APP_SETTINGS,
