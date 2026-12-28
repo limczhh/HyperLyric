@@ -36,6 +36,10 @@ import com.lidesheng.hyperlyric.common.UIConstants
 import com.lidesheng.hyperlyric.utils.ShellUtils
 import com.lidesheng.hyperlyric.ui.component.dialog.SimpleDialog
 import com.lidesheng.hyperlyric.ui.navigation.LocalNavigator
+import com.lidesheng.hyperlyric.ui.navigation.Route
+import com.lidesheng.hyperlyric.ui.search.SearchHighlightState
+import com.lidesheng.hyperlyric.ui.search.rememberSearchHighlightController
+import com.lidesheng.hyperlyric.ui.search.ProvideSearchHighlight
 import com.lidesheng.hyperlyric.ui.component.BlurredBar
 import com.lidesheng.hyperlyric.ui.utils.pageScrollModifiers
 import com.lidesheng.hyperlyric.ui.utils.rememberBlurBackdrop
@@ -295,6 +299,58 @@ fun NotificationCenterMediaCardPage() {
     val backgroundListState = rememberLazyListState()
     val elementListState = rememberLazyListState()
     val layoutListState = rememberLazyListState()
+    val pendingHighlightId = remember {
+        SearchHighlightState.peekFor(Route.NotificationMediaCardSettings)?.settingId
+    }
+    val highlightTargetPage = when (pendingHighlightId) {
+        "mcn_bg_style", "mcn_bg_theme", "mcn_ambient_flow", "mcn_remove_flow_pause",
+        "mcn_soft_tone", "mcn_color_anim", "mcn_bg_blur", "mcn_auto_invert" -> 0
+        "mcn_cover_style", "mcn_hide_source", "mcn_hide_shadow", "mcn_disable_flip",
+        "mcn_hide_device", "mcn_hide_actions", "mcn_hide_time", "mcn_progress_style",
+        "mcn_progress_glow", "mcn_thumb_style" -> 1
+        "mcn_layout_style", "mcn_align_left", "mcn_action_order" -> 2
+        else -> pagerState.currentPage
+    }
+    val highlightTargetListState = when (highlightTargetPage) {
+        0 -> backgroundListState
+        1 -> elementListState
+        else -> layoutListState
+    }
+    val highlight = rememberSearchHighlightController(
+        route = Route.NotificationMediaCardSettings,
+        listState = highlightTargetListState,
+        itemIndexForSetting = { id ->
+            when (id) {
+                "mcn_align_left", "mcn_action_order" -> 2
+                else -> 0
+            }
+        },
+        isSettingCollapsed = { id ->
+            when (id) {
+                "mcn_progress_glow" ->
+                    notificationProgressStyle != RootConstants.NOTIFICATION_MEDIA_PROGRESS_STYLE_DEFAULT
+                "mcn_thumb_style" ->
+                    notificationProgressStyle != RootConstants.NOTIFICATION_MEDIA_PROGRESS_STYLE_WAVE
+                "mcn_bg_theme", "mcn_ambient_flow" ->
+                    notificationBackgroundStyle != RootConstants.NOTIFICATION_MEDIA_BACKGROUND_STYLE_DEFAULT
+                "mcn_remove_flow_pause" ->
+                    notificationBackgroundStyle != RootConstants.NOTIFICATION_MEDIA_BACKGROUND_STYLE_DEFAULT ||
+                        notificationAmbientFlowMode == RootConstants.NOTIFICATION_MEDIA_AMBIENT_FLOW_MODE_DISABLED
+                "mcn_soft_tone" ->
+                    notificationBackgroundStyle != RootConstants.NOTIFICATION_MEDIA_BACKGROUND_STYLE_SOFT_COVER
+                "mcn_color_anim" ->
+                    notificationBackgroundStyle == RootConstants.NOTIFICATION_MEDIA_BACKGROUND_STYLE_DEFAULT
+                "mcn_bg_blur" ->
+                    notificationBackgroundStyle != RootConstants.NOTIFICATION_MEDIA_BACKGROUND_STYLE_BLURRED_COVER
+                "mcn_auto_invert" ->
+                    notificationBackgroundStyle != RootConstants.NOTIFICATION_MEDIA_BACKGROUND_STYLE_LINEAR_GRADIENT
+                else -> false
+            }
+        },
+        onPrepareSetting = {
+            navPagerState.scrollToPage(highlightTargetPage)
+        },
+    )
     val isContentScrolled by remember(pagerState, backgroundListState, elementListState, layoutListState) {
         derivedStateOf {
             val activeState = when (pagerState.currentPage) {
@@ -395,13 +451,15 @@ fun NotificationCenterMediaCardPage() {
                 val topPadding = innerPadding.calculateTopPadding()
                 val bottomPadding = innerPadding.calculateBottomPadding()
                 val contentPadding = pageContentPadding(innerPadding, extraBottom = 16.dp)
+                ProvideSearchHighlight(if (page == highlightTargetPage) highlight else null) {
                 LazyColumn(
                     state = listState,
-                    modifier = Modifier.pageScrollModifiers(
-                        enableScrollEndHaptic = true,
-                        showTopAppBar = true,
-                        topAppBarScrollBehavior = topAppBarScrollBehavior
-                    ),
+                    modifier = Modifier
+                        .pageScrollModifiers(
+                            enableScrollEndHaptic = true,
+                            showTopAppBar = true,
+                            topAppBarScrollBehavior = topAppBarScrollBehavior
+                        ),
                     contentPadding = contentPadding
                 ) {
                     when (page) {
@@ -724,6 +782,7 @@ fun NotificationCenterMediaCardPage() {
                             )
                         }
                     }
+                }
                 }
             }
         }

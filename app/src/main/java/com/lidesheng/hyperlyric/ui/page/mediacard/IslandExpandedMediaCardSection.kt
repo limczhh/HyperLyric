@@ -22,6 +22,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.lidesheng.hyperlyric.R
+import com.lidesheng.hyperlyric.ui.search.searchHighlightTarget
 import com.lidesheng.hyperlyric.common.RootConstants
 import top.yukonga.miuix.kmp.basic.BasicComponent
 import top.yukonga.miuix.kmp.basic.Card
@@ -74,6 +75,7 @@ fun LazyListScope.islandExpandedMediaElementSection(
                     RootConstants.ISLAND_EXPANDED_MEDIA_COVER_STYLE_HIDDEN
                 )
                 AdaptiveOverlayDropdownPreference(
+                    modifier = Modifier.searchHighlightTarget("mci_cover_style"),
                     title = stringResource(R.string.title_audio_cover_style),
                     items = listOf(
                         stringResource(R.string.option_audio_cover_style_default),
@@ -87,11 +89,13 @@ fun LazyListScope.islandExpandedMediaElementSection(
                     }
                 )
                 SwitchPreference(
+                    modifier = Modifier.searchHighlightTarget("mci_hide_source"),
                     title = stringResource(R.string.title_hide_audio_cover_source),
                     checked = hideCoverSource,
                     onCheckedChange = onHideCoverSourceChange
                 )
                 SwitchPreference(
+                    modifier = Modifier.searchHighlightTarget("mci_disable_flip"),
                     title = stringResource(R.string.title_disable_media_cover_flip),
                     checked = disableCoverFlip,
                     onCheckedChange = onDisableCoverFlipChange
@@ -105,16 +109,19 @@ fun LazyListScope.islandExpandedMediaElementSection(
                     .fillMaxWidth()
             ) {
                 SwitchPreference(
+                    modifier = Modifier.searchHighlightTarget("mci_hide_device"),
                     title = stringResource(R.string.title_hide_media_device_switch),
                     checked = hideDeviceSwitch,
                     onCheckedChange = onHideDeviceSwitchChange
                 )
                 SwitchPreference(
+                    modifier = Modifier.searchHighlightTarget("mci_hide_actions"),
                     title = stringResource(R.string.title_hide_media_custom_actions),
                     checked = hideCustomActions,
                     onCheckedChange = onHideCustomActionsChange
                 )
                 SwitchPreference(
+                    modifier = Modifier.searchHighlightTarget("mci_hide_time"),
                     title = stringResource(R.string.title_hide_media_time),
                     checked = hideTime,
                     onCheckedChange = onHideTimeChange
@@ -132,6 +139,7 @@ fun LazyListScope.islandExpandedMediaElementSection(
                     RootConstants.ISLAND_EXPANDED_MEDIA_PROGRESS_STYLE_WAVE
                 )
                 AdaptiveOverlayDropdownPreference(
+                    modifier = Modifier.searchHighlightTarget("mci_progress_style"),
                     title = stringResource(R.string.title_media_progress_style),
                     items = listOf(
                         stringResource(R.string.option_media_progress_style_default),
@@ -148,6 +156,7 @@ fun LazyListScope.islandExpandedMediaElementSection(
                 ) {
                     Column {
                         SwitchPreference(
+                            modifier = Modifier.searchHighlightTarget("mci_progress_glow"),
                             title = stringResource(R.string.title_media_progress_head_glow),
                             checked = progressHeadGlow,
                             onCheckedChange = onProgressHeadGlowChange
@@ -165,6 +174,7 @@ fun LazyListScope.islandExpandedMediaElementSection(
                             RootConstants.ISLAND_EXPANDED_MEDIA_THUMB_STYLE_HIDDEN
                         )
                         AdaptiveOverlayDropdownPreference(
+                            modifier = Modifier.searchHighlightTarget("mci_thumb_style"),
                             title = stringResource(R.string.title_media_thumb_style),
                             items = listOf(
                                 stringResource(R.string.option_media_thumb_style_default),
@@ -217,6 +227,7 @@ fun LazyListScope.islandExpandedMediaBackgroundSection(
                 RootConstants.ISLAND_EXPANDED_MEDIA_BACKGROUND_STYLE_SOFT_COVER
             )
             AdaptiveOverlayDropdownPreference(
+                modifier = Modifier.searchHighlightTarget("mci_bg_style"),
                 title = stringResource(R.string.title_notification_media_background_style),
                 items = listOf(
                     stringResource(R.string.option_notification_media_background_default),
@@ -241,6 +252,7 @@ fun LazyListScope.islandExpandedMediaBackgroundSection(
                         RootConstants.MEDIA_CARD_THEME_ALWAYS_DARK
                     )
                     AdaptiveOverlayDropdownPreference(
+                        modifier = Modifier.searchHighlightTarget("mci_bg_theme"),
                         title = stringResource(R.string.title_media_card_background_theme),
                         items = listOf(
                             stringResource(R.string.option_media_card_theme_follow_system),
@@ -259,6 +271,7 @@ fun LazyListScope.islandExpandedMediaBackgroundSection(
                         RootConstants.ISLAND_EXPANDED_MEDIA_AMBIENT_FLOW_MODE_DISABLED
                     )
                     AdaptiveOverlayDropdownPreference(
+                        modifier = Modifier.searchHighlightTarget("mci_ambient_flow"),
                         title = stringResource(R.string.title_island_media_ambient_flow_mode),
                         items = listOf(
                             stringResource(R.string.option_island_media_ambient_flow_default),
@@ -276,6 +289,7 @@ fun LazyListScope.islandExpandedMediaBackgroundSection(
                                 RootConstants.ISLAND_EXPANDED_MEDIA_AMBIENT_FLOW_MODE_DISABLED
                     ) {
                         SwitchPreference(
+                            modifier = Modifier.searchHighlightTarget("mci_remove_flow_pause"),
                             title = stringResource(
                                 R.string.title_media_remove_ambient_flow_on_pause
                             ),
@@ -298,6 +312,7 @@ fun LazyListScope.islandExpandedMediaBackgroundSection(
                                 RootConstants.MEDIA_SOFT_COVER_TONE_DARK
                             )
                             AdaptiveOverlayDropdownPreference(
+                                modifier = Modifier.searchHighlightTarget("mci_soft_tone"),
                                 title = stringResource(R.string.title_media_soft_cover_tone),
                                 items = listOf(
                                     stringResource(
@@ -314,6 +329,7 @@ fun LazyListScope.islandExpandedMediaBackgroundSection(
                         }
                     }
                     SwitchPreference(
+                        modifier = Modifier.searchHighlightTarget("mci_color_anim"),
                         title = stringResource(
                             R.string.title_notification_media_background_color_animation
                         ),
@@ -329,6 +345,7 @@ fun LazyListScope.islandExpandedMediaBackgroundSection(
                                 mutableIntStateOf(backgroundBlur)
                             }
                             BasicComponent(
+                                modifier = Modifier.searchHighlightTarget("mci_bg_blur"),
                                 title = stringResource(
                                     R.string.title_notification_media_background_blur
                                 ),
@@ -361,6 +378,7 @@ fun LazyListScope.islandExpandedMediaBackgroundSection(
                     ) {
                         Column {
                             SwitchPreference(
+                                modifier = Modifier.searchHighlightTarget("mci_auto_invert"),
                                 title = stringResource(
                                     R.string.title_notification_media_background_auto_invert
                                 ),
@@ -393,6 +411,7 @@ fun LazyListScope.islandExpandedMediaLayoutSection(
                 .fillMaxWidth()
         ) {
             AdaptiveOverlayDropdownPreference(
+                modifier = Modifier.searchHighlightTarget("mci_layout_style"),
                 title = stringResource(R.string.title_notification_media_layout_style),
                 items = listOf(
                     stringResource(R.string.option_notification_media_layout_system),
@@ -476,6 +495,7 @@ fun LazyListScope.islandExpandedMediaLayoutSection(
             ) {
 
                 SwitchPreference(
+                    modifier = Modifier.searchHighlightTarget("mci_align_left"),
                     title = stringResource(R.string.title_media_action_align_left),
                     checked = actionAlignLeft,
                     onCheckedChange = onActionAlignLeftChange
@@ -487,6 +507,7 @@ fun LazyListScope.islandExpandedMediaLayoutSection(
                     RootConstants.ISLAND_EXPANDED_MEDIA_ACTION_ORDER_PLAY_LEFT
                 )
                 AdaptiveOverlayDropdownPreference(
+                    modifier = Modifier.searchHighlightTarget("mci_action_order"),
                     title = stringResource(R.string.title_media_action_order),
                     items = listOf(
                         stringResource(R.string.option_media_action_order_default),

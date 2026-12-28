@@ -11,6 +11,9 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import com.lidesheng.hyperlyric.R
+import androidx.compose.foundation.lazy.rememberLazyListState
+import com.lidesheng.hyperlyric.ui.navigation.Route
+import com.lidesheng.hyperlyric.ui.search.rememberSearchHighlightController
 import com.lidesheng.hyperlyric.common.RootConstants
 import com.lidesheng.hyperlyric.common.SyllablePreferencePolicy
 import com.lidesheng.hyperlyric.common.UIConstants
@@ -202,7 +205,29 @@ fun VerbatimLyricPage() {
         }
     )
 
-    XposedLyricSettingPage(title = stringResource(id = R.string.title_verbatim_lyric)) {
+    val lazyListState = rememberLazyListState()
+    val highlight = rememberSearchHighlightController(
+        route = Route.VerbatimLyric,
+        listState = lazyListState,
+        itemIndexForSetting = { 0 },
+        isSettingCollapsed = { id ->
+            when (id) {
+                "vl_highlight_opacity", "vl_gradient", "vl_motion" ->
+                    wordEffect != RootConstants.WORD_EFFECT_HIGHLIGHT
+                "vl_cjk_lift", "vl_cjk_wave", "vl_latin_lift", "vl_latin_wave" ->
+                    wordEffect != RootConstants.WORD_EFFECT_HIGHLIGHT || !wordMotionEnabled || !geekMode
+                "vl_reveal_anim", "vl_anim_speed" ->
+                    wordEffect != RootConstants.WORD_EFFECT_REVEAL
+                else -> false
+            }
+        },
+    )
+
+    XposedLyricSettingPage(
+        title = stringResource(id = R.string.title_verbatim_lyric),
+        lazyListState = lazyListState,
+        highlightController = highlight,
+    ) {
         verbatimLyricSections(
             wordEffect = wordEffect,
             onWordEffectChange = {

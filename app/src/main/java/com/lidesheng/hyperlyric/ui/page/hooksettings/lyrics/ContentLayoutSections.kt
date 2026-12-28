@@ -26,6 +26,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.lidesheng.hyperlyric.R
 import com.lidesheng.hyperlyric.common.MusicInfoLayoutPolicy
+import com.lidesheng.hyperlyric.ui.search.searchHighlightTarget
 import com.lidesheng.hyperlyric.common.RootConstants
 import com.lidesheng.hyperlyric.lyric.policy.LyricContentDisplayPolicy
 import com.lidesheng.hyperlyric.lyric.policy.LyricContentDisplaySettings
@@ -179,6 +180,7 @@ internal fun LazyListScope.musicInfoSettingsSections(
         ) {
             Column {
                 AdaptiveOverlayDropdownPreference(
+                    modifier = Modifier.searchHighlightTarget("mi_alignment"),
                     title = stringResource(id = R.string.title_content_layout_alignment),
                     items = ContentLayoutAlignment.values().map { alignment ->
                         stringResource(id = alignment.labelRes)
@@ -192,6 +194,7 @@ internal fun LazyListScope.musicInfoSettingsSections(
                 )
                 if (geekMode) {
                     SwitchPreference(
+                        modifier = Modifier.searchHighlightTarget("mi_hide_alias"),
                         title = stringResource(id = R.string.title_hide_title_alias),
                         summary = stringResource(id = R.string.summary_hide_title_alias),
                         checked = hideTitleAlias,
@@ -210,12 +213,14 @@ internal fun LazyListScope.musicInfoSettingsSections(
         ) {
             Column {
                 ContentLayoutLine(
+                    modifier = Modifier.searchHighlightTarget("mi_first_line"),
                     title = stringResource(id = R.string.title_content_layout_first_line),
                     fields = firstLine,
                     separator = separator,
                     onEditField = { onEditField(0) }
                 )
                 ContentLayoutLine(
+                    modifier = Modifier.searchHighlightTarget("mi_second_line"),
                     title = stringResource(id = R.string.title_content_layout_second_line),
                     fields = secondLine,
                     separator = separator,
@@ -223,6 +228,7 @@ internal fun LazyListScope.musicInfoSettingsSections(
                 )
                 if (geekMode) {
                     AdaptiveOverlayDropdownPreference(
+                        modifier = Modifier.searchHighlightTarget("mi_separator"),
                         title = stringResource(id = R.string.title_content_layout_separator),
                         summary = stringResource(id = R.string.summary_content_layout_separator),
                         items = ContentLayoutSeparator.values().map { separatorOption ->
@@ -249,11 +255,13 @@ internal fun LazyListScope.musicInfoSettingsSections(
         ) {
             Column {
                 SwitchPreference(
+                    modifier = Modifier.searchHighlightTarget("mi_marquee_mode"),
                     title = stringResource(id = R.string.title_marquee_metadata_mode),
                     checked = marqueeMetadataMode,
                     onCheckedChange = onMarqueeMetadataModeChange
                 )
                 ArrowPreference(
+                    modifier = Modifier.searchHighlightTarget("mi_marquee_speed"),
                     title = stringResource(id = R.string.title_marquee_metadata_speed),
                     onClick = onMarqueeMetadataSpeedClick,
                     enabled = marqueeMetadataMode,
@@ -266,6 +274,7 @@ internal fun LazyListScope.musicInfoSettingsSections(
                     }
                 )
                 ArrowPreference(
+                    modifier = Modifier.searchHighlightTarget("mi_marquee_delay"),
                     title = stringResource(id = R.string.title_marquee_metadata_delay),
                     onClick = onMarqueeMetadataDelayClick,
                     enabled = marqueeMetadataMode,
@@ -278,12 +287,14 @@ internal fun LazyListScope.musicInfoSettingsSections(
                     }
                 )
                 SwitchPreference(
+                    modifier = Modifier.searchHighlightTarget("mi_marquee_infinite"),
                     title = stringResource(id = R.string.title_marquee_metadata_infinite),
                     checked = marqueeMetadataInfinite,
                     onCheckedChange = onMarqueeMetadataInfiniteChange,
                     enabled = marqueeMetadataMode
                 )
                 ArrowPreference(
+                    modifier = Modifier.searchHighlightTarget("mi_marquee_loop"),
                     title = stringResource(id = R.string.title_marquee_metadata_loop),
                     onClick = onMarqueeMetadataLoopClick,
                     enabled = marqueeMetadataMode,
@@ -361,6 +372,7 @@ internal fun LazyListScope.lyricContentSettingsSections(
         ) {
             Column {
                 AdaptiveOverlayDropdownPreference(
+                    modifier = Modifier.searchHighlightTarget("lc_alignment"),
                     title = stringResource(id = R.string.title_content_layout_alignment),
                     items = ContentLayoutAlignment.values().map { alignment ->
                         stringResource(id = alignment.labelRes)
@@ -373,6 +385,7 @@ internal fun LazyListScope.lyricContentSettingsSections(
                     }
                 )
                 SwitchPreference(
+                    modifier = Modifier.searchHighlightTarget("lc_auto_duet"),
                     title = stringResource(id = R.string.title_auto_duet),
                     summary = stringResource(id = R.string.summary_auto_duet),
                     checked = autoDuet,
@@ -410,6 +423,7 @@ internal fun LazyListScope.lyricContentSettingsSections(
                 )
                 HorizontalDivider(modifier = Modifier.padding(horizontal = 16.dp))
                 ArrowPreference(
+                    modifier = Modifier.searchHighlightTarget("lc_double_line_content"),
                     title = stringResource(id = R.string.title_double_line_content),
                     summary = displaySummary,
                     onClick = onEditLyricContent,
@@ -417,11 +431,13 @@ internal fun LazyListScope.lyricContentSettingsSections(
                 )
                 if (geekMode) {
                     SwitchPreference(
+                        modifier = Modifier.searchHighlightTarget("lc_only_secondary"),
                         title = stringResource(id = R.string.title_only_secondary_lyric),
                         checked = onlySecondary,
                         onCheckedChange = onOnlySecondaryChange
                     )
                     SwitchPreference(
+                        modifier = Modifier.searchHighlightTarget("lc_swap_secondary"),
                         title = stringResource(id = R.string.title_swap_secondary_lyric),
                         checked = swapSecondary,
                         onCheckedChange = onSwapSecondaryChange
@@ -458,6 +474,7 @@ internal fun LazyListScope.lyricContentSettingsSections(
         ) {
             Column {
                 AdaptiveOverlayDropdownPreference(
+                    modifier = Modifier.searchHighlightTarget("lc_behavior_after_pause"),
                     title = stringResource(id = R.string.title_behavior_after_pause),
                     items = afterPauseOptions,
                     selectedIndex = afterPauseBehavior.coerceIn(0, 1),
@@ -465,6 +482,7 @@ internal fun LazyListScope.lyricContentSettingsSections(
                 )
                 HorizontalDivider(modifier = Modifier.padding(horizontal = 16.dp))
                 AdaptiveOverlayDropdownPreference(
+                    modifier = Modifier.searchHighlightTarget("lc_placeholder_format"),
                     title = stringResource(id = R.string.title_placeholder_format),
                     items = placeholderOptions,
                     selectedIndex = placeholderFormat.coerceIn(
@@ -475,6 +493,7 @@ internal fun LazyListScope.lyricContentSettingsSections(
                 )
                 if (geekMode) {
                     ArrowPreference(
+                        modifier = Modifier.searchHighlightTarget("lc_placeholder_min_duration"),
                         title = stringResource(id = R.string.title_placeholder_min_duration),
                         summary = stringResource(id = R.string.summary_placeholder_min_duration),
                         endActions = {
@@ -488,12 +507,14 @@ internal fun LazyListScope.lyricContentSettingsSections(
                     )
                 }
                 SwitchPreference(
+                    modifier = Modifier.searchHighlightTarget("lc_long_interlude_countdown"),
                     title = stringResource(id = R.string.title_lyric_long_interlude_countdown),
                     checked = showLongInterludeCountdown,
                     onCheckedChange = onLongInterludeCountdownChange
                 )
                 if (geekMode) {
                     ArrowPreference(
+                        modifier = Modifier.searchHighlightTarget("lc_long_interlude_min_gap"),
                         title = stringResource(id = R.string.title_long_interlude_min_gap),
                         summary = stringResource(id = R.string.summary_long_interlude_min_gap),
                         endActions = {
@@ -507,6 +528,7 @@ internal fun LazyListScope.lyricContentSettingsSections(
                     )
                 }
                 SwitchPreference(
+                    modifier = Modifier.searchHighlightTarget("lc_preview"),
                     title = stringResource(id = R.string.title_lyric_preview),
                     summary = stringResource(id = R.string.summary_lyric_preview),
                     checked = lyricPreviewEnabled,
@@ -514,6 +536,7 @@ internal fun LazyListScope.lyricContentSettingsSections(
                 )
                 HorizontalDivider(modifier = Modifier.padding(horizontal = 16.dp))
                 AdaptiveOverlayDropdownPreference(
+                    modifier = Modifier.searchHighlightTarget("lc_no_lyrics_behavior"),
                     title = stringResource(id = R.string.title_no_lyrics_lyric_behavior),
                     items = lyricBehaviorOptions,
                     selectedIndex = noLyricsBehavior.coerceIn(
@@ -523,6 +546,7 @@ internal fun LazyListScope.lyricContentSettingsSections(
                     onSelectedIndexChange = onNoLyricsBehaviorChange
                 )
                 AdaptiveOverlayDropdownPreference(
+                    modifier = Modifier.searchHighlightTarget("lc_tail_timeout_behavior"),
                     title = stringResource(id = R.string.title_tail_timeout_behavior),
                     items = lyricBehaviorOptions,
                     selectedIndex = tailTimeoutBehavior.coerceIn(
@@ -535,6 +559,7 @@ internal fun LazyListScope.lyricContentSettingsSections(
                     visible = geekMode && tailTimeoutBehavior != RootConstants.TAIL_TIMEOUT_BEHAVIOR_KEEP
                 ) {
                     ArrowPreference(
+                        modifier = Modifier.searchHighlightTarget("lc_tail_timeout_delay"),
                         title = stringResource(id = R.string.title_tail_timeout_delay),
                         summary = stringResource(id = R.string.summary_tail_timeout_delay_brief),
                         endActions = {
@@ -562,6 +587,7 @@ internal fun LazyListScope.lyricContentSettingsSections(
         ) {
             Column {
                 SwitchPreference(
+                    modifier = Modifier.searchHighlightTarget("lc_marquee"),
                     title = stringResource(id = R.string.title_lyric_marquee),
                     summary = stringResource(id = R.string.summary_lyric_marquee),
                     checked = marqueeMode,
@@ -570,6 +596,7 @@ internal fun LazyListScope.lyricContentSettingsSections(
                 AnimatedVisibility(visible = marqueeMode) {
                     Column {
                         ArrowPreference(
+                            modifier = Modifier.searchHighlightTarget("lc_marquee_speed"),
                             title = stringResource(id = R.string.title_marquee_speed),
                             endActions = {
                                 Text(
@@ -581,6 +608,7 @@ internal fun LazyListScope.lyricContentSettingsSections(
                             onClick = onMarqueeSpeedClick
                         )
                         ArrowPreference(
+                            modifier = Modifier.searchHighlightTarget("lc_marquee_delay"),
                             title = stringResource(id = R.string.title_marquee_delay),
                             endActions = {
                                 Text(
@@ -592,11 +620,13 @@ internal fun LazyListScope.lyricContentSettingsSections(
                             onClick = onMarqueeDelayClick
                         )
                         SwitchPreference(
+                            modifier = Modifier.searchHighlightTarget("lc_infinite_loop"),
                             title = stringResource(id = R.string.title_infinite_loop),
                             checked = marqueeInfinite,
                             onCheckedChange = onMarqueeInfiniteChange
                         )
                         ArrowPreference(
+                            modifier = Modifier.searchHighlightTarget("lc_marquee_loop"),
                             title = stringResource(id = R.string.title_marquee_loop),
                             endActions = {
                                 Text(
@@ -608,6 +638,7 @@ internal fun LazyListScope.lyricContentSettingsSections(
                             onClick = onMarqueeLoopClick
                         )
                         SwitchPreference(
+                            modifier = Modifier.searchHighlightTarget("lc_stop_at_end"),
                             title = stringResource(id = R.string.title_stop_at_end),
                             checked = marqueeStopEnd,
                             onCheckedChange = onMarqueeStopEndChange
@@ -759,7 +790,9 @@ private fun ContentLayoutLine(
     title: String,
     fields: List<ContentLayoutField>,
     separator: ContentLayoutSeparator,
-    onEditField: () -> Unit
+    onEditField: () -> Unit,
+    modifier: Modifier = Modifier,
+    holdDownState: Boolean = false,
 ) {
     val fieldLabels = fields.map { field -> stringResource(id = field.labelRes) }
     val displaySummary = fieldLabels.takeIf { it.isNotEmpty() }?.joinToString(separator.value)
@@ -769,6 +802,7 @@ private fun ContentLayoutLine(
         title = title,
         summary = displaySummary,
         onClick = onEditField,
-        modifier = Modifier.fillMaxWidth()
+        holdDownState = holdDownState,
+        modifier = modifier.fillMaxWidth()
     )
 }

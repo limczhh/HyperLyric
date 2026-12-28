@@ -20,6 +20,10 @@ import com.lidesheng.hyperlyric.R
 import com.lidesheng.hyperlyric.common.PrefsBridge
 import com.lidesheng.hyperlyric.common.RootConstants
 import com.lidesheng.hyperlyric.ui.navigation.LocalNavigator
+import com.lidesheng.hyperlyric.ui.navigation.Route
+import com.lidesheng.hyperlyric.ui.search.rememberSearchHighlightController
+import com.lidesheng.hyperlyric.ui.search.ProvideSearchHighlight
+import com.lidesheng.hyperlyric.ui.search.searchHighlightTarget
 import com.lidesheng.hyperlyric.ui.component.BlurredBar
 import com.lidesheng.hyperlyric.ui.utils.pageScrollModifiers
 import com.lidesheng.hyperlyric.ui.utils.rememberBlurBackdrop
@@ -74,6 +78,20 @@ fun ControlCenterMediaCardPage() {
     val barColor = if (blurActive) Color.Transparent else MiuixTheme.colorScheme.surface
     val topAppBarScrollBehavior = MiuixScrollBehavior()
     val lazyListState = rememberLazyListState()
+    val highlight = rememberSearchHighlightController(
+        route = Route.ControlCenterMediaCardSettings,
+        listState = lazyListState,
+        itemIndexForSetting = { id ->
+            when (id) {
+                "mcc_cover_flip", "mcc_progress_glow" -> 0
+                "mcc_immersive", "mcc_custom_actions" -> 1
+                else -> null
+            }
+        },
+        isSettingCollapsed = { id ->
+            id == "mcc_custom_actions" && !immersiveCoverLayout
+        },
+    )
 
     Scaffold(
         topBar = {
@@ -100,13 +118,15 @@ fun ControlCenterMediaCardPage() {
         val contentPadding = pageContentPadding(padding, extraBottom = 16.dp)
 
         Box(modifier = if (backdrop != null) Modifier.layerBackdrop(backdrop) else Modifier) {
+            ProvideSearchHighlight(highlight) {
             LazyColumn(
                 state = lazyListState,
-                modifier = Modifier.pageScrollModifiers(
-                    enableScrollEndHaptic = true,
-                    showTopAppBar = true,
-                    topAppBarScrollBehavior = topAppBarScrollBehavior
-                ),
+                modifier = Modifier
+                    .pageScrollModifiers(
+                        enableScrollEndHaptic = true,
+                        showTopAppBar = true,
+                        topAppBarScrollBehavior = topAppBarScrollBehavior
+                    ),
                 contentPadding = contentPadding
             ) {
                 item(key = "control_center_media_effects") {
@@ -117,6 +137,7 @@ fun ControlCenterMediaCardPage() {
                             .fillMaxWidth()
                     ) {
                         AdaptiveOverlayDropdownPreference(
+                            modifier = Modifier.searchHighlightTarget("mcc_cover_flip"),
                             title = stringResource(R.string.title_media_cover_flip_animation),
                             items = listOf(
                                 stringResource(R.string.monet_default),
@@ -130,6 +151,7 @@ fun ControlCenterMediaCardPage() {
                             }
                         )
                         SwitchPreference(
+                            modifier = Modifier.searchHighlightTarget("mcc_progress_glow"),
                             title = stringResource(id = R.string.title_media_progress_head_glow),
                             summary = stringResource(id = R.string.summary_media_progress_head_glow),
                             checked = progressHeadGlow,
@@ -151,6 +173,7 @@ fun ControlCenterMediaCardPage() {
                             .fillMaxWidth()
                     ) {
                         SwitchPreference(
+                            modifier = Modifier.searchHighlightTarget("mcc_immersive"),
                             title = stringResource(id = R.string.title_immersive_cover_layout),
                             checked = immersiveCoverLayout,
                             onCheckedChange = { enabled ->
@@ -163,6 +186,7 @@ fun ControlCenterMediaCardPage() {
                         )
                         if (immersiveCoverLayout) {
                             SwitchPreference(
+                                modifier = Modifier.searchHighlightTarget("mcc_custom_actions"),
                                 title = stringResource(id = R.string.title_show_media_custom_actions),
                                 checked = customActions,
                                 onCheckedChange = { enabled ->
@@ -176,6 +200,7 @@ fun ControlCenterMediaCardPage() {
                         }
                     }
                 }
+            }
             }
         }
     }

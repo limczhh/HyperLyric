@@ -873,4 +873,9 @@
     <string name="ui_style_follow_system">Follow system</string>
     <string name="ui_style_os3">OS 3</string>
     <string name="ui_style_os4">OS 4</string>
+    <string name="search_settings_hint">Search settings</string>
+    <string name="search_history">Search history</string>
+    <string name="clear_search_history">Clear</string>
+    <string name="search_no_results">No matching settings found</string>
+    <string name="search_no_poetry_results">No matching poems found</string>
 </resources>

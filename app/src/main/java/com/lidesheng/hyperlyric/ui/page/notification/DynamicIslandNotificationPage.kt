@@ -62,6 +62,9 @@ import com.lidesheng.hyperlyric.ui.component.dialog.AdaptiveDialogButton
 import com.lidesheng.hyperlyric.ui.component.dialog.SimpleDialog
 import com.lidesheng.hyperlyric.ui.component.dialog.TextInputDialog
 import com.lidesheng.hyperlyric.ui.navigation.LocalNavigator
+import com.lidesheng.hyperlyric.ui.navigation.Route
+import com.lidesheng.hyperlyric.ui.search.ProvideSearchHighlight
+import com.lidesheng.hyperlyric.ui.search.rememberSearchHighlightController
 import com.lidesheng.hyperlyric.ui.page.notification.LyricNotificationConfigTab
 import com.lidesheng.hyperlyric.ui.page.notification.LyricNotificationWhitelistTab
 import com.lidesheng.hyperlyric.ui.component.BlurredBar
@@ -392,6 +395,34 @@ fun DynamicIslandNotificationPage() {
         }
     }
 
+    val highlight = rememberSearchHighlightController(
+        route = Route.DynamicIslandNotification,
+        listState = configLazyListState,
+        itemIndexForSetting = { id ->
+            when (id) {
+                "dyn_source", "dyn_type" -> 1
+                "dyn_left_icon", "dyn_disable_split", "dyn_highlight_color", "dyn_limit_width" -> 3
+                "dyn_focus_show", "dyn_notif_click", "dyn_show_progress", "dyn_progress_color",
+                "dyn_show_album_art", "dyn_focus_style", "dyn_song_info" -> 5
+                "dyn_bypass_limit" -> 7
+                else -> null
+            }
+        },
+        isSettingCollapsed = { id ->
+            when (id) {
+                "dyn_disable_split" -> !(notificationType == 1 && islandLeftIconStyle in 0..2)
+                "dyn_highlight_color", "dyn_focus_show", "dyn_focus_style", "dyn_bypass_limit" -> notificationType != 1
+                "dyn_progress_color" -> !showProgressEnabled
+                else -> false
+            }
+        },
+        onPrepareSetting = { id ->
+            if (id == "dyn_whitelist" && pagerState.currentPage != 1) {
+                pagerState.scrollToPage(1)
+            }
+        },
+    )
+
     Scaffold(
         snackbarHost = { SnackbarHost(state = snackbarHostState) },
         topBar = {
@@ -489,6 +520,7 @@ fun DynamicIslandNotificationPage() {
             ) { page ->
                 when (page) {
                     0 -> {
+                        ProvideSearchHighlight(highlight) {
                         LyricNotificationConfigTab(
                             lazyListState = configLazyListState,
                             scrollBehavior = scrollBehavior,
@@ -777,6 +809,7 @@ fun DynamicIslandNotificationPage() {
                                 }
                             }
                         )
+                        }
                     }
 
                     1 -> {

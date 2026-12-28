@@ -16,6 +16,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.lidesheng.hyperlyric.R
 import com.lidesheng.hyperlyric.common.ServiceConstants
+import com.lidesheng.hyperlyric.ui.search.searchHighlightTarget
 import com.lidesheng.hyperlyric.service.lyric.commonMusicApps
 import top.yukonga.miuix.kmp.basic.BasicComponent
 import top.yukonga.miuix.kmp.basic.Card
@@ -105,6 +106,7 @@ fun LazyListScope.configSections(
                 }.map { stringResource(id = it) }
 
                 AdaptiveOverlayDropdownPreference(
+                    modifier = Modifier.searchHighlightTarget("dyn_source"),
                     title = stringResource(R.string.title_service_lyric_source),
                     items = lyricSourceOptions,
                     selectedIndex = lyricSource.takeIf { it in lyricSourceOptions.indices }
@@ -117,6 +119,7 @@ fun LazyListScope.configSections(
                 }.map { stringResource(id = it) }
 
                 AdaptiveOverlayDropdownPreference(
+                    modifier = Modifier.searchHighlightTarget("dyn_type"),
                     title = stringResource(R.string.title_notification_type),
                     items = notificationTypeOptions,
                     selectedIndex = notificationType,
@@ -157,6 +160,7 @@ fun LazyListScope.configSections(
                 }.map { stringResource(id = it) }
 
                 AdaptiveOverlayDropdownPreference(
+                    modifier = Modifier.searchHighlightTarget("dyn_left_icon"),
                     title = stringResource(R.string.title_island_left_icon),
                     items = iconStyleOptions,
                     selectedIndex = islandLeftIconStyle,
@@ -165,6 +169,7 @@ fun LazyListScope.configSections(
 
                 AnimatedVisibility(visible = notificationType == 1 && islandLeftIconStyle in 0..2) {
                     SwitchPreference(
+                        modifier = Modifier.searchHighlightTarget("dyn_disable_split"),
                         title = stringResource(R.string.title_disable_lyric_split),
                         checked = disableLyricSplitEnabled,
                         onCheckedChange = onDisableLyricSplitToggle
@@ -173,6 +178,7 @@ fun LazyListScope.configSections(
 
                 AnimatedVisibility(visible = notificationType == 1) {
                     SwitchPreference(
+                        modifier = Modifier.searchHighlightTarget("dyn_highlight_color"),
                         title = stringResource(R.string.title_lyric_highlight_color),
                         checked = highlightColorEnabled,
                         onCheckedChange = onHighlightColorToggle
@@ -180,6 +186,7 @@ fun LazyListScope.configSections(
                 }
 
                 SwitchPreference(
+                    modifier = Modifier.searchHighlightTarget("dyn_limit_width"),
                     title = stringResource(R.string.title_limit_width),
                     summary = stringResource(R.string.summary_experimental),
                     checked = limitWidthEnabled,
@@ -231,6 +238,7 @@ fun LazyListScope.configSections(
             AnimatedVisibility(visible = notificationType == 1) {
                 Column {
                     SwitchPreference(
+                        modifier = Modifier.searchHighlightTarget("dyn_focus_show"),
                         title = stringResource(R.string.title_focus_show_notification),
                         summary = stringResource(R.string.summary_focus_show_notification),
                         checked = focusShowNotificationEnabled,
@@ -246,6 +254,7 @@ fun LazyListScope.configSections(
                 )
             }.map { stringResource(id = it) }
             AdaptiveOverlayDropdownPreference(
+                modifier = Modifier.searchHighlightTarget("dyn_notif_click"),
                 title = stringResource(R.string.title_notification_click),
                 items = clickOptions,
                 selectedIndex = notificationClickAction,
@@ -253,6 +262,7 @@ fun LazyListScope.configSections(
             )
 
             SwitchPreference(
+                modifier = Modifier.searchHighlightTarget("dyn_show_progress"),
                 title = stringResource(R.string.title_show_progress),
                 summary = stringResource(R.string.summary_show_progress),
                 checked = showProgressEnabled,
@@ -261,6 +271,7 @@ fun LazyListScope.configSections(
 
             AnimatedVisibility(visible = showProgressEnabled) {
                 SwitchPreference(
+                    modifier = Modifier.searchHighlightTarget("dyn_progress_color"),
                     title = stringResource(R.string.title_progress_color),
                     summary = stringResource(R.string.summary_progress_color),
                     checked = progressColorEnabled,
@@ -269,6 +280,7 @@ fun LazyListScope.configSections(
             }
 
             SwitchPreference(
+                modifier = Modifier.searchHighlightTarget("dyn_show_album_art"),
                 title = stringResource(R.string.title_show_album_art),
                 checked = showAlbumArtEnabled,
                 onCheckedChange = onShowAlbumArtToggle
@@ -277,6 +289,7 @@ fun LazyListScope.configSections(
             val focusStyleOptions = remember { listOf("OS2", "OS3") }
             AnimatedVisibility(visible = notificationType == 1) {
                 AdaptiveOverlayDropdownPreference(
+                    modifier = Modifier.searchHighlightTarget("dyn_focus_style"),
                     title = stringResource(R.string.title_focus_style),
                     items = focusStyleOptions,
                     selectedIndex = 1 - focusNotificationType,
@@ -298,6 +311,7 @@ fun LazyListScope.configSections(
                 )
             }.map { stringResource(id = it) }
             AdaptiveOverlayDropdownPreference(
+                modifier = Modifier.searchHighlightTarget("dyn_song_info"),
                 title = stringResource(R.string.title_song_info),
                 items = normalTitleOptions,
                 selectedIndex = normalNotificationTitleStyle,
@@ -337,6 +351,7 @@ fun LazyListScope.configSections(
                 )
                 AnimatedVisibility(visible = notificationType == 1) {
                     SwitchPreference(
+                        modifier = Modifier.searchHighlightTarget("dyn_bypass_limit"),
                         title = stringResource(R.string.title_bypass_focus_limit),
                         summary = stringResource(R.string.summary_bypass_focus_limit),
                         checked = bypassFocusLimitEnabled,

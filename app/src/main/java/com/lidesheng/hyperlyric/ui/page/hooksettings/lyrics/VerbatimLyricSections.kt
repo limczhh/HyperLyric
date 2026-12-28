@@ -9,6 +9,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.lidesheng.hyperlyric.R
+import com.lidesheng.hyperlyric.ui.search.searchHighlightTarget
 import com.lidesheng.hyperlyric.common.RootConstants
 import java.util.Locale
 import top.yukonga.miuix.kmp.basic.Card
@@ -49,7 +50,7 @@ fun LazyListScope.verbatimLyricSections(
     onWordMotionLatinLiftClick: () -> Unit,
     wordMotionLatinWave: Float,
     onWordMotionLatinWaveClick: () -> Unit,
-    geekMode: Boolean = false
+    geekMode: Boolean = false,
 ) {
     item(key = "verbatim_lyric") {
         val animationSpeedOptions = RootConstants.HOOK_WORD_REVEAL_SPEED_RATES.map { rate ->
@@ -68,18 +69,21 @@ fun LazyListScope.verbatimLyricSections(
             ) {
                 Column {
                     SwitchPreference(
+                        modifier = Modifier.searchHighlightTarget("vl_syllable_line"),
                         title = stringResource(id = R.string.title_syllable_line_display),
                         summary = stringResource(id = R.string.summary_syllable_line_display),
                         checked = lineDisplay,
                         onCheckedChange = onLineDisplayChange
                     )
                     SwitchPreference(
+                        modifier = Modifier.searchHighlightTarget("vl_syllable_relative"),
                         title = stringResource(id = R.string.title_syllable_relative),
                         summary = stringResource(id = R.string.summary_syllable_relative),
                         checked = syllableRelative,
                         onCheckedChange = onSyllableRelativeChange
                     )
                     SwitchPreference(
+                        modifier = Modifier.searchHighlightTarget("vl_syllable_highlight"),
                         title = stringResource(id = R.string.title_syllable_highlight),
                         enabled = syllableRelative,
                         checked = syllableHighlight,
@@ -95,6 +99,7 @@ fun LazyListScope.verbatimLyricSections(
                     .fillMaxWidth()
             ) {
                 AdaptiveOverlayDropdownPreference(
+                    modifier = Modifier.searchHighlightTarget("vl_word_effect"),
                     title = stringResource(id = R.string.title_word_effect),
                     items = listOf(
                         stringResource(id = R.string.option_word_effect_highlight),
@@ -114,6 +119,7 @@ fun LazyListScope.verbatimLyricSections(
                     Column {
                         AnimatedVisibility(visible = geekMode) {
                             ArrowPreference(
+                                modifier = Modifier.searchHighlightTarget("vl_highlight_opacity"),
                                 title = stringResource(
                                     id = R.string.title_word_highlight_opacity
                                 ),
@@ -133,11 +139,13 @@ fun LazyListScope.verbatimLyricSections(
                             )
                         }
                         SwitchPreference(
+                            modifier = Modifier.searchHighlightTarget("vl_gradient"),
                             title = stringResource(id = R.string.title_gradient_progress),
                             checked = gradientStyle,
                             onCheckedChange = onGradientStyleChange
                         )
                         SwitchPreference(
+                            modifier = Modifier.searchHighlightTarget("vl_motion"),
                             title = stringResource(id = R.string.title_word_motion),
                             checked = wordMotionEnabled,
                             onCheckedChange = onWordMotionEnabledChange
@@ -157,6 +165,7 @@ fun LazyListScope.verbatimLyricSections(
                                 AnimatedVisibility(visible = geekMode) {
                                     Column {
                                         ArrowPreference(
+                                            modifier = Modifier.searchHighlightTarget("vl_cjk_lift"),
                                             title = stringResource(id = R.string.title_word_motion_cjk_lift),
                                             onClick = onWordMotionCjkLiftClick,
                                             endActions = {
@@ -168,6 +177,7 @@ fun LazyListScope.verbatimLyricSections(
                                             }
                                         )
                                         ArrowPreference(
+                                            modifier = Modifier.searchHighlightTarget("vl_cjk_wave"),
                                             title = stringResource(id = R.string.title_word_motion_cjk_wave),
                                             endActions = {
                                                 Text(
@@ -179,6 +189,7 @@ fun LazyListScope.verbatimLyricSections(
                                             onClick = onWordMotionCjkWaveClick
                                         )
                                         ArrowPreference(
+                                            modifier = Modifier.searchHighlightTarget("vl_latin_lift"),
                                             title = stringResource(id = R.string.title_word_motion_latin_lift),
                                             endActions = {
                                                 Text(
@@ -190,6 +201,7 @@ fun LazyListScope.verbatimLyricSections(
                                             onClick = onWordMotionLatinLiftClick
                                         )
                                         ArrowPreference(
+                                            modifier = Modifier.searchHighlightTarget("vl_latin_wave"),
                                             title = stringResource(id = R.string.title_word_motion_latin_wave),
                                             endActions = {
                                                 Text(
@@ -216,6 +228,7 @@ fun LazyListScope.verbatimLyricSections(
                 ) {
                     Column {
                         AdaptiveOverlayDropdownPreference(
+                            modifier = Modifier.searchHighlightTarget("vl_reveal_anim"),
                             title = stringResource(id = R.string.title_word_reveal_animation),
                             items = listOf(
                                 stringResource(id = R.string.option_anim_none),
@@ -233,6 +246,7 @@ fun LazyListScope.verbatimLyricSections(
                             onSelectedIndexChange = onWordRevealAnimationChange
                         )
                         AdaptiveOverlayDropdownPreference(
+                            modifier = Modifier.searchHighlightTarget("vl_anim_speed"),
                             title = stringResource(id = R.string.title_anim_speed),
                             items = animationSpeedOptions,
                             selectedIndex = RootConstants.HOOK_WORD_REVEAL_SPEED_RATES

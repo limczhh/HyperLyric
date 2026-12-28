@@ -20,6 +20,10 @@ import com.lidesheng.hyperlyric.R
 import com.lidesheng.hyperlyric.common.PrefsBridge
 import com.lidesheng.hyperlyric.common.RootConstants
 import com.lidesheng.hyperlyric.ui.navigation.LocalNavigator
+import com.lidesheng.hyperlyric.ui.navigation.Route
+import com.lidesheng.hyperlyric.ui.search.rememberSearchHighlightController
+import com.lidesheng.hyperlyric.ui.search.ProvideSearchHighlight
+import com.lidesheng.hyperlyric.ui.search.searchHighlightTarget
 import com.lidesheng.hyperlyric.ui.component.BlurredBar
 import com.lidesheng.hyperlyric.ui.utils.pageScrollModifiers
 import com.lidesheng.hyperlyric.ui.utils.rememberBlurBackdrop
@@ -51,6 +55,11 @@ fun AlwaysOnDisplayPage() {
     val barColor = if (blurActive) Color.Transparent else MiuixTheme.colorScheme.surface
     val topAppBarScrollBehavior = MiuixScrollBehavior()
     val lazyListState = rememberLazyListState()
+    val highlight = rememberSearchHighlightController(
+        route = Route.AlwaysOnDisplaySettings,
+        listState = lazyListState,
+        itemIndexForSetting = { 0 },
+    )
 
     Scaffold(
         topBar = {
@@ -77,13 +86,15 @@ fun AlwaysOnDisplayPage() {
         val contentPadding = pageContentPadding(padding, extraBottom = 16.dp)
 
         Box(modifier = if (backdrop != null) Modifier.layerBackdrop(backdrop) else Modifier) {
+            ProvideSearchHighlight(highlight) {
             LazyColumn(
                 state = lazyListState,
-                modifier = Modifier.pageScrollModifiers(
-                    enableScrollEndHaptic = true,
-                    showTopAppBar = true,
-                    topAppBarScrollBehavior = topAppBarScrollBehavior
-                ),
+                modifier = Modifier
+                    .pageScrollModifiers(
+                        enableScrollEndHaptic = true,
+                        showTopAppBar = true,
+                        topAppBarScrollBehavior = topAppBarScrollBehavior
+                    ),
                 contentPadding = contentPadding
             ) {
                 item(key = "disable_media_card_collapsing") {
@@ -94,6 +105,7 @@ fun AlwaysOnDisplayPage() {
                             .fillMaxWidth()
                     ) {
                         SwitchPreference(
+                            modifier = Modifier.searchHighlightTarget("aod_disable_collapse"),
                             title = stringResource(
                                 id = R.string.title_disable_media_card_collapsing
                             ),
@@ -108,6 +120,7 @@ fun AlwaysOnDisplayPage() {
                         )
                     }
                 }
+            }
             }
         }
     }

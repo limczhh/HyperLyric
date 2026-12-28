@@ -10,6 +10,9 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import com.lidesheng.hyperlyric.R
+import androidx.compose.foundation.lazy.rememberLazyListState
+import com.lidesheng.hyperlyric.ui.navigation.Route
+import com.lidesheng.hyperlyric.ui.search.rememberSearchHighlightController
 import com.lidesheng.hyperlyric.common.MusicInfoLayoutPolicy
 import com.lidesheng.hyperlyric.common.PrefsBridge
 import com.lidesheng.hyperlyric.common.RootConstants
@@ -206,7 +209,26 @@ fun MusicInfoPage() {
         }
     )
 
-    XposedLyricSettingPage(title = stringResource(id = R.string.title_content_layout_music_info)) {
+    val lazyListState = rememberLazyListState()
+    val highlight = rememberSearchHighlightController(
+        route = Route.MusicInfoSettings,
+        listState = lazyListState,
+        itemIndexForSetting = { id ->
+            when (id) {
+                "mi_alignment", "mi_hide_alias" -> 1
+                "mi_first_line", "mi_second_line", "mi_separator" -> 2
+                "mi_marquee_mode", "mi_marquee_speed", "mi_marquee_delay",
+                "mi_marquee_infinite", "mi_marquee_loop" -> 4
+                else -> null
+            }
+        }
+    )
+
+    XposedLyricSettingPage(
+        title = stringResource(id = R.string.title_content_layout_music_info),
+        lazyListState = lazyListState,
+        highlightController = highlight,
+    ) {
         musicInfoSettingsSections(
             geekMode = geekMode,
             firstLine = firstLine,

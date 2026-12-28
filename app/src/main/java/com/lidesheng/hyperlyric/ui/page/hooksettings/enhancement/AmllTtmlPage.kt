@@ -16,6 +16,9 @@ import androidx.compose.ui.text.font.FontWeight
 import com.lidesheng.hyperlyric.common.enhancement.LyricEnhancementCacheEntry
 import top.yukonga.miuix.kmp.basic.Text
 import androidx.compose.foundation.lazy.LazyListScope
+import androidx.compose.foundation.lazy.rememberLazyListState
+import com.lidesheng.hyperlyric.ui.search.rememberSearchHighlightController
+import com.lidesheng.hyperlyric.ui.search.searchHighlightTarget
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -120,7 +123,26 @@ internal fun AmllTtmlSettingsPage() {
     var showCacheMaxDialog by remember { mutableStateOf(false) }
     var holdCacheMaxDialog by remember { mutableStateOf(false) }
 
-    XposedLyricSettingPage(title = stringResource(R.string.title_amll_ttml), snackbarHostState = snackbarHostState) {
+    val lazyListState = rememberLazyListState()
+    val highlight = rememberSearchHighlightController(
+        route = Route.LyricEnhancementSettings(LyricEnhancementConstants.AMLL_TTML_FEATURE_ID),
+        listState = lazyListState,
+        itemIndexForSetting = { id ->
+            when (id) {
+                "amll_probe", "amll_base_url", "amll_duet", "amll_show_author",
+                "amll_ready_playlist", "amll_database" -> 1
+                "amll_cache_limit", "amll_cache_manage" -> 3
+                else -> null
+            }
+        }
+    )
+
+    XposedLyricSettingPage(
+        title = stringResource(R.string.title_amll_ttml),
+        snackbarHostState = snackbarHostState,
+        lazyListState = lazyListState,
+        highlightController = highlight,
+    ) {
         item(key = "amll_enable") {
             Card(
                 modifier = Modifier
@@ -146,6 +168,7 @@ internal fun AmllTtmlSettingsPage() {
                     .fillMaxWidth()
             ) {
                 SwitchPreference(
+                    modifier = Modifier.searchHighlightTarget("amll_probe"),
                     title = stringResource(R.string.title_amll_platform_probe),
                     summary = stringResource(R.string.summary_amll_platform_probe),
                     enabled = enabled,
@@ -156,11 +179,13 @@ internal fun AmllTtmlSettingsPage() {
                     }
                 )
                 ArrowPreference(
+                    modifier = Modifier.searchHighlightTarget("amll_base_url"),
                     title = stringResource(R.string.title_amll_api_base_url),
                     summary = apiBaseUrl,
                     onClick = { showApiBaseUrlDialog = true }
                 )
                 SwitchPreference(
+                    modifier = Modifier.searchHighlightTarget("amll_duet"),
                     title = stringResource(R.string.title_amll_duet_performance),
                     summary = stringResource(R.string.summary_amll_duet_performance),
                     enabled = enabled,
@@ -171,6 +196,7 @@ internal fun AmllTtmlSettingsPage() {
                     }
                 )
                 SwitchPreference(
+                    modifier = Modifier.searchHighlightTarget("amll_show_author"),
                     title = stringResource(R.string.title_amll_show_author),
                     summary = stringResource(R.string.summary_amll_show_author),
                     enabled = enabled,
@@ -181,12 +207,14 @@ internal fun AmllTtmlSettingsPage() {
                     }
                 )
                 ArrowPreference(
+                    modifier = Modifier.searchHighlightTarget("amll_ready_playlist"),
                     title = stringResource(R.string.title_amll_ready_playlist),
                     onClick = {
                         onOpenLink(AMLL_READY_PLAYLIST_URL)
                     }
                 )
                 ArrowPreference(
+                    modifier = Modifier.searchHighlightTarget("amll_database"),
                     title = stringResource(R.string.title_amll_ttml_database),
                     onClick = {
                         onOpenLink(AMLL_TTML_DB_URL)
@@ -211,6 +239,7 @@ internal fun AmllTtmlSettingsPage() {
                 HorizontalDivider(modifier = Modifier.padding(horizontal = 16.dp))
                 AnimatedVisibility(visible = geekMode) {
                     ArrowPreference(
+                        modifier = Modifier.searchHighlightTarget("amll_cache_limit"),
                         title = stringResource(R.string.title_lyric_enhancement_cache_limit),
                         endActions = {
                             Text(
@@ -224,6 +253,7 @@ internal fun AmllTtmlSettingsPage() {
                     )
                 }
                 ArrowPreference(
+                    modifier = Modifier.searchHighlightTarget("amll_cache_manage"),
                     title = stringResource(R.string.title_lyric_enhancement_cache_manage),
                     summary = stringResource(R.string.summary_amll_ttml_cache),
                     onClick = { navigator.navigate(Route.AmllTtmlCache) }

@@ -884,4 +884,9 @@
     <string name="ui_style_follow_system">跟随系统</string>
     <string name="ui_style_os3">OS 3</string>
     <string name="ui_style_os4">OS 4</string>
+    <string name="search_settings_hint">搜索设置项</string>
+    <string name="search_history">搜索记录</string>
+    <string name="clear_search_history">清空</string>
+    <string name="search_no_results">未找到设置项</string>
+    <string name="search_no_poetry_results">未找到相关诗词</string>
 </resources>

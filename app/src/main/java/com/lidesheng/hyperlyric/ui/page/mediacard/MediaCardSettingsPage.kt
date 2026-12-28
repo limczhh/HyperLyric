@@ -29,6 +29,9 @@ import com.lidesheng.hyperlyric.ui.component.dialog.NumberInputDialog
 import com.lidesheng.hyperlyric.ui.component.dialog.SimpleDialog
 import com.lidesheng.hyperlyric.ui.navigation.LocalNavigator
 import com.lidesheng.hyperlyric.ui.navigation.Route
+import com.lidesheng.hyperlyric.ui.search.rememberSearchHighlightController
+import com.lidesheng.hyperlyric.ui.search.ProvideSearchHighlight
+import com.lidesheng.hyperlyric.ui.search.searchHighlightTarget
 import com.lidesheng.hyperlyric.ui.component.BlurredBar
 import com.lidesheng.hyperlyric.ui.utils.pageContentPadding
 import com.lidesheng.hyperlyric.ui.utils.pageScrollModifiers
@@ -145,6 +148,24 @@ fun MediaCardSettingsPage() {
     var showMaxCountDialog by remember { mutableStateOf(false) }
     var showIslandMediaCardSwitcherMaxCountDialog by remember { mutableStateOf(false) }
     val lazyListState = rememberLazyListState()
+    val highlight = rememberSearchHighlightController(
+        route = Route.MediaCardSettings,
+        listState = lazyListState,
+        itemIndexForSetting = { id ->
+            when (id) {
+                "mc_remove_island_whitelist" -> 1
+                "mc_switcher_notif_max", "mc_switcher_island_max" -> 3
+                else -> null
+            }
+        },
+        isSettingCollapsed = { id ->
+            when (id) {
+                "mc_switcher_notif_max" -> !geekMode || !mediaCardSwitcherEnabled
+                "mc_switcher_island_max" -> !geekMode || !islandMediaCardSwitcherEnabled
+                else -> false
+            }
+        },
+    )
 
     Scaffold(
         snackbarHost = { SnackbarHost(state = snackbarHostState) },
@@ -178,13 +199,15 @@ fun MediaCardSettingsPage() {
     ) { innerPadding ->
         val contentPadding = pageContentPadding(innerPadding, extraBottom = 16.dp)
         Box(modifier = if (backdrop != null) Modifier.layerBackdrop(backdrop) else Modifier) {
+            ProvideSearchHighlight(highlight) {
             LazyColumn(
                 state = lazyListState,
-                modifier = Modifier.pageScrollModifiers(
-                    enableScrollEndHaptic = true,
-                    showTopAppBar = true,
-                    topAppBarScrollBehavior = topAppBarScrollBehavior
-                ),
+                modifier = Modifier
+                    .pageScrollModifiers(
+                        enableScrollEndHaptic = true,
+                        showTopAppBar = true,
+                        topAppBarScrollBehavior = topAppBarScrollBehavior
+                    ),
                 contentPadding = contentPadding
             ) {
                 item(key = "media_card_sections") {
@@ -222,6 +245,7 @@ fun MediaCardSettingsPage() {
                             .fillMaxWidth()
                     ) {
                         SwitchPreference(
+                            modifier = Modifier.searchHighlightTarget("mc_remove_island_whitelist"),
                             title = stringResource(R.string.title_remove_island_whitelist),
                             summary = stringResource(R.string.summary_remove_island_whitelist),
                             checked = removeIslandWhitelist,
@@ -288,6 +312,7 @@ fun MediaCardSettingsPage() {
                                     )
                                     if (geekMode) {
                                         ArrowPreference(
+                                            modifier = Modifier.searchHighlightTarget("mc_switcher_notif_max"),
                                             title = stringResource(
                                                 R.string.title_notification_media_card_switcher_max_count
                                             ),
@@ -347,6 +372,7 @@ fun MediaCardSettingsPage() {
                                     )
                                     if (geekMode) {
                                         ArrowPreference(
+                                            modifier = Modifier.searchHighlightTarget("mc_switcher_island_max"),
                                             title = stringResource(
                                                 R.string.title_notification_media_card_switcher_max_count
                                             ),
@@ -365,6 +391,7 @@ fun MediaCardSettingsPage() {
                         }
                     }
                 }
+            }
             }
         }
     }

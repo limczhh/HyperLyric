@@ -30,6 +30,11 @@ import androidx.compose.ui.unit.dp
 import com.lidesheng.hyperlyric.R
 import com.lidesheng.hyperlyric.common.RootConstants
 import com.lidesheng.hyperlyric.common.UIConstants
+import androidx.compose.foundation.lazy.rememberLazyListState
+import com.lidesheng.hyperlyric.ui.navigation.Route
+import com.lidesheng.hyperlyric.ui.search.SearchHighlightController
+import com.lidesheng.hyperlyric.ui.search.rememberSearchHighlightController
+import com.lidesheng.hyperlyric.ui.search.searchHighlightTarget
 import com.lidesheng.hyperlyric.ui.component.dialog.NumberInputDialog
 import com.lidesheng.hyperlyric.ui.component.dialog.AdaptiveTextField
 import com.lidesheng.hyperlyric.ui.page.hooksettings.lyrics.rememberHookConfigSaver
@@ -369,8 +374,28 @@ fun StatusBarLyricSettingsPage() {
         ),
     )
 
+    val lazyListState = rememberLazyListState()
+    val highlight = rememberSearchHighlightController(
+        route = Route.StatusBarLyricSettings,
+        listState = lazyListState,
+        itemIndexForSetting = { id ->
+            when (id) {
+                "sb_avoid_island", "sb_layout_insert_order", "sb_portrait_width",
+                "sb_landscape_width", "sb_padding" -> 0
+                "sb_content", "sb_clock_hide", "sb_notif_hide", "sb_island_hide",
+                "sb_hide_lock" -> 1
+                "sb_icon", "sb_icon_style", "sb_icon_insert_order", "sb_icon_size",
+                "sb_icon_spacing" -> 2
+                "sb_interaction", "sb_gesture_custom", "sb_haptic" -> 3
+                else -> null
+            }
+        }
+    )
+
     XposedLyricSettingPage(
         title = stringResource(R.string.title_status_bar),
+        lazyListState = lazyListState,
+        highlightController = highlight,
         content = {
             item(key = "status_bar_lyric_layout") {
                 statusBarLyricLayoutSections(
@@ -628,11 +653,13 @@ private fun statusBarLyricIconSections(
     ) {
         Column {
             SwitchPreference(
+                modifier = Modifier.searchHighlightTarget("sb_icon"),
                 title = stringResource(R.string.title_status_bar_lyric_icon),
                 checked = iconEnabled,
                 onCheckedChange = onIconEnabledChange,
             )
             AdaptiveOverlayDropdownPreference(
+                modifier = Modifier.searchHighlightTarget("sb_icon_style"),
                 title = stringResource(R.string.title_status_bar_lyric_icon_style),
                 items = styleItems,
                 selectedIndex = styles.indexOf(iconStyle).coerceAtLeast(0),
@@ -641,6 +668,7 @@ private fun statusBarLyricIconSections(
                 },
             )
             if (geekMode) AdaptiveOverlayDropdownPreference(
+                modifier = Modifier.searchHighlightTarget("sb_icon_insert_order"),
                 title = stringResource(R.string.title_status_bar_lyric_insertion_order),
                 items = orderItems,
                 selectedIndex = iconOrder.coerceIn(0, 1),
@@ -651,11 +679,13 @@ private fun statusBarLyricIconSections(
                 },
             )
             StatusBarLyricIconSizeControl(
+                modifier = Modifier.searchHighlightTarget("sb_icon_size"),
                 sizeDp = iconSizeDp,
                 onClick = onIconSizeClick,
             )
             if (geekMode) {
                 StatusBarLyricIconSpacingControl(
+                    modifier = Modifier.searchHighlightTarget("sb_icon_spacing"),
                     spacingDp = iconSpacingDp,
                     onClick = onIconSpacingClick,
                 )
@@ -668,8 +698,12 @@ private fun statusBarLyricIconSections(
 private fun StatusBarLyricIconSizeControl(
     sizeDp: Int,
     onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    holdDownState: Boolean = false,
 ) {
     ArrowPreference(
+        modifier = modifier,
+        holdDownState = holdDownState,
         title = stringResource(R.string.title_status_bar_lyric_icon_size),
         endActions = {
             Text(
@@ -686,8 +720,12 @@ private fun StatusBarLyricIconSizeControl(
 private fun StatusBarLyricIconSpacingControl(
     spacingDp: Int,
     onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    holdDownState: Boolean = false,
 ) {
     ArrowPreference(
+        modifier = modifier,
+        holdDownState = holdDownState,
         title = stringResource(R.string.title_status_bar_lyric_icon_spacing),
         endActions = {
             Text(
@@ -717,11 +755,13 @@ private fun statusBarLyricInteractionSection(
     ) {
         Column {
             SwitchPreference(
+                modifier = Modifier.searchHighlightTarget("sb_interaction"),
                 title = stringResource(R.string.title_interaction),
                 checked = gestureEnabled,
                 onCheckedChange = onGestureEnabledChange,
             )
             ArrowPreference(
+                modifier = Modifier.searchHighlightTarget("sb_gesture_custom"),
                 title = stringResource(R.string.title_status_bar_lyric_gesture_custom),
                 onClick = { showGestureSheet = true },
             )
@@ -802,6 +842,7 @@ private fun statusBarLyricLayoutSections(
             .fillMaxWidth()
     ) {
         SwitchPreference(
+            modifier = Modifier.searchHighlightTarget("sb_avoid_island"),
             title = stringResource(R.string.title_status_bar_lyric_adjust_width_for_super_island),
             checked = adjustWidthForSuperIsland,
             onCheckedChange = onAdjustWidthForSuperIslandChange,
@@ -815,12 +856,14 @@ private fun statusBarLyricLayoutSections(
     ) {
         Column {
             if (geekMode) AdaptiveOverlayDropdownPreference(
+                modifier = Modifier.searchHighlightTarget("sb_layout_insert_order"),
                 title = stringResource(R.string.title_status_bar_lyric_insertion_order),
                 items = insertionOptions,
                 selectedIndex = insertionOrder,
                 onSelectedIndexChange = onInsertionOrderChange,
             )
             StatusBarLyricWidthControl(
+                modifier = Modifier.searchHighlightTarget("sb_portrait_width"),
                 title = stringResource(R.string.title_status_bar_lyric_portrait_width),
                 maxWidth = portraitMaxWidth,
                 widthLimit = portraitWidthLimit,
@@ -829,6 +872,7 @@ private fun statusBarLyricLayoutSections(
                 onMaxWidthCommit = onPortraitMaxWidthCommit,
             )
             StatusBarLyricWidthControl(
+                modifier = Modifier.searchHighlightTarget("sb_landscape_width"),
                 title = stringResource(R.string.title_status_bar_lyric_landscape_width),
                 maxWidth = landscapeMaxWidth,
                 widthLimit = landscapeWidthLimit,
@@ -838,6 +882,7 @@ private fun statusBarLyricLayoutSections(
             )
             if (geekMode) {
                 ArrowPreference(
+                    modifier = Modifier.searchHighlightTarget("sb_padding"),
                     title = stringResource(R.string.title_status_bar_lyric_padding),
                     summary = stringResource(
                         R.string.summary_status_bar_lyric_padding_values,
@@ -876,6 +921,7 @@ private fun statusBarLyricVisibilitySections(
     ) {
         Column {
             if (geekMode) AdaptiveOverlayDropdownPreference(
+                modifier = Modifier.searchHighlightTarget("sb_content"),
                 title = stringResource(R.string.title_status_bar_lyric_content),
                 items = listOf(
                     stringResource(R.string.option_content_none),
@@ -888,6 +934,7 @@ private fun statusBarLyricVisibilitySections(
                 },
             )
             AdaptiveOverlayDropdownPreference(
+                modifier = Modifier.searchHighlightTarget("sb_clock_hide"),
                 title = stringResource(R.string.title_status_bar_lyric_clock_hide_behavior),
                 items = listOf(
                     stringResource(R.string.option_status_bar_lyric_clock_hide_never),
@@ -898,6 +945,7 @@ private fun statusBarLyricVisibilitySections(
                 onSelectedIndexChange = onClockHideBehaviorChange,
             )
             AdaptiveOverlayDropdownPreference(
+                modifier = Modifier.searchHighlightTarget("sb_notif_hide"),
                 title = stringResource(R.string.title_status_bar_lyric_notification_icon_hide_behavior),
                 items = listOf(
                     stringResource(R.string.option_status_bar_lyric_notification_icon_hide_none),
@@ -908,6 +956,7 @@ private fun statusBarLyricVisibilitySections(
                 onSelectedIndexChange = onNotificationIconHideBehaviorChange,
             )
             AdaptiveOverlayDropdownPreference(
+                modifier = Modifier.searchHighlightTarget("sb_island_hide"),
                 title = stringResource(R.string.title_status_bar_lyric_island_hide_behavior),
                 items = listOf(
                     stringResource(R.string.option_status_bar_lyric_island_hide_none),
@@ -918,6 +967,7 @@ private fun statusBarLyricVisibilitySections(
                 onSelectedIndexChange = onIslandHideBehaviorChange,
             )
             SwitchPreference(
+                modifier = Modifier.searchHighlightTarget("sb_hide_lock"),
                 title = stringResource(R.string.title_status_bar_lyric_hide_lock_screen),
                 checked = hideOnLockScreen,
                 onCheckedChange = onHideOnLockScreenChange,
@@ -934,8 +984,12 @@ private fun StatusBarLyricWidthControl(
     onMaxWidthChange: (Int) -> Unit,
     onMaxWidthClick: () -> Unit,
     onMaxWidthCommit: () -> Unit,
+    modifier: Modifier = Modifier,
+    holdDownState: Boolean = false,
 ) {
     ArrowPreference(
+        modifier = modifier,
+        holdDownState = holdDownState,
         title = title,
         endActions = {
             Text(

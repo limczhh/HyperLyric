@@ -30,6 +30,10 @@ import com.lidesheng.hyperlyric.common.SuperIslandWidthPolicy
 import com.lidesheng.hyperlyric.common.UIConstants
 import com.lidesheng.hyperlyric.ui.component.dialog.PaddingInputDialog
 import com.lidesheng.hyperlyric.ui.navigation.LocalNavigator
+import com.lidesheng.hyperlyric.ui.navigation.Route
+import com.lidesheng.hyperlyric.ui.search.rememberSearchHighlightController
+import com.lidesheng.hyperlyric.ui.search.ProvideSearchHighlight
+import com.lidesheng.hyperlyric.ui.search.searchHighlightTarget
 import com.lidesheng.hyperlyric.ui.component.BlurredBar
 import com.lidesheng.hyperlyric.ui.utils.pageScrollModifiers
 import com.lidesheng.hyperlyric.ui.utils.rememberBlurBackdrop
@@ -489,6 +493,31 @@ fun SuperIslandSettingsPage() {
     val barColor = if (blurActive) Color.Transparent else MiuixTheme.colorScheme.surface
     val topAppBarScrollBehavior = MiuixScrollBehavior()
     val lazyListState = rememberLazyListState()
+    val highlight = rememberSearchHighlightController(
+        route = Route.SuperIslandSettings,
+        listState = lazyListState,
+        itemIndexForSetting = { id ->
+            when (id) {
+                "island_width", "island_dynamic_width_basis", "island_disable_width_limit",
+                "island_left_padding", "island_right_padding" -> 1
+                "island_mod_scope", "island_audio_cover", "island_left", "island_right",
+                "island_audio_rhythm", "island_glow_cover_color", "island_progress_glow",
+                "island_progress_style" -> 3
+                "island_split_lyric" -> 4
+                "island_swipe_behavior", "island_swipe_threshold", "island_long_press_behavior" -> 6
+                else -> null
+            }
+        },
+        isSettingCollapsed = { id ->
+            when (id) {
+                "island_dynamic_width_basis" -> !geekMode || islandWidthMode != RootConstants.ISLAND_WIDTH_MODE_DYNAMIC
+                "island_left", "island_right" -> splitLyric
+                "island_progress_style" -> !progressGlow
+                "island_swipe_threshold" -> swipeBehavior == RootConstants.ISLAND_SWIPE_BEHAVIOR_DEFAULT
+                else -> false
+            }
+        },
+    )
     Scaffold(
         topBar = {
             BlurredBar(backdrop, blurActive) {
@@ -538,13 +567,15 @@ fun SuperIslandSettingsPage() {
         val bottom = innerPadding.calculateBottomPadding()
         val contentPadding = pageContentPadding(innerPadding, extraBottom = 0.dp)
         Box(modifier = if (backdrop != null) Modifier.layerBackdrop(backdrop) else Modifier) {
+            ProvideSearchHighlight(highlight) {
             LazyColumn(
                 state = lazyListState,
-                modifier = Modifier.pageScrollModifiers(
-                    enableScrollEndHaptic = true,
-                    showTopAppBar = true,
-                    topAppBarScrollBehavior = topAppBarScrollBehavior
-                ),
+                modifier = Modifier
+                    .pageScrollModifiers(
+                        enableScrollEndHaptic = true,
+                        showTopAppBar = true,
+                        topAppBarScrollBehavior = topAppBarScrollBehavior
+                    ),
                 contentPadding = contentPadding,
             ) {
                 item(key = "layout_title") { SmallTitle(text = stringResource(id = R.string.title_layout)) }
@@ -571,6 +602,7 @@ fun SuperIslandSettingsPage() {
                     ) {
                         Column {
                             AdaptiveOverlayDropdownPreference(
+                                modifier = Modifier.searchHighlightTarget("island_width"),
                                 title = stringResource(id = R.string.title_super_island_width),
                                 summary = islandWidthSummary,
                                 items = islandWidthModeOptions,
@@ -624,6 +656,7 @@ fun SuperIslandSettingsPage() {
                                 visible = geekMode && islandWidthMode == RootConstants.ISLAND_WIDTH_MODE_DYNAMIC
                             ) {
                                 AdaptiveOverlayDropdownPreference(
+                                    modifier = Modifier.searchHighlightTarget("island_dynamic_width_basis"),
                                     title = stringResource(id = R.string.title_dynamic_width_basis),
                                     items = dynamicWidthBasisOptions,
                                     selectedIndex = dynamicWidthBasis,
@@ -637,6 +670,7 @@ fun SuperIslandSettingsPage() {
                                 )
                             }
                             SwitchPreference(
+                                modifier = Modifier.searchHighlightTarget("island_disable_width_limit"),
                                 title = stringResource(id = R.string.title_super_island_disable_width_limit),
                                 checked = disableWidthLimit,
                                 onCheckedChange = { enabled ->
@@ -651,6 +685,7 @@ fun SuperIslandSettingsPage() {
                             )
                             if (geekMode) {
                                 ArrowPreference(
+                                    modifier = Modifier.searchHighlightTarget("island_left_padding"),
                                     title = stringResource(id = R.string.title_left_padding),
                                     endActions = {
                                         Text(
@@ -666,6 +701,7 @@ fun SuperIslandSettingsPage() {
                                     onClick = { showLeftPaddingDialog = true }
                                 )
                                 ArrowPreference(
+                                    modifier = Modifier.searchHighlightTarget("island_right_padding"),
                                     title = stringResource(id = R.string.title_right_padding),
                                     endActions = {
                                         Text(
@@ -694,6 +730,7 @@ fun SuperIslandSettingsPage() {
                     ) {
                         Column {
                             AdaptiveOverlayDropdownPreference(
+                                modifier = Modifier.searchHighlightTarget("island_mod_scope"),
                                 title = stringResource(id = R.string.title_island_modification_scope),
                                 items = islandModificationScopeOptions,
                                 selectedIndex = islandModificationScope,
@@ -715,6 +752,7 @@ fun SuperIslandSettingsPage() {
                                 modifier = Modifier.padding(horizontal = 16.dp)
                             )
                             AdaptiveOverlayDropdownPreference(
+                                modifier = Modifier.searchHighlightTarget("island_audio_cover"),
                                 title = stringResource(id = R.string.title_audio_cover),
                                 items = audioCoverStyleOptions,
                                 selectedIndex = audioCoverStyleValues.indexOf(
@@ -726,6 +764,7 @@ fun SuperIslandSettingsPage() {
                             )
                             if (!splitLyric) {
                                 AdaptiveOverlayDropdownPreference(
+                                    modifier = Modifier.searchHighlightTarget("island_left"),
                                     title = stringResource(id = R.string.title_super_island_left),
                                     items = contentOptions,
                                     selectedIndex = contentModeValues.indexOf(islandContentLeft)
@@ -741,6 +780,7 @@ fun SuperIslandSettingsPage() {
                                     }
                                 )
                                 AdaptiveOverlayDropdownPreference(
+                                    modifier = Modifier.searchHighlightTarget("island_right"),
                                     title = stringResource(id = R.string.title_super_island_right),
                                     items = contentOptions,
                                     selectedIndex = contentModeValues.indexOf(islandContentRight)
@@ -757,6 +797,7 @@ fun SuperIslandSettingsPage() {
                                 )
                             }
                             AdaptiveOverlayDropdownPreference(
+                                modifier = Modifier.searchHighlightTarget("island_audio_rhythm"),
                                 title = stringResource(id = R.string.title_audio_rhythm),
                                 items = audioRhythmStyleOptions,
                                 selectedIndex = audioRhythmStyleValues.indexOf(
@@ -775,6 +816,7 @@ fun SuperIslandSettingsPage() {
                                 stringResource(id = R.string.option_edge_glow_cover_gradient),
                             )
                             AdaptiveOverlayDropdownPreference(
+                                modifier = Modifier.searchHighlightTarget("island_glow_cover_color"),
                                 title = stringResource(id = R.string.title_glow_cover_color),
                                 items = edgeGlowOptions,
                                 selectedIndex = glowColorMode,
@@ -787,6 +829,7 @@ fun SuperIslandSettingsPage() {
                                 }
                             )
                             SwitchPreference(
+                                modifier = Modifier.searchHighlightTarget("island_progress_glow"),
                                 title = stringResource(id = R.string.title_island_progress_glow),
                                 checked = progressGlow,
                                 onCheckedChange = {
@@ -798,6 +841,7 @@ fun SuperIslandSettingsPage() {
                             )
                             AnimatedVisibility(visible = progressGlow) {
                                 AdaptiveOverlayDropdownPreference(
+                                    modifier = Modifier.searchHighlightTarget("island_progress_style"),
                                     title = stringResource(id = R.string.title_island_progress_style),
                                     items = progressStyleOptions,
                                     selectedIndex = progressStyle,
@@ -822,6 +866,7 @@ fun SuperIslandSettingsPage() {
                     ) {
                         Column {
                             SwitchPreference(
+                                modifier = Modifier.searchHighlightTarget("island_split_lyric"),
                                 title = stringResource(id = R.string.title_split_lyric),
                                 checked = splitLyric,
                                 onCheckedChange = {
@@ -844,6 +889,7 @@ fun SuperIslandSettingsPage() {
                     ) {
                         Column {
                             AdaptiveOverlayDropdownPreference(
+                                modifier = Modifier.searchHighlightTarget("island_swipe_behavior"),
                                 title = stringResource(id = R.string.title_island_swipe_behavior),
                                 items = swipeBehaviorOptions,
                                 selectedIndex = swipeBehaviorValues.indexOf(swipeBehavior)
@@ -862,6 +908,7 @@ fun SuperIslandSettingsPage() {
                                 visible = swipeBehavior != RootConstants.ISLAND_SWIPE_BEHAVIOR_DEFAULT
                             ) {
                                 BasicComponent(
+                                    modifier = Modifier.searchHighlightTarget("island_swipe_threshold"),
                                     title = stringResource(id = R.string.title_island_swipe_threshold),
                                     summary = stringResource(id = R.string.summary_island_swipe_threshold),
                                     endActions = {
@@ -903,6 +950,7 @@ fun SuperIslandSettingsPage() {
                                 )
                             }
                             AdaptiveOverlayDropdownPreference(
+                                modifier = Modifier.searchHighlightTarget("island_long_press_behavior"),
                                 title = stringResource(id = R.string.title_island_long_press_behavior),
                                 items = longPressBehaviorOptions,
                                 selectedIndex = longPressBehaviorValues.indexOf(longPressBehavior)
@@ -920,6 +968,7 @@ fun SuperIslandSettingsPage() {
                         }
                     }
                 }
+            }
             }
         }
     }

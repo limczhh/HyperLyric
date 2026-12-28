@@ -17,6 +17,9 @@ import androidx.compose.ui.text.font.FontWeight
 import com.lidesheng.hyperlyric.common.enhancement.LyricEnhancementCacheEntry
 import top.yukonga.miuix.kmp.basic.Text
 import androidx.compose.foundation.lazy.LazyListScope
+import androidx.compose.foundation.lazy.rememberLazyListState
+import com.lidesheng.hyperlyric.ui.search.rememberSearchHighlightController
+import com.lidesheng.hyperlyric.ui.search.searchHighlightTarget
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -318,7 +321,26 @@ internal fun OpenAiTranslationSettingsPage() {
         }
     )
 
-    XposedLyricSettingPage(title = stringResource(R.string.title_openai_translation)) {
+    val lazyListState = rememberLazyListState()
+    val highlight = rememberSearchHighlightController(
+        route = Route.LyricEnhancementSettings(LyricEnhancementConstants.AI_TRANSLATION_FEATURE_ID),
+        listState = lazyListState,
+        itemIndexForSetting = { id ->
+            when (id) {
+                "ai_target_lang", "ai_skip_langs", "ai_skip_existing", "ai_force_override" -> 1
+                "ai_provider", "ai_base_url", "ai_api_key", "ai_model" -> 3
+                "ai_prompt", "ai_temperature", "ai_top_p", "ai_max_tokens" -> 4
+                "ai_cache_limit", "ai_cache_manage" -> 6
+                else -> null
+            }
+        }
+    )
+
+    XposedLyricSettingPage(
+        title = stringResource(R.string.title_openai_translation),
+        lazyListState = lazyListState,
+        highlightController = highlight,
+    ) {
         item(key = "ai_enable") {
             Card(
                 modifier = Modifier
@@ -345,6 +367,7 @@ internal fun OpenAiTranslationSettingsPage() {
             ) {
                 Column {
                     ArrowPreference(
+                        modifier = Modifier.searchHighlightTarget("ai_target_lang"),
                         title = stringResource(R.string.title_ai_translation_target_language),
                         endActions = {
                             Text(
@@ -361,6 +384,7 @@ internal fun OpenAiTranslationSettingsPage() {
                         onClick = { showTargetLanguageDialog = true }
                     )
                     ArrowPreference(
+                        modifier = Modifier.searchHighlightTarget("ai_skip_langs"),
                         title = stringResource(R.string.title_ai_translation_skip_languages),
                         summary = skipLanguagesSummary,
                         enabled = enabled,
@@ -368,6 +392,7 @@ internal fun OpenAiTranslationSettingsPage() {
                         onClick = { holdSkipLanguagesDialog = true; showSkipLanguagesDialog = true }
                     )
                     SwitchPreference(
+                        modifier = Modifier.searchHighlightTarget("ai_skip_existing"),
                         title = stringResource(R.string.title_ai_translation_skip_existing),
                         enabled = enabled,
                         checked = skipExisting,
@@ -381,6 +406,7 @@ internal fun OpenAiTranslationSettingsPage() {
                         }
                     )
                     SwitchPreference(
+                        modifier = Modifier.searchHighlightTarget("ai_force_override"),
                         title = stringResource(R.string.title_ai_translation_force_override),
                         enabled = enabled,
                         checked = forceOverride,
@@ -414,6 +440,7 @@ internal fun OpenAiTranslationSettingsPage() {
                     )
                     val selectedProviderIndex = if (provider.equals(RootConstants.AI_TRANS_PROVIDER_ANTHROPIC, ignoreCase = true)) 1 else 0
                     AdaptiveOverlayDropdownPreference(
+                        modifier = Modifier.searchHighlightTarget("ai_provider"),
                         title = stringResource(R.string.title_ai_translation_provider),
                         items = providerOptions,
                         selectedIndex = selectedProviderIndex,
@@ -424,11 +451,13 @@ internal fun OpenAiTranslationSettingsPage() {
                         }
                     )
                     ArrowPreference(
+                        modifier = Modifier.searchHighlightTarget("ai_base_url"),
                         title = stringResource(R.string.title_ai_translation_base_url),
                         summary = baseUrl,
                         onClick = { showBaseUrlDialog = true }
                     )
                     ArrowPreference(
+                        modifier = Modifier.searchHighlightTarget("ai_api_key"),
                         title = stringResource(R.string.title_ai_translation_api_key),
                         endActions = {
                             Text(
@@ -441,6 +470,7 @@ internal fun OpenAiTranslationSettingsPage() {
                         onClick = { showApiKeyDialog = true }
                     )
                     ArrowPreference(
+                        modifier = Modifier.searchHighlightTarget("ai_model"),
                         title = stringResource(R.string.title_ai_translation_model),
                         endActions = {
                             Text(
@@ -463,6 +493,7 @@ internal fun OpenAiTranslationSettingsPage() {
             ) {
                 Column {
                     ArrowPreference(
+                        modifier = Modifier.searchHighlightTarget("ai_prompt"),
                         title = stringResource(R.string.title_ai_translation_prompt),
                         summary = previewSettingValue(prompt, 2),
                         holdDownState = holdPromptDialog,
@@ -471,6 +502,7 @@ internal fun OpenAiTranslationSettingsPage() {
                     AnimatedVisibility(visible = geekMode) {
                         Column {
                             ArrowPreference(
+                                modifier = Modifier.searchHighlightTarget("ai_temperature"),
                                 title = stringResource(R.string.title_ai_translation_temperature),
                                 endActions = {
                                     Text(
@@ -483,6 +515,7 @@ internal fun OpenAiTranslationSettingsPage() {
                                 onClick = { holdTemperatureDialog = true; showTemperatureDialog = true }
                             )
                             ArrowPreference(
+                                modifier = Modifier.searchHighlightTarget("ai_top_p"),
                                 title = stringResource(R.string.title_ai_translation_top_p),
                                 endActions = {
                                     Text(
@@ -495,6 +528,7 @@ internal fun OpenAiTranslationSettingsPage() {
                                 onClick = { holdTopPDialog = true; showTopPDialog = true }
                             )
                             ArrowPreference(
+                                modifier = Modifier.searchHighlightTarget("ai_max_tokens"),
                                 title = stringResource(R.string.title_ai_translation_max_tokens),
                                 endActions = {
                                     Text(
@@ -528,6 +562,7 @@ internal fun OpenAiTranslationSettingsPage() {
                 HorizontalDivider(modifier = Modifier.padding(horizontal = 16.dp))
                 AnimatedVisibility(visible = geekMode) {
                     ArrowPreference(
+                        modifier = Modifier.searchHighlightTarget("ai_cache_limit"),
                         title = stringResource(R.string.title_lyric_enhancement_cache_limit),
                         endActions = {
                             Text(
@@ -541,6 +576,7 @@ internal fun OpenAiTranslationSettingsPage() {
                     )
                 }
                 ArrowPreference(
+                    modifier = Modifier.searchHighlightTarget("ai_cache_manage"),
                     title = stringResource(R.string.title_lyric_enhancement_cache_manage),
                     summary = stringResource(R.string.summary_lyric_enhancement_cache_manage),
                     onClick = { navigator.navigate(Route.AiTranslationCache) }

@@ -20,6 +20,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.lidesheng.hyperlyric.R
+import com.lidesheng.hyperlyric.ui.search.searchHighlightTarget
 import com.lidesheng.hyperlyric.common.RootConstants
 import java.util.Locale
 import top.yukonga.miuix.kmp.basic.Card
@@ -93,6 +94,7 @@ fun LazyListScope.lyricDisplaySections(
         ) {
             Column {
                 ArrowPreference(
+                    modifier = Modifier.searchHighlightTarget("ld_multi_line_scale"),
                     title = stringResource(id = R.string.title_multi_line_scale),
                     endActions = {
                         Text(
@@ -104,6 +106,7 @@ fun LazyListScope.lyricDisplaySections(
                     onClick = onMultiLineScaleClick
                 )
                 ArrowPreference(
+                    modifier = Modifier.searchHighlightTarget("ld_fading_edge"),
                     title = stringResource(id = R.string.title_fading_edge),
                     endActions = {
                         Text(
@@ -116,6 +119,7 @@ fun LazyListScope.lyricDisplaySections(
                 )
                 AnimatedVisibility(visible = !geekMode) {
                     AdaptiveOverlayDropdownPreference(
+                        modifier = Modifier.searchHighlightTarget("ld_text_color"),
                         title = stringResource(id = R.string.title_text_color),
                         items = textColorOptions,
                         selectedIndex = selectedTextColorIndex,
@@ -131,6 +135,7 @@ fun LazyListScope.lyricDisplaySections(
                 }
                 AnimatedVisibility(visible = !statusBarLyrics && geekMode) {
                     SwitchPreference(
+                        modifier = Modifier.searchHighlightTarget("ld_adaptive_bg"),
                         title = stringResource(id = R.string.title_adaptive_background_tone),
                         checked = adaptiveBackgroundTone,
                         onCheckedChange = onAdaptiveBackgroundToneChange
@@ -138,6 +143,7 @@ fun LazyListScope.lyricDisplaySections(
                 }
                 HorizontalDivider(modifier = Modifier.padding(horizontal = 16.dp))
                 ArrowPreference(
+                    modifier = Modifier.searchHighlightTarget("ld_custom_font"),
                     title = stringResource(id = R.string.title_custom_font),
                     endActions = {
                         Text(
@@ -149,11 +155,13 @@ fun LazyListScope.lyricDisplaySections(
                     onClick = onFontPathClick
                 )
                 SwitchPreference(
+                    modifier = Modifier.searchHighlightTarget("ld_narrow_latin"),
                     title = stringResource(id = R.string.title_narrow_latin_font),
                     checked = narrowLatinFont,
                     onCheckedChange = onNarrowLatinFontChange
                 )
                 ArrowPreference(
+                    modifier = Modifier.searchHighlightTarget("ld_font_weight"),
                     title = stringResource(id = R.string.title_font_weight),
                     endActions = {
                         Text(
@@ -165,6 +173,7 @@ fun LazyListScope.lyricDisplaySections(
                     onClick = onFontWeightClick
                 )
                 SwitchPreference(
+                    modifier = Modifier.searchHighlightTarget("ld_italic"),
                     title = stringResource(id = R.string.title_italic),
                     checked = fontItalic,
                     onCheckedChange = onFontItalicChange
@@ -191,6 +200,7 @@ fun LazyListScope.lyricDisplaySections(
         ) {
             Column {
                 ArrowPreference(
+                    modifier = Modifier.searchHighlightTarget("ld_primary_size"),
                     title = stringResource(id = R.string.title_size),
                     endActions = {
                         Text(
@@ -204,6 +214,7 @@ fun LazyListScope.lyricDisplaySections(
                 AnimatedVisibility(visible = geekMode) {
                     Column {
                         ArrowPreference(
+                            modifier = Modifier.searchHighlightTarget("ld_primary_opacity"),
                             title = stringResource(id = R.string.title_text_opacity),
                             endActions = {
                                 Text(
@@ -220,6 +231,7 @@ fun LazyListScope.lyricDisplaySections(
                             onClick = onPrimaryTextOpacityClick
                         )
                         AdaptiveOverlayDropdownPreference(
+                            modifier = Modifier.searchHighlightTarget("ld_primary_color"),
                             title = stringResource(id = R.string.title_text_color_short),
                             items = lineTextColorOptions,
                             selectedIndex = primaryTextColorStyle.coerceIn(
@@ -268,6 +280,7 @@ fun LazyListScope.lyricDisplaySections(
         ) {
             Column {
                 ArrowPreference(
+                    modifier = Modifier.searchHighlightTarget("ld_secondary_size_ratio"),
                     title = stringResource(id = R.string.title_text_size_ratio),
                     endActions = {
                         Text(
@@ -281,6 +294,7 @@ fun LazyListScope.lyricDisplaySections(
                 AnimatedVisibility(visible = geekMode) {
                     Column {
                         ArrowPreference(
+                            modifier = Modifier.searchHighlightTarget("ld_secondary_opacity"),
                             title = stringResource(id = R.string.title_text_opacity),
                             endActions = {
                                 Text(
@@ -297,6 +311,7 @@ fun LazyListScope.lyricDisplaySections(
                             onClick = onSecondaryTextOpacityClick
                         )
                         AdaptiveOverlayDropdownPreference(
+                            modifier = Modifier.searchHighlightTarget("ld_secondary_color"),
                             title = stringResource(id = R.string.title_text_color_short),
                             items = lineTextColorOptions,
                             selectedIndex = secondaryTextColorStyle.coerceIn(

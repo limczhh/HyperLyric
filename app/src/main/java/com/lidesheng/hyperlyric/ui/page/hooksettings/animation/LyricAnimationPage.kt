@@ -54,6 +54,10 @@ import com.lidesheng.hyperlyric.ui.component.dialog.AdaptiveDialogButtonRole
 import com.lidesheng.hyperlyric.ui.component.dialog.SimpleDialog
 import com.lidesheng.hyperlyric.ui.component.dialog.TextInputDialog
 import com.lidesheng.hyperlyric.ui.navigation.LocalNavigator
+import com.lidesheng.hyperlyric.ui.navigation.Route
+import com.lidesheng.hyperlyric.ui.search.rememberSearchHighlightController
+import com.lidesheng.hyperlyric.ui.search.ProvideSearchHighlight
+import com.lidesheng.hyperlyric.ui.search.searchHighlightTarget
 import com.lidesheng.hyperlyric.ui.component.AdaptiveIconButton
 import com.lidesheng.hyperlyric.ui.component.AdaptiveBottomSheet
 import com.lidesheng.hyperlyric.ui.component.AdaptiveBottomSheetIconButton
@@ -286,6 +290,17 @@ fun LyricAnimationPage() {
     val barColor = if (blurActive) Color.Transparent else MiuixTheme.colorScheme.surface
     val topAppBarScrollBehavior = MiuixScrollBehavior()
     val lazyListState = rememberLazyListState()
+    val highlight = rememberSearchHighlightController(
+        route = Route.LyricAnimation,
+        listState = lazyListState,
+        itemIndexForSetting = { id ->
+            when (id) {
+                "anim_speed", "anim_style" -> 1
+                "anim_custom" -> 2
+                else -> null
+            }
+        }
+    )
     Scaffold(
         topBar = {
             BlurredBar(backdrop, blurActive) {
@@ -309,9 +324,11 @@ fun LyricAnimationPage() {
     ) { innerPadding ->
         val contentPadding = pageContentPadding(innerPadding, extraBottom = 0.dp)
         Box(modifier = if (backdrop != null) Modifier.layerBackdrop(backdrop) else Modifier) {
+            ProvideSearchHighlight(highlight) {
             LazyColumn(
                 state = lazyListState,
-                modifier = Modifier.pageScrollModifiers(true, true, topAppBarScrollBehavior),
+                modifier = Modifier
+                    .pageScrollModifiers(true, true, topAppBarScrollBehavior),
                 contentPadding = contentPadding,
             ) {
                 item(key = "anim_controls") {
@@ -344,6 +361,7 @@ fun LyricAnimationPage() {
                     ) {
                         Column {
                             AdaptiveOverlayDropdownPreference(
+                                modifier = Modifier.searchHighlightTarget("anim_speed"),
                                 title = stringResource(id = R.string.title_anim_speed),
                                 items = animSpeedOptions,
                                 selectedIndex = RootConstants.HOOK_ANIM_SPEED_RATES.indexOf(animSpeedRate),
@@ -355,6 +373,7 @@ fun LyricAnimationPage() {
                                 }
                             )
                             AdaptiveOverlayDropdownPreference(
+                                modifier = Modifier.searchHighlightTarget("anim_style"),
                                 title = stringResource(id = R.string.title_anim_style),
                                 items = presetIds.map { presetLabel(it) } + if (geekUi) listOf(stringResource(id = R.string.option_anim_custom)) else emptyList(),
                                 selectedIndex = if (geekUi && (customEnabled || userList.any { it.id == animId })) presetIds.size else presetIds.indexOf(animId).coerceAtLeast(0),
@@ -369,7 +388,10 @@ fun LyricAnimationPage() {
                 if (geekUi) {
                     item(key = "custom_title") {
                         Box(modifier = Modifier.fillMaxWidth()) {
-                            SmallTitle(text = stringResource(id = R.string.title_anim_custom))
+                            SmallTitle(
+                                text = stringResource(id = R.string.title_anim_custom),
+                                modifier = Modifier.searchHighlightTarget("anim_custom"),
+                            )
                             Text(
                                 text = stringResource(id = if (editingList) R.string.cancel else R.string.action_edit),
                                 color = MiuixTheme.colorScheme.primary,
@@ -446,6 +468,7 @@ fun LyricAnimationPage() {
                         }
                     }
                 }
+            }
             }
         }
     }

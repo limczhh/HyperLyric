@@ -18,6 +18,9 @@ import com.lidesheng.hyperlyric.common.RootConstants
 import com.lidesheng.hyperlyric.ui.page.hooksettings.lyrics.rememberHookConfigSaver
 import com.lidesheng.hyperlyric.ui.page.hooksettings.lyrics.rememberHookPrefs
 import com.lidesheng.hyperlyric.ui.navigation.LocalNavigator
+import com.lidesheng.hyperlyric.ui.navigation.Route
+import com.lidesheng.hyperlyric.ui.search.ProvideSearchHighlight
+import com.lidesheng.hyperlyric.ui.search.rememberSearchHighlightController
 import com.lidesheng.hyperlyric.ui.component.BlurredBar
 import com.lidesheng.hyperlyric.ui.utils.rememberBlurBackdrop
 import top.yukonga.miuix.kmp.basic.Card
@@ -58,6 +61,13 @@ fun LyricSourcePage() {
     val lyriconListState = rememberLazyListState()
     val superLyricListState = rememberLazyListState()
     val promptListState = rememberLazyListState()
+    val highlight = rememberSearchHighlightController(
+        route = Route.LyricSource,
+        listState = lyriconListState,
+        isSettingCollapsed = { id ->
+            id == "lyric_source_delay" && lyricSource != "lyricon"
+        },
+    )
     val selectedSourceIndex = sourceIds.indexOf(lyricSource).coerceAtLeast(0)
     val isContentScrolled by remember(
         lyricSource,
@@ -117,6 +127,7 @@ fun LyricSourcePage() {
             }
         }
     ) { innerPadding ->
+        ProvideSearchHighlight(highlight) {
         when (lyricSource) {
             "lyricon" -> LyricProviderSection(
                 innerPadding = innerPadding,
@@ -141,6 +152,7 @@ fun LyricSourcePage() {
                 backdrop = backdrop,
                 listState = promptListState,
             )
+        }
         }
     }
 }

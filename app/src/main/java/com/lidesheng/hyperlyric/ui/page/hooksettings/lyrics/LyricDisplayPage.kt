@@ -17,6 +17,10 @@ import com.lidesheng.hyperlyric.common.RootConstants
 import com.lidesheng.hyperlyric.common.UIConstants
 import com.lidesheng.hyperlyric.common.color.LyricColorSettings
 import com.lidesheng.hyperlyric.common.getFloatCompat
+import androidx.compose.foundation.lazy.rememberLazyListState
+import com.lidesheng.hyperlyric.ui.navigation.Route
+import com.lidesheng.hyperlyric.ui.search.SearchHighlightController
+import com.lidesheng.hyperlyric.ui.search.rememberSearchHighlightController
 import com.lidesheng.hyperlyric.ui.component.dialog.DualColorPaletteDialog
 import com.lidesheng.hyperlyric.ui.component.dialog.DualOpacityInputDialog
 import com.lidesheng.hyperlyric.ui.component.dialog.FloatInputDialog
@@ -25,9 +29,29 @@ import com.lidesheng.hyperlyric.ui.component.dialog.TextInputDialog
 
 @Composable
 fun LyricDisplayPage(statusBarLyrics: Boolean = false) {
+    val lazyListState = rememberLazyListState()
+    val highlight = rememberSearchHighlightController(
+        route = if (statusBarLyrics) Route.StatusBarLyricDisplay else Route.LyricDisplay,
+        listState = lazyListState,
+        itemIndexForSetting = { id ->
+            when (id) {
+                "ld_multi_line_scale", "ld_fading_edge", "ld_text_color",
+                "ld_adaptive_bg", "ld_custom_font", "ld_narrow_latin",
+                "ld_font_weight", "ld_italic" -> 1
+                "ld_primary_size", "ld_primary_opacity", "ld_primary_color" -> 3
+                "ld_secondary_size_ratio", "ld_secondary_opacity", "ld_secondary_color" -> 5
+                else -> null
+            }
+        },
+        isSettingCollapsed = { id ->
+            id == "ld_adaptive_bg" && statusBarLyrics
+        },
+    )
     LyricDisplaySettings(statusBarLyrics) { sections ->
         XposedLyricSettingPage(
             title = stringResource(id = R.string.title_text),
+            lazyListState = lazyListState,
+            highlightController = highlight,
             content = sections,
         )
     }

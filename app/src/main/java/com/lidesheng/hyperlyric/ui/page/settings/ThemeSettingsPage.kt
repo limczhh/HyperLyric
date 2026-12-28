@@ -49,6 +49,10 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.core.content.edit
 import com.lidesheng.hyperlyric.R
+import androidx.compose.foundation.lazy.rememberLazyListState
+import com.lidesheng.hyperlyric.ui.navigation.Route
+import com.lidesheng.hyperlyric.ui.search.rememberSearchHighlightController
+import com.lidesheng.hyperlyric.ui.search.searchHighlightTarget
 import com.lidesheng.hyperlyric.common.UIConstants
 import com.lidesheng.hyperlyric.ui.page.hooksettings.lyrics.XposedLyricSettingPage
 import com.lidesheng.hyperlyric.ui.component.AdaptiveBottomSheet
@@ -160,7 +164,34 @@ internal fun ThemeSettingsPage() {
         )
     }
 
-    XposedLyricSettingPage(title = stringResource(R.string.title_theme_settings)) {
+    val lazyListState = rememberLazyListState()
+    val isGlassStyle = LocalGlassStyle.current
+    val highlight = rememberSearchHighlightController(
+        route = Route.ThemeSettings,
+        listState = lazyListState,
+        itemIndexForSetting = { id ->
+            when (id) {
+                "theme_follow_system", "theme_monet_enable", "theme_monet" -> 1
+                "theme_app_icon", "theme_language", "theme_ui_style",
+                "theme_floating_nav", "theme_blur" -> 2
+                "theme_predictive_back", "theme_hide_poetry" -> 3
+                else -> null
+            }
+        },
+        isSettingCollapsed = { id ->
+            when (id) {
+                "theme_monet" -> !monetEnabled
+                "theme_floating_nav" -> isGlassStyle
+                else -> false
+            }
+        },
+    )
+
+    XposedLyricSettingPage(
+        title = stringResource(R.string.title_theme_settings),
+        lazyListState = lazyListState,
+        highlightController = highlight,
+    ) {
         item(key = "theme_preview_cards") {
             Row(
                 modifier = Modifier
@@ -198,6 +229,7 @@ internal fun ThemeSettingsPage() {
                     .fillMaxWidth()
             ) {
                 SwitchPreference(
+                    modifier = Modifier.searchHighlightTarget("theme_follow_system"),
                     title = stringResource(R.string.title_theme_follow_system),
                     checked = followSystem,
                     onCheckedChange = { checked ->
@@ -209,6 +241,7 @@ internal fun ThemeSettingsPage() {
                     }
                 )
                 SwitchPreference(
+                    modifier = Modifier.searchHighlightTarget("theme_monet_enable"),
                     title = stringResource(R.string.title_theme_enable_monet),
                     checked = monetEnabled,
                     onCheckedChange = { checked ->
@@ -231,6 +264,7 @@ internal fun ThemeSettingsPage() {
                         stringResource(R.string.monet_pink)
                     )
                     AdaptiveOverlayDropdownPreference(
+                        modifier = Modifier.searchHighlightTarget("theme_monet"),
                         title = stringResource(R.string.title_monet),
                         items = monetOptions,
                         selectedIndex = monetColorIndex,
@@ -251,10 +285,12 @@ internal fun ThemeSettingsPage() {
                     .fillMaxWidth()
             ) {
                 ArrowPreference(
+                    modifier = Modifier.searchHighlightTarget("theme_app_icon"),
                     title = stringResource(R.string.title_app_icon),
                     onClick = { showAppIconSheet = true }
                 )
                 AdaptiveOverlayDropdownPreference(
+                    modifier = Modifier.searchHighlightTarget("theme_language"),
                     title = stringResource(R.string.title_app_language),
                     items = languageOptions,
                     selectedIndex = appLanguage,
@@ -265,6 +301,7 @@ internal fun ThemeSettingsPage() {
                     }
                 )
                 AdaptiveOverlayDropdownPreference(
+                    modifier = Modifier.searchHighlightTarget("theme_ui_style"),
                     title = stringResource(R.string.title_ui_style),
                     items = uiStyleOptions,
                     selectedIndex = uiStyle,
@@ -274,6 +311,7 @@ internal fun ThemeSettingsPage() {
                 )
                 if (!LocalGlassStyle.current) {
                     SwitchPreference(
+                        modifier = Modifier.searchHighlightTarget("theme_floating_nav"),
                         title = stringResource(R.string.title_floating_nav),
                         checked = floatingNavBarEnabled,
                         onCheckedChange = {
@@ -283,6 +321,7 @@ internal fun ThemeSettingsPage() {
                     )
                 }
                 SwitchPreference(
+                    modifier = Modifier.searchHighlightTarget("theme_blur"),
                     title = stringResource(R.string.title_enable_blur),
                     checked = enableBlur,
                     onCheckedChange = {
@@ -301,6 +340,7 @@ internal fun ThemeSettingsPage() {
                     .fillMaxWidth()
             ) {
                 SwitchPreference(
+                    modifier = Modifier.searchHighlightTarget("theme_predictive_back"),
                     title = stringResource(R.string.title_predictive_back),
                     checked = predictiveBackGestureEnabled,
                     onCheckedChange = {
@@ -313,6 +353,7 @@ internal fun ThemeSettingsPage() {
                     }
                 )
                 SwitchPreference(
+                    modifier = Modifier.searchHighlightTarget("theme_hide_poetry"),
                     title = stringResource(R.string.title_hide_home_poetry_card),
                     checked = hideHomePoetryCard,
                     onCheckedChange = {

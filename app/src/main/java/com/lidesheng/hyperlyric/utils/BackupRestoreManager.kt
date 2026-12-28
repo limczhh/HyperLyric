@@ -50,7 +50,7 @@ object BackupRestoreManager {
         val prefs = context.getSharedPreferences(UIConstants.PREF_NAME, Context.MODE_PRIVATE)
         return JSONObject().apply {
             prefs.all.forEach { (key, value) ->
-                if (isSensitivePreferenceKey(key)) return@forEach
+                if (isExcludedPreferenceKey(key)) return@forEach
                 val normalizedFloat = FloatPreferencePolicy.normalizeStoredFloat(key, value)
                 if (normalizedFloat != null) {
                     put(key, normalizedFloat.toDouble())
@@ -92,7 +92,7 @@ object BackupRestoreManager {
                 if (key == "key_send_normal_notification" ||
                     key == "key_send_focus_notification" ||
                     key == "key_persistent_foreground" ||
-                    isSensitivePreferenceKey(key)
+                    isExcludedPreferenceKey(key)
                 ) continue
                 if (key == ServiceConstants.KEY_NOTIFICATION_WHITELIST) {
                     val raw = value.toString()
@@ -139,6 +139,9 @@ object BackupRestoreManager {
         SyllablePreferencePolicy.write(syllableEditor, syllableSettings)
         syllableEditor.apply()
     }
+
+    private fun isExcludedPreferenceKey(key: String): Boolean =
+        key == UIConstants.KEY_SEARCH_HISTORY || isSensitivePreferenceKey(key)
 
     private fun isSensitivePreferenceKey(key: String): Boolean =
         key.equals("api_key", ignoreCase = true) ||

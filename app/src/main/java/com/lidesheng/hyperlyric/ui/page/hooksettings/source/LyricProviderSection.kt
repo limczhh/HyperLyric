@@ -1,6 +1,7 @@
 package com.lidesheng.hyperlyric.ui.page.hooksettings.source
 
 
+import com.lidesheng.hyperlyric.ui.search.searchHighlightTarget
 import com.lidesheng.hyperlyric.ui.utils.pageContentPadding
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.Image
@@ -332,7 +333,9 @@ private fun LazyListScope.providerSections(
 
                                 if (geekMode) {
                                     Column(
-                                        modifier = Modifier.padding(
+                                        modifier = Modifier
+                                            .searchHighlightTarget("lyric_source_delay")
+                                            .padding(
                                             PaddingValues(
                                                 start = 16.dp,
                                                 top = 16.dp,

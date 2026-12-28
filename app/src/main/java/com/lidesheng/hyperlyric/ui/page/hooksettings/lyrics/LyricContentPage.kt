@@ -16,6 +16,8 @@ import com.lidesheng.hyperlyric.common.UIConstants
 import com.lidesheng.hyperlyric.lyric.policy.LyricContentDisplayPolicy
 import com.lidesheng.hyperlyric.ui.component.dialog.NumberInputDialog
 import com.lidesheng.hyperlyric.ui.navigation.LocalNavigator
+import androidx.compose.foundation.lazy.rememberLazyListState
+import com.lidesheng.hyperlyric.ui.search.rememberSearchHighlightController
 import com.lidesheng.hyperlyric.ui.navigation.Route
 
 private const val MAX_LYRIC_MARQUEE_DELAY_MS = 10_000
@@ -331,7 +333,37 @@ fun LyricContentPage() {
         }
     )
 
-    XposedLyricSettingPage(title = stringResource(id = R.string.title_content_layout_lyric)) {
+    val lazyListState = rememberLazyListState()
+    val highlight = rememberSearchHighlightController(
+        route = Route.LyricContentSettings,
+        listState = lazyListState,
+        itemIndexForSetting = { id ->
+            when (id) {
+                "lc_alignment", "lc_auto_duet" -> 1
+                "lc_double_line_content", "lc_only_secondary", "lc_swap_secondary" -> 2
+                "lc_behavior_after_pause", "lc_placeholder_format", "lc_placeholder_min_duration",
+                "lc_long_interlude_countdown", "lc_long_interlude_min_gap", "lc_preview",
+                "lc_no_lyrics_behavior", "lc_tail_timeout_behavior", "lc_tail_timeout_delay" -> 4
+                "lc_marquee", "lc_marquee_speed", "lc_marquee_delay", "lc_infinite_loop",
+                "lc_marquee_loop", "lc_stop_at_end" -> 6
+                else -> null
+            }
+        },
+        isSettingCollapsed = { id ->
+            when (id) {
+                "lc_tail_timeout_delay" -> !geekMode || tailTimeoutBehavior == RootConstants.TAIL_TIMEOUT_BEHAVIOR_KEEP
+                "lc_marquee_speed", "lc_marquee_delay", "lc_infinite_loop",
+                "lc_marquee_loop", "lc_stop_at_end" -> !marqueeMode
+                else -> false
+            }
+        },
+    )
+
+    XposedLyricSettingPage(
+        title = stringResource(id = R.string.title_content_layout_lyric),
+        lazyListState = lazyListState,
+        highlightController = highlight,
+    ) {
         lyricContentSettingsSections(
             geekMode = geekMode,
             lyricAlignment = lyricAlignment,

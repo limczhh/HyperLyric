@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
+import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
@@ -26,6 +27,8 @@ import com.lidesheng.hyperlyric.common.StatusBarLyricPreferences
 import com.lidesheng.hyperlyric.common.UIConstants
 import com.lidesheng.hyperlyric.ui.navigation.LocalNavigator
 import com.lidesheng.hyperlyric.ui.component.rememberEntryTransitionContentReady
+import com.lidesheng.hyperlyric.ui.search.ProvideSearchHighlight
+import com.lidesheng.hyperlyric.ui.search.SearchHighlightController
 import com.lidesheng.hyperlyric.ui.component.BlurredBar
 import com.lidesheng.hyperlyric.ui.utils.pageScrollModifiers
 import com.lidesheng.hyperlyric.ui.utils.rememberBlurBackdrop
@@ -92,6 +95,8 @@ internal fun XposedLyricSettingPage(
     isInitialLoading: Boolean = false,
     isRefreshing: Boolean = false,
     onRefresh: (() -> Unit)? = null,
+    lazyListState: LazyListState = rememberLazyListState(),
+    highlightController: SearchHighlightController? = null,
     content: LazyListScope.() -> Unit = {}
 ) {
     val navigator = LocalNavigator.current
@@ -99,7 +104,6 @@ internal fun XposedLyricSettingPage(
     val blurActive = backdrop != null
     val barColor = if (blurActive) Color.Transparent else MiuixTheme.colorScheme.surface
     val topAppBarScrollBehavior = MiuixScrollBehavior()
-    val lazyListState = rememberLazyListState()
 
     Scaffold(
         snackbarHost = {
@@ -153,6 +157,7 @@ internal fun XposedLyricSettingPage(
                 InfiniteProgressIndicator()
             }
         } else {
+            ProvideSearchHighlight(highlightController) {
             Box(modifier = if (backdrop != null) Modifier.layerBackdrop(backdrop) else Modifier) {
                 if (pageContent != null) {
                     pageContent(contentPadding, topAppBarScrollBehavior)
@@ -188,6 +193,7 @@ internal fun XposedLyricSettingPage(
                         )
                     }
                 }
+            }
             }
         }
     }

@@ -36,6 +36,10 @@ import com.lidesheng.hyperlyric.common.UIConstants
 import com.lidesheng.hyperlyric.utils.ShellUtils
 import com.lidesheng.hyperlyric.ui.component.dialog.SimpleDialog
 import com.lidesheng.hyperlyric.ui.navigation.LocalNavigator
+import com.lidesheng.hyperlyric.ui.navigation.Route
+import com.lidesheng.hyperlyric.ui.search.SearchHighlightState
+import com.lidesheng.hyperlyric.ui.search.rememberSearchHighlightController
+import com.lidesheng.hyperlyric.ui.search.ProvideSearchHighlight
 import com.lidesheng.hyperlyric.ui.component.BlurredBar
 import com.lidesheng.hyperlyric.ui.utils.pageScrollModifiers
 import com.lidesheng.hyperlyric.ui.utils.rememberBlurBackdrop
@@ -281,6 +285,58 @@ fun IslandExpandedMediaCardPage() {
     val backgroundListState = rememberLazyListState()
     val elementListState = rememberLazyListState()
     val layoutListState = rememberLazyListState()
+    val pendingHighlightId = remember {
+        SearchHighlightState.peekFor(Route.SuperIslandMediaCardSettings)?.settingId
+    }
+    val highlightTargetPage = when (pendingHighlightId) {
+        "mci_bg_style", "mci_bg_theme", "mci_ambient_flow", "mci_remove_flow_pause",
+        "mci_soft_tone", "mci_color_anim", "mci_bg_blur", "mci_auto_invert" -> 0
+        "mci_cover_style", "mci_hide_source", "mci_disable_flip",
+        "mci_hide_device", "mci_hide_actions", "mci_hide_time", "mci_progress_style",
+        "mci_progress_glow", "mci_thumb_style" -> 1
+        "mci_layout_style", "mci_align_left", "mci_action_order" -> 2
+        else -> pagerState.currentPage
+    }
+    val highlightTargetListState = when (highlightTargetPage) {
+        0 -> backgroundListState
+        1 -> elementListState
+        else -> layoutListState
+    }
+    val highlight = rememberSearchHighlightController(
+        route = Route.SuperIslandMediaCardSettings,
+        listState = highlightTargetListState,
+        itemIndexForSetting = { id ->
+            when (id) {
+                "mci_align_left", "mci_action_order" -> 2
+                else -> 0
+            }
+        },
+        isSettingCollapsed = { id ->
+            when (id) {
+                "mci_progress_glow" ->
+                    islandExpandedProgressStyle != RootConstants.ISLAND_EXPANDED_MEDIA_PROGRESS_STYLE_DEFAULT
+                "mci_thumb_style" ->
+                    islandExpandedProgressStyle != RootConstants.ISLAND_EXPANDED_MEDIA_PROGRESS_STYLE_WAVE
+                "mci_bg_theme", "mci_ambient_flow" ->
+                    islandExpandedBackgroundStyle != RootConstants.ISLAND_EXPANDED_MEDIA_BACKGROUND_STYLE_DEFAULT
+                "mci_remove_flow_pause" ->
+                    islandExpandedBackgroundStyle != RootConstants.ISLAND_EXPANDED_MEDIA_BACKGROUND_STYLE_DEFAULT ||
+                        islandExpandedAmbientFlowMode == RootConstants.ISLAND_EXPANDED_MEDIA_AMBIENT_FLOW_MODE_DISABLED
+                "mci_soft_tone" ->
+                    islandExpandedBackgroundStyle != RootConstants.ISLAND_EXPANDED_MEDIA_BACKGROUND_STYLE_SOFT_COVER
+                "mci_color_anim" ->
+                    islandExpandedBackgroundStyle == RootConstants.ISLAND_EXPANDED_MEDIA_BACKGROUND_STYLE_DEFAULT
+                "mci_bg_blur" ->
+                    islandExpandedBackgroundStyle != RootConstants.ISLAND_EXPANDED_MEDIA_BACKGROUND_STYLE_BLURRED_COVER
+                "mci_auto_invert" ->
+                    islandExpandedBackgroundStyle != RootConstants.ISLAND_EXPANDED_MEDIA_BACKGROUND_STYLE_LINEAR_GRADIENT
+                else -> false
+            }
+        },
+        onPrepareSetting = {
+            navPagerState.scrollToPage(highlightTargetPage)
+        },
+    )
     val isContentScrolled by remember(pagerState, backgroundListState, elementListState, layoutListState) {
         derivedStateOf {
             val activeState = when (pagerState.currentPage) {
@@ -389,13 +445,15 @@ fun IslandExpandedMediaCardPage() {
                 val topPadding = innerPadding.calculateTopPadding()
                 val bottomPadding = innerPadding.calculateBottomPadding()
                 val contentPadding = pageContentPadding(innerPadding, extraBottom = 16.dp)
+                ProvideSearchHighlight(if (page == highlightTargetPage) highlight else null) {
                 LazyColumn(
                     state = listState,
-                    modifier = Modifier.pageScrollModifiers(
-                        enableScrollEndHaptic = true,
-                        showTopAppBar = true,
-                        topAppBarScrollBehavior = topAppBarScrollBehavior
-                    ),
+                    modifier = Modifier
+                        .pageScrollModifiers(
+                            enableScrollEndHaptic = true,
+                            showTopAppBar = true,
+                            topAppBarScrollBehavior = topAppBarScrollBehavior
+                        ),
                     contentPadding = contentPadding
                 ) {
                     when (page) {
@@ -704,6 +762,7 @@ fun IslandExpandedMediaCardPage() {
                             )
                         }
                     }
+                }
                 }
             }
         }
