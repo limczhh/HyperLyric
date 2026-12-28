@@ -61,6 +61,9 @@ sealed interface Route : NavKey {
     data object DynamicIslandNotification : Route
 
     @Serializable
+    data object SpecialFeatures : Route
+
+    @Serializable
     data object Log : Route
 
     @Serializable

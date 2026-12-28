@@ -225,10 +225,6 @@ fun LazyListScope.aboutPageSections(
                 }
             }
 
-            SmallTitle(
-                text = stringResource(R.string.title_help)
-            )
-
             Card(
                 modifier = Modifier
                     .padding(horizontal = 12.dp)

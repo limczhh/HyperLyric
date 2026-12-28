@@ -15,6 +15,7 @@ import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.rememberLazyListState
@@ -32,6 +33,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
@@ -49,6 +51,10 @@ import com.lidesheng.hyperlyric.ui.component.dialog.AdaptiveDialogButtonRole
 import com.lidesheng.hyperlyric.ui.component.dialog.dialogButtonSpacing
 import com.lidesheng.hyperlyric.ui.navigation.LocalNavigator
 import com.lidesheng.hyperlyric.ui.navigation.Route
+import com.lidesheng.hyperlyric.ui.search.SearchHighlightController
+import com.lidesheng.hyperlyric.ui.search.rememberSearchHighlightController
+import com.lidesheng.hyperlyric.ui.search.ProvideSearchHighlight
+import com.lidesheng.hyperlyric.ui.search.searchHighlightTarget
 import com.lidesheng.hyperlyric.ui.component.BlurredBar
 import com.lidesheng.hyperlyric.ui.utils.LocalGlassStyle
 import com.lidesheng.hyperlyric.ui.utils.pageScrollModifiers
@@ -93,6 +99,18 @@ fun SettingsPage() {
     val barColor = if (blurActive) Color.Transparent else MiuixTheme.colorScheme.surface
     val topAppBarScrollBehavior = MiuixScrollBehavior()
     val lazyListState = rememberLazyListState()
+    val highlight = rememberSearchHighlightController(
+        route = Route.Settings,
+        listState = lazyListState,
+        itemIndexForSetting = { id ->
+            when (id) {
+                "app_exclude_recents", "app_hide_icon", "app_geek_mode" -> 1
+                "app_backup", "app_restore" -> 3
+                "app_log_level", "app_view_logs" -> 5
+                else -> null
+            }
+        }
+    )
     val snackbarHostState = remember { SnackbarHostState() }
     val backupRestoreHelper =
         com.lidesheng.hyperlyric.ui.utils.rememberBackupRestoreHelper(snackbarHostState)
@@ -122,23 +140,27 @@ fun SettingsPage() {
         val bottom = innerPadding.calculateBottomPadding()
         val contentPadding = pageContentPadding(innerPadding, extraBottom = 16.dp)
         Box(modifier = if (backdrop != null) Modifier.layerBackdrop(backdrop) else Modifier) {
+            ProvideSearchHighlight(highlight) {
             LazyColumn(
                 state = lazyListState,
-                modifier = Modifier.pageScrollModifiers(
-                    enableScrollEndHaptic = true,
-                    showTopAppBar = true,
-                    topAppBarScrollBehavior = topAppBarScrollBehavior
-                ),
+                modifier = Modifier
+                    .pageScrollModifiers(
+                        enableScrollEndHaptic = true,
+                        showTopAppBar = true,
+                        topAppBarScrollBehavior = topAppBarScrollBehavior
+                    ),
                 contentPadding = contentPadding,
             ) {
-                settingsSections(backupRestoreHelper)
+                settingsSections(backupRestoreHelper, highlight)
+            }
             }
         }
     }
 }
 
 private fun LazyListScope.settingsSections(
-    backupRestoreHelper: com.lidesheng.hyperlyric.ui.utils.BackupRestoreHelper
+    backupRestoreHelper: com.lidesheng.hyperlyric.ui.utils.BackupRestoreHelper,
+    highlight: SearchHighlightController? = null,
 ) {
     item(key = "personalization_title") {
         SmallTitle(text = stringResource(R.string.title_personalization))
@@ -169,6 +191,7 @@ private fun LazyListScope.settingsSections(
                     )
                 }
                 SwitchPreference(
+                    modifier = Modifier.searchHighlightTarget("app_exclude_recents"),
                     title = stringResource(R.string.title_exclude_from_recents),
                     checked = excludeFromRecents,
                     onCheckedChange = {
@@ -183,30 +206,12 @@ private fun LazyListScope.settingsSections(
                     mutableStateOf(AppIconManager.isHidden(context))
                 }
                 SwitchPreference(
+                    modifier = Modifier.searchHighlightTarget("app_hide_icon"),
                     title = stringResource(R.string.title_hide_launcher_icon),
                     checked = hideLauncherIcon,
                     onCheckedChange = { isHidden ->
                         hideLauncherIcon = isHidden
                         AppIconManager.setHidden(context, isHidden)
-                    }
-                )
-                var disableBuiltinCentral by remember {
-                    mutableStateOf(
-                        com.lidesheng.hyperlyric.common.PrefsBridge.getBoolean(
-                            com.lidesheng.hyperlyric.common.RootConstants.KEY_HOOK_DISABLE_BUILTIN_LYRICON_CENTRAL,
-                            com.lidesheng.hyperlyric.common.RootConstants.DEFAULT_HOOK_DISABLE_BUILTIN_LYRICON_CENTRAL
-                        )
-                    )
-                }
-                SwitchPreference(
-                    title = stringResource(R.string.disable_builtin_lyricon_central_title),
-                    checked = disableBuiltinCentral,
-                    onCheckedChange = {
-                        disableBuiltinCentral = it
-                        com.lidesheng.hyperlyric.common.PrefsBridge.putBoolean(
-                            com.lidesheng.hyperlyric.common.RootConstants.KEY_HOOK_DISABLE_BUILTIN_LYRICON_CENTRAL,
-                            it
-                        )
                     }
                 )
                 var geekMode by remember {
@@ -345,18 +350,28 @@ private fun LazyListScope.settingsSections(
                     }
                 }
                 SwitchPreference(
+                    modifier = Modifier.searchHighlightTarget("app_geek_mode"),
                     title = stringResource(R.string.title_geek_mode),
                     endActions = {
-                        AdaptiveIconButton(
-                            onClick = { showGeekModeInfoSheet = true },
-                            cornerRadius = 999.dp,
-                            minWidth = 32.dp,
-                            minHeight = 32.dp,
+                        // Match Miuix Switch track height (28.dp) without press shadow or stretching the row.
+                        Box(
+                            modifier = Modifier
+                                .size(28.dp)
+                                .clickable(
+                                    interactionSource = remember { MutableInteractionSource() },
+                                    indication = null,
+                                    role = Role.Button,
+                                    onClick = { showGeekModeInfoSheet = true },
+                                ),
                         ) {
                             Icon(
-                                painter = rememberSymbolPainter(MiuixIcons.Symbol.Help),
+                                painter = rememberSymbolPainter(
+                                    symbol = MiuixIcons.Symbol.Help,
+                                    defaultSize = 28.dp,
+                                ),
                                 contentDescription = stringResource(R.string.title_geek_mode),
                                 tint = MiuixTheme.colorScheme.onSurfaceVariantSummary,
+                                modifier = Modifier.size(28.dp),
                             )
                         }
                     },
@@ -414,9 +429,11 @@ private fun LazyListScope.settingsSections(
         ) {
             Column {
                 ArrowPreference(
+                    modifier = Modifier.searchHighlightTarget("app_backup"),
                     title = stringResource(R.string.title_backup),
                     onClick = { backupRestoreHelper.launchBackup() })
                 ArrowPreference(
+                    modifier = Modifier.searchHighlightTarget("app_restore"),
                     title = stringResource(R.string.title_restore),
                     onClick = { backupRestoreHelper.launchRestore() })
             }
@@ -450,6 +467,7 @@ private fun LazyListScope.settingsSections(
         ) {
             Column {
                 AdaptiveOverlayDropdownPreference(
+                    modifier = Modifier.searchHighlightTarget("app_log_level"),
                     title = stringResource(R.string.title_log_level),
                     items = logLevelOptions,
                     selectedIndex = logLevel,
@@ -460,6 +478,7 @@ private fun LazyListScope.settingsSections(
                     }
                 )
                 ArrowPreference(
+                    modifier = Modifier.searchHighlightTarget("app_view_logs"),
                     title = stringResource(R.string.title_view_logs),
                     onClick = {
                         navigator.navigate(Route.Log)

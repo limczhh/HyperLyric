@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="68"
+    android:viewportHeight="68">
+    <!-- Simplified monochrome v2 icon: exact proportions & continuous corners, slightly thicker 3.2 border, no lines -->
+    <group
+        android:translateX="-20"
+        android:translateY="-26.5">
+        <!-- Phone frame (evenOdd cutout: border thickened inward to 4.4) -->
+        <path
+            android:fillColor="#FF000000"
+            android:fillType="evenOdd"
+            android:pathData="M 40.9,35.5 H 67.1 C 72.14,35.5 74.66,35.5 76.59,36.48 A 9,9 0 0 1 80.52,40.41 C 81.5,42.34 81.5,44.86 81.5,49.9 V 86 H 26.5 V 49.9 C 26.5,44.86 26.5,42.34 27.48,40.41 A 9,9 0 0 1 31.41,36.48 C 33.34,35.5 35.86,35.5 40.9,35.5 Z M 40.7,39.9 H 67.3 C 71.22,39.9 73.18,39.9 74.68,40.66 A 4.6,4.6 0 0 1 76.34,42.32 C 77.1,43.82 77.1,45.78 77.1,49.7 V 86 H 30.9 V 49.7 C 30.9,45.78 30.9,43.82 31.66,42.32 A 4.6,4.6 0 0 1 33.32,40.66 C 34.82,39.9 36.78,39.9 40.7,39.9 Z" />
+        <!-- Exact v2 pill island, shifted down slightly to keep breathing room under thicker bezel -->
+        <path
+            android:fillColor="#FF000000"
+            android:pathData="M 47,43.4 H 61 C 62.4,43.4 63.1,43.4 63.63,43.67 A 2.5,2.5 0 0 1 65,45.9 A 2.5,2.5 0 0 1 63.63,48.13 C 63.1,48.4 62.4,48.4 61,48.4 H 47 C 45.6,48.4 44.9,48.4 44.37,48.13 A 2.5,2.5 0 0 1 43,45.9 A 2.5,2.5 0 0 1 44.37,43.67 C 44.9,43.4 45.6,43.4 47,43.4 Z" />
+    </group>
+</vector>

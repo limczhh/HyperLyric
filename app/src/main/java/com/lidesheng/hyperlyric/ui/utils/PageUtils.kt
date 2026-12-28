@@ -18,6 +18,7 @@ import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
@@ -26,6 +27,8 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import com.lidesheng.hyperlyric.common.UIConstants
+import com.lidesheng.hyperlyric.ui.search.LocalSearchHighlightController
+import com.lidesheng.hyperlyric.ui.search.searchHighlightViewport
 import top.yukonga.miuix.kmp.basic.ScrollBehavior
 import top.yukonga.miuix.kmp.blur.LayerBackdrop
 import top.yukonga.miuix.kmp.blur.rememberLayerBackdrop
@@ -39,12 +42,16 @@ fun Modifier.pageScrollModifiers(
     enableScrollEndHaptic: Boolean,
     showTopAppBar: Boolean,
     topAppBarScrollBehavior: ScrollBehavior,
+    nestedScrollBeforeTopBar: NestedScrollConnection? = null,
 ): Modifier {
     val state = topAppBarScrollBehavior.state
     val onOffsetChanged: (Float) -> Unit = remember(state) { { state.overscrollOffset = it } }
+    val highlightController = LocalSearchHighlightController.current
     return this
+        .then(if (highlightController != null) Modifier.searchHighlightViewport(highlightController) else Modifier)
         .then(if (enableScrollEndHaptic) Modifier.scrollEndHaptic() else Modifier)
         .overScrollVertical(onOffsetChanged = if (showTopAppBar) onOffsetChanged else null)
+        .then(if (nestedScrollBeforeTopBar != null) Modifier.nestedScroll(nestedScrollBeforeTopBar) else Modifier)
         .then(if (showTopAppBar) Modifier.nestedScroll(topAppBarScrollBehavior.nestedScrollConnection) else Modifier)
         .fillMaxHeight()
 }
@@ -59,11 +66,13 @@ fun pageContentPadding(
     extraStart: Dp = 0.dp,
     extraEnd: Dp = 0.dp,
     extraBottom: Dp = 0.dp,
+    includeDefaultTopSpacing: Boolean = true,
 ): PaddingValues {
     val safe = WindowInsets.systemBars.union(WindowInsets.captionBar)
         .union(WindowInsets.displayCutout).asPaddingValues()
     val startReserved = LocalPageStartReserved.current
-    return remember(innerPadding, outerPadding, safe, startReserved, extraTop, extraStart, extraEnd, extraBottom) {
+    val defaultTop = if (includeDefaultTopSpacing) 4.dp else 0.dp
+    return remember(innerPadding, outerPadding, safe, startReserved, extraTop, extraStart, extraEnd, extraBottom, defaultTop) {
         object : PaddingValues {
             override fun calculateLeftPadding(layoutDirection: LayoutDirection): Dp {
                 val reserved = startReserved && layoutDirection == LayoutDirection.Ltr
@@ -80,7 +89,7 @@ fun pageContentPadding(
                     if (layoutDirection == LayoutDirection.Rtl) extraStart else extraEnd
             }
             override fun calculateTopPadding(): Dp = maxOf(innerPadding.calculateTopPadding(),
-                outerPadding.calculateTopPadding(), safe.calculateTopPadding()) + extraTop
+                outerPadding.calculateTopPadding(), safe.calculateTopPadding()) + defaultTop + extraTop
             override fun calculateBottomPadding(): Dp = maxOf(innerPadding.calculateBottomPadding(),
                 outerPadding.calculateBottomPadding(), safe.calculateBottomPadding()) + extraBottom
         }

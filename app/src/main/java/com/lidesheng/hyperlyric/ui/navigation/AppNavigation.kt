@@ -4,9 +4,19 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.input.pointer.PointerEventPass
+import androidx.compose.ui.input.pointer.changedToDownIgnoreConsumed
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.res.stringResource
+import com.lidesheng.hyperlyric.R
+import com.lidesheng.hyperlyric.ui.search.SearchHighlightState
 import top.yukonga.miuix.kmp.basic.Scaffold
+import top.yukonga.miuix.kmp.basic.SnackbarDuration
+import top.yukonga.miuix.kmp.basic.SnackbarHost
+import top.yukonga.miuix.kmp.basic.SnackbarHostState
 import top.yukonga.miuix.kmp.blur.layerBackdrop
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 import com.lidesheng.hyperlyric.ui.utils.LocalGlassStyle
@@ -24,6 +34,7 @@ import com.lidesheng.hyperlyric.ui.page.hooksettings.HookSettingsPage
 import com.lidesheng.hyperlyric.ui.page.about.LicensesPage
 import com.lidesheng.hyperlyric.ui.page.settings.log.LogPage
 import com.lidesheng.hyperlyric.ui.page.main.MainPage
+import com.lidesheng.hyperlyric.ui.page.special.SpecialFeaturesPage
 import com.lidesheng.hyperlyric.ui.page.main.PoetryPage
 import com.lidesheng.hyperlyric.ui.page.settings.SettingsPage
 import com.lidesheng.hyperlyric.ui.page.settings.ThemeSettingsPage
@@ -63,11 +74,24 @@ fun AppNavigation(startRoute: Route) {
     val surfaceColor = MiuixTheme.colorScheme.surface
 
     CompositionLocalProvider(LocalNavigator provides navigator, LocalAppBackdrop provides backdrop) {
-        Scaffold(containerColor = MiuixTheme.colorScheme.surface, contentWindowInsets = WindowInsets(0)) {
+        Scaffold(
+            containerColor = MiuixTheme.colorScheme.surface,
+            contentWindowInsets = WindowInsets(0),
+        ) {
             Box(
                 Modifier
                     .fillMaxSize()
                     .background(MiuixTheme.colorScheme.surface)
+                    .pointerInput(Unit) {
+                        awaitPointerEventScope {
+                            while (true) {
+                                val event = awaitPointerEvent(PointerEventPass.Initial)
+                                if (event.changes.any { it.changedToDownIgnoreConsumed() }) {
+                                    SearchHighlightState.cancelActive()
+                                }
+                            }
+                        }
+                    }
                     .then(if (backdrop != null) Modifier.layerBackdrop(backdrop) else Modifier)
             ) {
                 NavDisplay(
@@ -109,6 +133,7 @@ fun AppNavigation(startRoute: Route) {
                     entry<Route.SuperIslandMediaCardSettings> { IslandExpandedMediaCardPage() }
                     entry<Route.AlwaysOnDisplaySettings> { AlwaysOnDisplayPage() }
                     entry<Route.DynamicIslandNotification> { DynamicIslandNotificationPage() }
+                    entry<Route.SpecialFeatures> { SpecialFeaturesPage() }
                     entry<Route.Log> { LogPage() }
                     entry<Route.Licenses> { LicensesPage() }
                     entry<Route.Poetry>(

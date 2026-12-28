@@ -99,6 +99,7 @@ fun AboutPage(
         val contentPadding = pageContentPadding(
             innerPadding = innerPadding,
             outerPadding = outerPadding,
+            includeDefaultTopSpacing = false,
         )
 
         BoxWithConstraints(
