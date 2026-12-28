@@ -6,6 +6,7 @@ import android.media.MediaMetadata
 import android.media.session.MediaController
 import android.media.session.MediaSessionManager
 import android.media.session.PlaybackState
+import com.lidesheng.hyperlyric.common.source.MetadataSource
 import com.lidesheng.hyperlyric.feature.utils.AlbumImageHelper
 import com.lidesheng.hyperlyric.feature.lyric.DynamicLyricData
 import com.lidesheng.hyperlyric.utils.LogManager
@@ -17,7 +18,7 @@ import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.launch
 import kotlin.time.Duration.Companion.milliseconds
 
-class MetadataSource(
+class MediaSessionTracker(
     private val context: Context,
     private val scope: CoroutineScope,
     private val componentName: ComponentName
@@ -197,20 +198,10 @@ class MetadataSource(
         val speed = playbackState.playbackSpeed
         val isPlaying = playbackState.state == PlaybackState.STATE_PLAYING && speed > 0f
 
-        val lyricInfoRaw = try {
-            metadata.description.extras?.getString("lyricInfo")
-                ?: metadata.description.extras?.getString("lyricinfo")
-                ?: metadata.getString("lyricInfo")
-                ?: metadata.getString("lyricinfo")
-        } catch (_: Exception) {
-            null
-        }
-        val lyricRaw = try { metadata.getString("android.media.metadata.LYRIC") } catch (_: Exception) { null }
-        val displayDescriptionRaw = try {
-            metadata.getString(MediaMetadata.METADATA_KEY_DISPLAY_DESCRIPTION)
-        } catch (_: Exception) {
-            null
-        }
+        val snapshot = MetadataSource.extract(metadata)
+        val lyricInfoRaw = snapshot.lyricInfoRaw
+        val lyricRaw = snapshot.lyricRaw
+        val displayDescriptionRaw = snapshot.displayDescriptionRaw
 
         val newIdentifier = "$currentPackageName-$artist-$album-$duration"
         val isNewSong = (newIdentifier != currentSongIdentifier)
@@ -306,6 +297,6 @@ class MetadataSource(
     }
 
     companion object {
-        private const val TAG = "MetadataSource"
+        private const val TAG = "MediaSessionTracker"
     }
 }

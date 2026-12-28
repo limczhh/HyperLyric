@@ -1,6 +1,7 @@
-package com.lidesheng.hyperlyric.root.source
+package com.lidesheng.hyperlyric.common.source
 
 import android.content.BroadcastReceiver
+import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
@@ -19,8 +20,8 @@ import com.lidesheng.hyperlyric.common.media.MediaIdentity
 import com.lidesheng.hyperlyric.lyric.model.LyricMediaMetadata
 import com.lidesheng.hyperlyric.lyric.model.Song
 import com.lidesheng.hyperlyric.lyric.model.interfaces.IRichLyricLine
+import com.lidesheng.hyperlyric.common.HyperLogger
 import com.lidesheng.hyperlyric.lyric.source.LyricSink
-import com.lidesheng.hyperlyric.root.utils.HookLogger
 
 /** One source owns this arbiter. All snapshots and downstream writes are serialized on main. */
 internal class LyricSessionArbiter(
@@ -28,6 +29,8 @@ internal class LyricSessionArbiter(
     private val downstream: LyricSink,
     private val sampleIntervalMs: Long,
     private val sourceTracksMediaChanges: Boolean = false,
+    private val listenerComponent: ComponentName? = null,
+    private val logger: HyperLogger? = null,
     private val onOwnerRemoved: (Any) -> Unit = {}
 ) {
     private val appContext = context.applicationContext ?: context
@@ -76,10 +79,10 @@ internal class LyricSessionArbiter(
             screenInteractive = powerManager?.isInteractive ?: true
             registerScreenReceiver()
             runCatching {
-                manager.addOnActiveSessionsChangedListener(listener, null, handler)
+                manager.addOnActiveSessionsChangedListener(listener, listenerComponent, handler)
                 listenerRegistered = true
-                syncSessions(manager.getActiveSessions(null))
-            }.onFailure { HookLogger.w("LyricSessionArbiter", "媒体会话监听失败", it) }
+                syncSessions(manager.getActiveSessions(listenerComponent))
+            }.onFailure { logger?.w("LyricSessionArbiter", "媒体会话监听失败", it) }
         }
     }
 
@@ -96,7 +99,7 @@ internal class LyricSessionArbiter(
                 appContext.registerReceiver(screenReceiver, filter, null, handler)
             }
             screenReceiverRegistered = true
-        }.onFailure { HookLogger.w("LyricSessionArbiter", "屏幕亮灭广播注册失败", it) }
+        }.onFailure { logger?.w("LyricSessionArbiter", "屏幕亮灭广播注册失败", it) }
     }
 
     private fun onScreenInteractiveChanged(interactive: Boolean) = execute {
@@ -151,7 +154,7 @@ internal class LyricSessionArbiter(
             val backoffMs = (BINDER_RETRY_BASE_MS shl shift).coerceAtMost(BINDER_RETRY_MAX_MS)
             session.nextRetryUptimeMs = now + backoffMs
             if (session.consecutiveFailures == 1) {
-                HookLogger.w("LyricSessionArbiter", "媒体会话状态读取异常，进入退避重试", e)
+                logger?.w("LyricSessionArbiter", "媒体会话状态读取异常，进入退避重试", e)
             }
             session.cachedState
         }
@@ -161,7 +164,7 @@ internal class LyricSessionArbiter(
         val guarded = {
             if (!closed) {
                 try { block() }
-                catch (e: Exception) { HookLogger.w("LyricSessionArbiter", "歌词会话事件处理失败", e) }
+                catch (e: Exception) { logger?.w("LyricSessionArbiter", "歌词会话事件处理失败", e) }
             }
         }
         if (Looper.myLooper() == Looper.getMainLooper()) guarded() else handler.post { guarded() }
@@ -298,7 +301,7 @@ internal class LyricSessionArbiter(
                 runCatching {
                     controller.registerCallback(callback, handler)
                     sessions[token] = Session(controller, callback, controller.playbackState, SystemClock.uptimeMillis())
-                }.onFailure { HookLogger.w("LyricSessionArbiter", "媒体会话回调注册失败", it) }
+                }.onFailure { logger?.w("LyricSessionArbiter", "媒体会话回调注册失败", it) }
             }
         }
         slots.values.forEach(::bind)
@@ -449,7 +452,7 @@ internal class LyricSessionArbiter(
             try {
                 publishPosition(slot, preloadedState = state, usePreloaded = true)
             } catch (e: Exception) {
-                HookLogger.w("LyricSessionArbiter", "选中会话位置采样失败", e)
+                logger?.w("LyricSessionArbiter", "选中会话位置采样失败", e)
                 sampling = null
                 return
             }

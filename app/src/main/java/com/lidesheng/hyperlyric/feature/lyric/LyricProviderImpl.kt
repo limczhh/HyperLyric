@@ -1,7 +1,7 @@
 package com.lidesheng.hyperlyric.feature.lyric
 
 import android.content.Context
-import com.lidesheng.hyperlyric.feature.utils.LrcParser
+import com.lidesheng.hyperlyric.lyric.parser.LrcParser
 import com.lidesheng.hyperlyric.online.LrcCacheManager
 import com.lidesheng.hyperlyric.online.OnlineLyricTargeter
 import com.lidesheng.hyperlyric.utils.LogManager
@@ -19,8 +19,8 @@ class LyricProviderImpl(private val context: Context) : ILyricProvider {
 
             // 1. 尝试从缓存获取
             var lines =
-                LrcCacheManager.getLyricFromCache(context, params.title, params.artist)?.let {
-                    LrcParser.parse(it)
+                LrcCacheManager.getLyricFromCache(context, params.title, params.artist)?.let { cached ->
+                    LrcParser.parseLines(cached).map { LrcLine(it.begin, it.text ?: "") }
                 }
 
             if (!lines.isNullOrEmpty()) {

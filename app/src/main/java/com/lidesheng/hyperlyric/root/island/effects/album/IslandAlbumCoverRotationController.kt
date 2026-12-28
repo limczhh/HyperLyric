@@ -7,7 +7,7 @@ import android.os.Handler
 import android.os.Looper
 import android.widget.ImageView
 import com.lidesheng.hyperlyric.root.bridge.LyriconDataBridge
-import com.lidesheng.hyperlyric.root.source.LyricPlaybackState
+import com.lidesheng.hyperlyric.common.source.LyricPlaybackState
 import com.lidesheng.hyperlyric.root.utils.CoverRotationController
 import com.lidesheng.hyperlyric.root.utils.HookLogger
 

@@ -1,14 +1,14 @@
-package com.lidesheng.hyperlyric.root.source
+package com.lidesheng.hyperlyric.common.source
 
 import android.app.Application
+import android.content.ComponentName
 import com.lidesheng.hyperlyric.common.GeekModePolicy
+import com.lidesheng.hyperlyric.common.HyperLogger
 import com.lidesheng.hyperlyric.common.RootConstants
 import com.lidesheng.hyperlyric.common.media.MediaIdentity
 import com.lidesheng.hyperlyric.lyric.model.LyricMediaMetadata
 import com.lidesheng.hyperlyric.lyric.source.LyricSink
 import com.lidesheng.hyperlyric.lyric.source.LyricSource
-import com.lidesheng.hyperlyric.root.bridge.LyriconCentralHost
-import com.lidesheng.hyperlyric.root.utils.HookLogger
 import io.github.proify.lyricon.lyric.model.Song
 import io.github.proify.lyricon.subscriber.ActivePlayerListener
 import io.github.proify.lyricon.subscriber.ConnectionListener
@@ -48,6 +48,9 @@ class LyriconSource : LyricSource {
     private var arbiter: LyricSessionArbiter? = null
     private var activePlayerListener: ActivePlayerListener? = null
     private var prefs: android.content.SharedPreferences? = null
+    private var listenerComponent: ComponentName? = null
+    private var logger: HyperLogger? = null
+    private var centralReadyWaiter: ((() -> Unit) -> (() -> Unit))? = null
 
 
     override fun isAvailable(): Boolean = true
@@ -58,14 +61,20 @@ class LyriconSource : LyricSource {
         }
         this.sink = sink
         val application = app ?: run {
-            HookLogger.w(TAG, "数据源启动延后: reason=application_unavailable")
+            logger?.w(TAG, "数据源启动延后: reason=application_unavailable")
             return
         }
-        val owner = LyricSessionArbiter(application, sink, 100L)
+        val owner = LyricSessionArbiter(
+            context = application,
+            downstream = sink,
+            sampleIntervalMs = 100L,
+            listenerComponent = listenerComponent,
+            logger = logger
+        )
         arbiter = owner
         owner.start()
         initializeSubscriber(application, owner)
-        HookLogger.d(TAG, "数据源已启动")
+        logger?.d(TAG, "数据源已启动")
     }
 
     override fun stop() {
@@ -78,7 +87,7 @@ class LyriconSource : LyricSource {
             subscriber?.unregister()
             subscriber?.destroy()
         } catch (e: Exception) {
-            HookLogger.e(TAG, "清理歌词订阅连接失败", e)
+            logger?.e(TAG, "清理歌词订阅连接失败", e)
         } finally {
             subscriber = null
             activeProviderPackageName = null
@@ -88,12 +97,21 @@ class LyriconSource : LyricSource {
             activePlayerListener = null
             sink = null
         }
-        HookLogger.d(TAG, "数据源已停止")
+        logger?.d(TAG, "数据源已停止")
     }
 
-    fun initialize(app: Application, prefs: android.content.SharedPreferences?) {
+    fun initialize(
+        app: Application,
+        prefs: android.content.SharedPreferences?,
+        listenerComponent: ComponentName? = null,
+        logger: HyperLogger? = null,
+        centralReadyWaiter: ((() -> Unit) -> (() -> Unit))? = null
+    ) {
         this.app = app
         this.prefs = prefs
+        this.listenerComponent = listenerComponent
+        this.logger = logger
+        this.centralReadyWaiter = centralReadyWaiter
     }
 
     fun onPreferenceChanged(key: String?) {
@@ -131,7 +149,15 @@ class LyriconSource : LyricSource {
         sub.addConnectionListener(createConnectionListener(owner))
         sub.subscribeActivePlayer(playerListener)
         cancelCentralReadyWait?.invoke()
-        cancelCentralReadyWait = LyriconCentralHost.whenReady {
+        val waiter = centralReadyWaiter
+        if (waiter != null) {
+            cancelCentralReadyWait = waiter {
+                cancelCentralReadyWait = null
+                if (this@LyriconSource.subscriber === sub) {
+                    sub.register()
+                }
+            }
+        } else {
             cancelCentralReadyWait = null
             if (this@LyriconSource.subscriber === sub) {
                 sub.register()
@@ -141,22 +167,22 @@ class LyriconSource : LyricSource {
 
     private fun createConnectionListener(owner: LyricSessionArbiter) = object : ConnectionListener {
         override fun onConnected(subscriber: LyriconSubscriber) {
-            HookLogger.i(TAG, "订阅连接已建立")
+            logger?.i(TAG, "订阅连接已建立")
         }
 
         override fun onReconnected(subscriber: LyriconSubscriber) {
-            HookLogger.i(TAG, "订阅连接已恢复")
+            logger?.i(TAG, "订阅连接已恢复")
         }
 
         override fun onDisconnected(subscriber: LyriconSubscriber) {
             if (this@LyriconSource.subscriber !== subscriber) return
-            HookLogger.w(TAG, "订阅连接已断开")
+            logger?.w(TAG, "订阅连接已断开")
             owner.execute { clearActivePlayerState(owner) }
         }
 
         override fun onConnectTimeout(subscriber: LyriconSubscriber) {
             if (this@LyriconSource.subscriber !== subscriber) return
-            HookLogger.w(TAG, "订阅连接超时")
+            logger?.w(TAG, "订阅连接超时")
             owner.execute { clearActivePlayerState(owner) }
         }
     }

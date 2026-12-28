@@ -6,13 +6,13 @@ import androidx.core.graphics.toColorInt
 import com.lidesheng.hyperlyric.common.RootConstants
 import com.lidesheng.hyperlyric.common.ServiceConstants
 import com.lidesheng.hyperlyric.common.UIConstants
+import com.lidesheng.hyperlyric.common.source.MetadataSource
 import com.lidesheng.hyperlyric.feature.lyric.ConfigRepository
 import com.lidesheng.hyperlyric.feature.lyric.DynamicLyricData
 import com.lidesheng.hyperlyric.feature.lyric.LrcLine
 import com.lidesheng.hyperlyric.feature.media.SyncData
 import com.lidesheng.hyperlyric.feature.scheduler.LyricScheduler
 import com.lidesheng.hyperlyric.feature.scheduler.LyricSchedulerListener
-import com.lidesheng.hyperlyric.feature.source.MetadataLyricSource
 import com.lidesheng.hyperlyric.feature.source.ServiceSourceManager
 import com.lidesheng.hyperlyric.feature.utils.AlbumImageHelper
 import com.lidesheng.hyperlyric.utils.LogManager
@@ -36,9 +36,9 @@ class AppLyricSink(
 
     private var cachedLyricLines: List<LrcLine>? = null
     private var cachedLyricSourceType: Int = -1
-    private var cachedMetadataTier: MetadataLyricSource.Tier = MetadataLyricSource.Tier.NONE
+    private var cachedMetadataTier: MetadataSource.Tier = MetadataSource.Tier.NONE
     private var cachedLyricHash: Int = 0
-    private var cachedFailedMetadataTier: MetadataLyricSource.Tier = MetadataLyricSource.Tier.NONE
+    private var cachedFailedMetadataTier: MetadataSource.Tier = MetadataSource.Tier.NONE
     private var cachedFailedLyricHash: Int = 0
 
     private val sourceManager = ServiceSourceManager(context)
@@ -82,9 +82,9 @@ class AppLyricSink(
     private fun resetLyricCache() {
         cachedLyricLines = null
         cachedLyricSourceType = -1
-        cachedMetadataTier = MetadataLyricSource.Tier.NONE
+        cachedMetadataTier = MetadataSource.Tier.NONE
         cachedLyricHash = 0
-        cachedFailedMetadataTier = MetadataLyricSource.Tier.NONE
+        cachedFailedMetadataTier = MetadataSource.Tier.NONE
         cachedFailedLyricHash = 0
     }
 
@@ -190,8 +190,17 @@ class AppLyricSink(
         isSongChanged: Boolean,
         playStateChanged: Boolean
     ) {
-        val candidate = sourceManager.metadataSource.selectBestCandidate(data)
-        val hasCandidate = candidate.tier != MetadataLyricSource.Tier.NONE
+        val snapshot = MetadataSource.Snapshot(
+            lyricInfoRaw = data.lyricInfoRaw,
+            lyricRaw = data.lyricRaw,
+            displayDescriptionRaw = data.displayDescriptionRaw,
+            title = data.identityTitle,
+            artist = data.identityArtist,
+            album = data.identityAlbum,
+            duration = data.duration
+        )
+        val candidate = MetadataSource.selectBestCandidate(snapshot)
+        val hasCandidate = candidate.tier != MetadataSource.Tier.NONE
         val hasActiveLines = !cachedLyricLines.isNullOrEmpty()
 
         val shouldResolve = when {
@@ -217,17 +226,24 @@ class AppLyricSink(
             val targetSongId = data.identifier
             cachedMetadataTier = candidate.tier
             fetchJob = scope.launch(Dispatchers.IO) {
-                val result = sourceManager.metadataSource.resolve(data)
+                val result = MetadataSource.resolve(snapshot, acceptEmptyLyricInfoPayload = false)
                 if (currentSongIdentifier != targetSongId) return@launch
 
-                if (!result.lines.isNullOrEmpty()) {
-                    cachedLyricLines = result.lines
+                val lines = result.song?.lyrics
+                    ?.mapNotNull { line ->
+                        val text = line.text?.takeIf { it.isNotBlank() } ?: return@mapNotNull null
+                        LrcLine(line.begin, text)
+                    }
+                    ?.takeIf { it.isNotEmpty() }
+
+                if (!lines.isNullOrEmpty()) {
+                    cachedLyricLines = lines
                     cachedMetadataTier = result.tier
                     cachedLyricHash = result.rawHash
-                    cachedFailedMetadataTier = MetadataLyricSource.Tier.NONE
+                    cachedFailedMetadataTier = MetadataSource.Tier.NONE
                     cachedFailedLyricHash = 0
                     lastDispatchedLrc = ""
-                    lyricScheduler.updateLyrics(result.lines, isSongChanged)
+                    lyricScheduler.updateLyrics(lines, isSongChanged)
                     val latestData = currentSyncData ?: data
                     lyricScheduler.updateSyncData(latestData)
                     lyricScheduler.startSchedulers(isSongChanged = true, playStateChanged = true)

@@ -27,9 +27,11 @@ object ServiceConstants {
     // ================= LYRIC SOURCE TYPES =================
     const val LYRIC_SOURCE_METADATA = 0
     const val LYRIC_SOURCE_ONLINE = 1
+    const val LYRIC_SOURCE_LYRICON = 2
+    const val LYRIC_SOURCE_SUPERLYRIC = 3
 
     fun normalizeLyricSource(value: Int): Int {
-        return if (value == LYRIC_SOURCE_ONLINE) LYRIC_SOURCE_ONLINE else LYRIC_SOURCE_METADATA
+        return if (value in LYRIC_SOURCE_METADATA..LYRIC_SOURCE_SUPERLYRIC) value else LYRIC_SOURCE_METADATA
     }
 
     // ================= DEFAULTS =================

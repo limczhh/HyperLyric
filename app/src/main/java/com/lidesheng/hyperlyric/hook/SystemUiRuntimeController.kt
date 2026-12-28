@@ -23,10 +23,10 @@ import com.lidesheng.hyperlyric.root.island.effects.glow.IslandProgressGlowContr
 import com.lidesheng.hyperlyric.root.island.renderer.BaseIslandRenderer
 import com.lidesheng.hyperlyric.root.island.renderer.IslandSettingsRefreshCoordinator
 import com.lidesheng.hyperlyric.root.island.renderer.SystemUiLyricRenderer
-import com.lidesheng.hyperlyric.root.source.LyricInfoSource
-import com.lidesheng.hyperlyric.root.source.LyriconSource
+import com.lidesheng.hyperlyric.common.source.LyriconSource
+import com.lidesheng.hyperlyric.common.source.MetadataSource
+import com.lidesheng.hyperlyric.common.source.SuperLyricSource
 import com.lidesheng.hyperlyric.root.source.RootLyricSink
-import com.lidesheng.hyperlyric.root.source.SuperLyricSource
 import com.lidesheng.hyperlyric.root.statusbar.StatusBarLyricRenderer
 import com.lidesheng.hyperlyric.root.utils.HookLogger
 import io.github.libxposed.api.XposedModule
@@ -44,7 +44,7 @@ internal class SystemUiRuntimeController(
 ) {
     private val lyriconSource = LyriconSource()
     private val superLyricSource = SuperLyricSource()
-    private var lyricInfoSource: LyricInfoSource? = null
+    private var metadataSource: MetadataSource? = null
     private var sourceManager: SourceManager? = null
     private var lyricEnhancementCoordinator: LyricEnhancementCoordinator? = null
     private var rootLyricSink: RootLyricSink? = null
@@ -117,10 +117,15 @@ internal class SystemUiRuntimeController(
             val sink = RootLyricSink(renderer, app, prefs, lyricEnhancementCoordinator)
             rootLyricSink = sink
 
-            lyriconSource.initialize(app, prefs)
-            superLyricSource.initialize(app)
-            val infoSource = LyricInfoSource(app)
-            lyricInfoSource = infoSource
+            lyriconSource.initialize(
+                app = app,
+                prefs = prefs,
+                logger = HookLogger,
+                centralReadyWaiter = { ready -> LyriconCentralHost.whenReady { ready() } }
+            )
+            superLyricSource.initialize(app = app, logger = HookLogger)
+            val infoSource = MetadataSource(app, logger = HookLogger)
+            metadataSource = infoSource
 
             sourceManager = SourceManager(
                 sources = listOf(lyriconSource, superLyricSource, infoSource),
@@ -256,7 +261,7 @@ internal class SystemUiRuntimeController(
             HookLogger.e(TAG, "歌词接收端主线程清理失败", it)
         }
         rootLyricSink = null
-        lyricInfoSource = null
+        metadataSource = null
         runtimeApp = null
         LyriconDataBridge.clearState()
         return succeeded

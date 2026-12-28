@@ -58,7 +58,9 @@ fun LazyListScope.notificationOverviewSections(
                 val lyricSourceOptions = remember {
                     listOf(
                         R.string.option_service_lyric_source_auto,
-                        R.string.option_service_lyric_source_online
+                        R.string.option_service_lyric_source_online,
+                        R.string.lyric_source_lyricon,
+                        R.string.lyric_source_superlyric
                     )
                 }.map { stringResource(id = it) }
 

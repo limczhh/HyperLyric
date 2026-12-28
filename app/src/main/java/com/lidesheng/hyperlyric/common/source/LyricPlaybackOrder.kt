@@ -1,4 +1,4 @@
-package com.lidesheng.hyperlyric.root.source
+package com.lidesheng.hyperlyric.common.source
 
 /** Playback transitions, rather than content/position updates, establish activity order. */
 internal class LyricPlaybackOrder<K> {

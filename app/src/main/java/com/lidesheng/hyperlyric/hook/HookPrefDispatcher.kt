@@ -18,7 +18,7 @@ import com.lidesheng.hyperlyric.root.statusbar.StatusBarTextColorHooker
 import com.lidesheng.hyperlyric.root.island.renderer.BaseIslandRenderer
 import com.lidesheng.hyperlyric.root.island.renderer.IslandSettingsRefreshCoordinator
 import com.lidesheng.hyperlyric.root.island.renderer.SystemUiLyricRenderer
-import com.lidesheng.hyperlyric.root.source.LyriconSource
+import com.lidesheng.hyperlyric.common.source.LyriconSource
 import com.lidesheng.hyperlyric.root.statusbar.StatusBarLyricRenderer
 import com.lidesheng.hyperlyric.root.utils.HookLogger
 

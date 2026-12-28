@@ -174,7 +174,7 @@
     <string name="option_status_bar_lyric_gesture_next_track">Next track</string>
     <string name="lyric_source_lyricon">Lyricon</string>
     <string name="lyric_source_superlyric">SuperLyric</string>
-    <string name="lyric_source_lyricinfo">LyricInfo</string>
+    <string name="lyric_source_lyricinfo">Metadata</string>
     <string name="title_custom_config">Custom Configuration</string>
     <string name="title_super_island">HyperIsland</string>
     <string name="title_media_cards">Media cards</string>

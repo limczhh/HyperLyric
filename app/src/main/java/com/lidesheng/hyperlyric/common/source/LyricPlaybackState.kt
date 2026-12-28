@@ -1,4 +1,4 @@
-package com.lidesheng.hyperlyric.root.source
+package com.lidesheng.hyperlyric.common.source
 
 import android.media.session.PlaybackState
 

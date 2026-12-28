@@ -1,6 +1,7 @@
-package com.lidesheng.hyperlyric.root.source
+package com.lidesheng.hyperlyric.common.source
 
 import android.app.Application
+import android.content.ComponentName
 import com.hchen.superlyricapi.LyricListener
 import com.hchen.superlyricapi.LyricView
 import com.hchen.superlyricapi.Receiver
@@ -9,6 +10,7 @@ import com.hchen.superlyricapi.model.Line
 import com.hchen.superlyricapi.model.Lyric
 import com.hchen.superlyricapi.model.PlaybackState
 import com.hchen.superlyricapi.model.Stop
+import com.lidesheng.hyperlyric.common.HyperLogger
 import com.lidesheng.hyperlyric.common.media.MediaIdentity
 import com.lidesheng.hyperlyric.lyric.model.LyricMediaMetadata
 import com.lidesheng.hyperlyric.lyric.model.LyricWord
@@ -16,7 +18,6 @@ import com.lidesheng.hyperlyric.lyric.model.RichLyricLine
 import com.lidesheng.hyperlyric.lyric.model.Song
 import com.lidesheng.hyperlyric.lyric.source.LyricSink
 import com.lidesheng.hyperlyric.lyric.source.LyricSource
-import com.lidesheng.hyperlyric.root.utils.HookLogger
 import java.util.concurrent.Executors
 import java.util.concurrent.ScheduledExecutorService
 import java.util.concurrent.ScheduledFuture
@@ -29,25 +30,33 @@ class SuperLyricSource : LyricSource {
     override val displayName = "SuperLyric"
 
     private var app: Application? = null
+    private var listenerComponent: ComponentName? = null
+    private var logger: HyperLogger? = null
 
     @Volatile
     private var activeSession: Session? = null
 
-    fun initialize(app: Application) {
+    fun initialize(
+        app: Application,
+        listenerComponent: ComponentName? = null,
+        logger: HyperLogger? = null
+    ) {
         this.app = app
+        this.listenerComponent = listenerComponent
+        this.logger = logger
     }
 
     override fun isAvailable(): Boolean = runCatching {
         SuperLyric.isAvailable()
     }.onFailure {
-        HookLogger.w(TAG, "检查 SuperLyric 服务可用性失败", it)
+        logger?.w(TAG, "检查 SuperLyric 服务可用性失败", it)
     }.getOrDefault(false)
 
     override fun start(sink: LyricSink) {
         if (activeSession != null) stop()
         val application = app
         if (application == null) {
-            HookLogger.e(TAG, "start() 失败: app 为 null")
+            logger?.e(TAG, "start() 失败: app 为 null")
             return
         }
         val session = Session(application, sink)
@@ -59,7 +68,7 @@ class SuperLyricSource : LyricSource {
         val session = activeSession ?: return
         activeSession = null
         session.close()
-        HookLogger.d(TAG, "SuperLyric 数据源已停止")
+        logger?.d(TAG, "SuperLyric 数据源已停止")
     }
 
     private inner class Session(
@@ -85,6 +94,8 @@ class SuperLyricSource : LyricSource {
             context = application,
             downstream = sink,
             sampleIntervalMs = 100L,
+            listenerComponent = listenerComponent,
+            logger = logger,
             onOwnerRemoved = { key -> lastLyrics.remove(key) }
         )
 
@@ -93,7 +104,7 @@ class SuperLyricSource : LyricSource {
                 if (!isActive()) return
                 receivedCallback.set(true)
                 val publisher = view.publisher?.takeIf { it.isNotBlank() } ?: "unknown"
-                HookLogger.d(
+                logger?.d(
                     TAG,
                     "onLyric: publisher=$publisher, id=${view.lyric.id}, title=${view.lyric.title}, " +
                         "lines=${view.lyric.lineCount}, index=${view.index}, state=${view.state}"
@@ -107,7 +118,7 @@ class SuperLyricSource : LyricSource {
                 if (!isActive()) return
                 receivedCallback.set(true)
                 val publisher = stop.publisher?.takeIf { it.isNotBlank() }
-                HookLogger.d(TAG, "onStop: publisher=${publisher ?: "<all>"}, reason=${stop.reason}")
+                logger?.d(TAG, "onStop: publisher=${publisher ?: "<all>"}, reason=${stop.reason}")
                 if (publisher != null) {
                     arbiter.update(publisher, publisher) {
                         lastLyrics.remove(publisher)
@@ -135,7 +146,7 @@ class SuperLyricSource : LyricSource {
             pendingTask = null
             if (registered.compareAndSet(true, false)) {
                 runCatching { SuperLyric.receiver().unregister(listener) }
-                    .onFailure { HookLogger.w(TAG, "注销 SuperLyric 接收端失败", it) }
+                    .onFailure { logger?.w(TAG, "注销 SuperLyric 接收端失败", it) }
             }
             executor.shutdownNow()
             arbiter.close()
@@ -150,7 +161,7 @@ class SuperLyricSource : LyricSource {
                     TimeUnit.MILLISECONDS
                 )
             }.onFailure {
-                if (isActive()) HookLogger.w(TAG, "调度 SuperLyric 注册任务失败", it)
+                if (isActive()) logger?.w(TAG, "调度 SuperLyric 注册任务失败", it)
             }
         }
 
@@ -161,7 +172,7 @@ class SuperLyricSource : LyricSource {
             val result = try {
                 SuperLyric.receiver().register(listener)
             } catch (t: Throwable) {
-                if (attempt == 0) HookLogger.w(TAG, "SuperLyric 注册调用异常，等待重试", t)
+                if (attempt == 0) logger?.w(TAG, "SuperLyric 注册调用异常，等待重试", t)
                 retryOrGiveUp(attempt, result = null)
                 return
             }
@@ -170,25 +181,25 @@ class SuperLyricSource : LyricSource {
                 Receiver.RegisterResult.OK -> {
                     if (!isActive()) {
                         runCatching { SuperLyric.receiver().unregister(listener) }
-                            .onFailure { HookLogger.w(TAG, "会话已关闭，补注销接收端失败", it) }
+                            .onFailure { logger?.w(TAG, "会话已关闭，补注销接收端失败", it) }
                         return
                     }
                     registered.set(true)
                     val apiVersion = runCatching { SuperLyric.serverApiVersion() }.getOrDefault(0)
-                    HookLogger.i(TAG, "SuperLyric 注册成功: apiVersion=$apiVersion, attempt=$attempt")
+                    logger?.i(TAG, "SuperLyric 注册成功: apiVersion=$apiVersion, attempt=$attempt")
                     scheduleLatestFallback(apiVersion)
                 }
 
                 Receiver.RegisterResult.SERVICE_UNAVAILABLE -> {
                     if (attempt == 0) {
-                        HookLogger.w(TAG, "SuperLyric 服务暂不可用，等待重试: result=SERVICE_UNAVAILABLE")
+                        logger?.w(TAG, "SuperLyric 服务暂不可用，等待重试: result=SERVICE_UNAVAILABLE")
                     }
                     retryOrGiveUp(attempt, result)
                 }
 
                 Receiver.RegisterResult.REJECTED,
                 Receiver.RegisterResult.REJECTED_QUOTA -> {
-                    HookLogger.e(TAG, "SuperLyric 接收端注册被拒绝: result=$result，停止重试")
+                    logger?.e(TAG, "SuperLyric 接收端注册被拒绝: result=$result，停止重试")
                 }
             }
         }
@@ -198,7 +209,7 @@ class SuperLyricSource : LyricSource {
             if (delayMs != null) {
                 scheduleRegister(attempt + 1, delayMs)
             } else {
-                HookLogger.e(TAG, "SuperLyric 接收端注册失败（重试耗尽）: result=$result")
+                logger?.e(TAG, "SuperLyric 接收端注册失败（重试耗尽）: result=$result")
             }
         }
 
@@ -213,10 +224,10 @@ class SuperLyricSource : LyricSource {
                         pendingTask = null
                         if (!isActive() || receivedCallback.get()) return@schedule
                         val latest = runCatching { SuperLyric.receiver().latest() }
-                            .onFailure { HookLogger.w(TAG, "拉取 latest() 失败", it) }
+                            .onFailure { logger?.w(TAG, "拉取 latest() 失败", it) }
                             .getOrNull()
                         if (latest != null && isActive() && !receivedCallback.get()) {
-                            HookLogger.d(TAG, "通过 latest() 补拉初始歌词: title=${latest.lyric.title}")
+                            logger?.d(TAG, "通过 latest() 补拉初始歌词: title=${latest.lyric.title}")
                             listener.onLyric(latest)
                         }
                     },
@@ -224,7 +235,7 @@ class SuperLyricSource : LyricSource {
                     TimeUnit.MILLISECONDS
                 )
             }.onFailure {
-                if (isActive()) HookLogger.w(TAG, "调度 latest() 补拉失败", it)
+                if (isActive()) logger?.w(TAG, "调度 latest() 补拉失败", it)
             }
         }
 
