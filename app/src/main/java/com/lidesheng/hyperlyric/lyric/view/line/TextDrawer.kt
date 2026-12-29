@@ -28,6 +28,7 @@ internal class TextDrawer {
     private val revealDrawer = WordRevealDrawer()
     private var bgColors = intArrayOf(Color.GRAY)
     private var hlColors = intArrayOf(Color.WHITE)
+    private var normColors = intArrayOf()
 
     /** 按 [unsungOpacity] 烘好 alpha 的背景色；只在颜色或不透明度变化时重建，绘制期直接复用。 */
     private var effectiveBgColors = UnsungOpacity.tint(bgColors, WordHighlight.DEFAULT_UNSUNG_OPACITY)
@@ -119,6 +120,7 @@ internal class TextDrawer {
 
     private val bgRainbowCache = RainbowShaderCache()
     private val hlRainbowCache = RainbowShaderCache()
+    private val normRainbowCache = RainbowShaderCache()
     private var cachedAlphaMaskShader: LinearGradient? = null
     private var lastAlphaMaskFeatherWidth = -1f
     private var lastHighlightWidth = -1f
@@ -146,6 +148,11 @@ internal class TextDrawer {
         clearShaderCache()
     }
 
+    fun setNormColors(colors: IntArray) {
+        normColors = if (colors.isNotEmpty()) colors.copyOf() else intArrayOf()
+        normRainbowCache.clear()
+    }
+
     /** 把 [unsungOpacity] 烘进背景色；只在配置变化时调用，结果供每帧绘制直接复用。 */
     private fun rebuildBackgroundColors() {
         effectiveBgColors = UnsungOpacity.tint(bgColors, unsungOpacity)
@@ -164,6 +171,7 @@ internal class TextDrawer {
     fun clearShaderCache() {
         bgRainbowCache.clear()
         hlRainbowCache.clear()
+        normRainbowCache.clear()
         cachedAlphaMaskShader = null
         lastAlphaMaskFeatherWidth = -1f
         lastHighlightWidth = -1f
@@ -236,7 +244,22 @@ internal class TextDrawer {
             if (visibleEnd <= visibleStart) return@withSave
 
             if (scrollOnly) {
-                canvas.drawText(model.wordText, 0f, y, normPaint)
+                if (normColors.size > 1) {
+                    val prevShader = normPaint.shader
+                    val prevAlpha = normPaint.alpha
+                    normPaint.shader = getOrCreateRainbowShader(
+                        gradientStartX,
+                        gradientEndX,
+                        normColors,
+                        normRainbowCache
+                    )
+                    normPaint.alpha = 255
+                    canvas.drawText(model.wordText, 0f, y, normPaint)
+                    normPaint.shader = prevShader
+                    normPaint.alpha = prevAlpha
+                } else {
+                    canvas.drawText(model.wordText, 0f, y, normPaint)
+                }
                 return@withSave
             }
 

@@ -141,16 +141,36 @@ internal class HookHotReloadOrchestrator(
                 .firstOrNull { loader -> loader != null && !loader.javaClass.name.contains("BootClassLoader") }
 
         try {
+            val pluginClassLoaders = param.oldHookHandles.asSequence()
+                .map { it.executable.declaringClass.classLoader }
+                .filterNotNull()
+                .filterNot { it.javaClass.name.contains("BootClassLoader") }
+                .toMutableSet()
+            state?.knownPluginClassLoaders?.forEach { loader ->
+                if (!loader.javaClass.name.contains("BootClassLoader")) {
+                    pluginClassLoaders.add(loader)
+                }
+            }
+            classLoader?.let(pluginClassLoaders::add)
+
             if (!SystemUiEnhancementGate.isLyricEnabled(prefs)) {
                 if (classLoader != null) {
                     setSystemUiLoaded(classLoader)
-                    // 动态类加载器监听保留给媒体卡片，歌词相关 Hook 全部跳过
+                    // 焦点白名单移除与动态类加载器监听独立于歌词总开关
+                    SystemUiHookInstaller.installFocusWhitelistHooks(
+                        module = module,
+                        classLoader = classLoader,
+                        hotReload = true
+                    )
                     SystemUiHookInstaller.installClassLoaderHook(
                         module = module,
                         prefs = prefs,
                         hotReload = true,
                         onPluginClassLoader = onPluginClassLoaderDiscovered
                     )
+                }
+                pluginClassLoaders.forEach { pluginClassLoader ->
+                    UnlockFocusWhitelist.doHookInClassLoader(pluginClassLoader)
                 }
                 val reconcile = HookRuntimeRegistry.finishHotReload(module)
                 if (!reconcile.succeeded) {
@@ -173,6 +193,11 @@ internal class HookHotReloadOrchestrator(
             }
             if (classLoader != null) {
                 setSystemUiLoaded(classLoader)
+                SystemUiHookInstaller.installFocusWhitelistHooks(
+                    module = module,
+                    classLoader = classLoader,
+                    hotReload = true
+                )
                 SystemUiHookInstaller.installClassLoaderHook(
                     module = module,
                     prefs = prefs,
@@ -189,17 +214,6 @@ internal class HookHotReloadOrchestrator(
                 onLyricHooksReinstalled()
             }
 
-            val pluginClassLoaders = param.oldHookHandles.asSequence()
-                .map { it.executable.declaringClass.classLoader }
-                .filterNotNull()
-                .filterNot { it.javaClass.name.contains("BootClassLoader") }
-                .toMutableSet()
-            state?.knownPluginClassLoaders?.forEach { loader ->
-                if (!loader.javaClass.name.contains("BootClassLoader")) {
-                    pluginClassLoaders.add(loader)
-                }
-            }
-            classLoader?.let(pluginClassLoaders::add)
             pluginClassLoaders.forEach { pluginClassLoader ->
                 UnlockIslandWhitelist.doHookInClassLoader(pluginClassLoader)
                 UnlockFocusWhitelist.doHookInClassLoader(pluginClassLoader)

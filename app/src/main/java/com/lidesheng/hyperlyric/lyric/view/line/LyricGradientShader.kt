@@ -50,3 +50,35 @@ internal object LyricGradientShader {
         )
     }
 }
+
+internal class WrappedRainbowShaderCache {
+    private var shader: LinearGradient? = null
+    private var colorsHash: Int = 0
+    private var startX: Float = Float.NaN
+    private var endX: Float = Float.NaN
+
+    fun getOrCreate(startX: Float, endX: Float, colors: IntArray): LinearGradient {
+        val hash = colors.contentHashCode()
+        val cached = shader
+        if (cached != null &&
+            colorsHash == hash &&
+            this.startX == startX &&
+            this.endX == endX
+        ) {
+            return cached
+        }
+        val created = LyricGradientShader.create(startX, endX, colors)
+        shader = created
+        colorsHash = hash
+        this.startX = startX
+        this.endX = endX
+        return created
+    }
+
+    fun clear() {
+        shader = null
+        colorsHash = 0
+        startX = Float.NaN
+        endX = Float.NaN
+    }
+}

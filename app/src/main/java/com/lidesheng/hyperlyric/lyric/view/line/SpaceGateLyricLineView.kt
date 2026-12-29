@@ -312,6 +312,7 @@ open class SpaceGateLyricLineView(context: Context, attrs: AttributeSet? = null)
     private var sharedMarqueeClockEnabled = false
     private var sharedMarqueeOriginActiveTimeMs = 0L
     private var sharedMarqueeActiveTimeMs = 0L
+    private var lastSharedMarqueeSyncNanos = 0L
 
     /** See [LyricLineView.keepPlaybackClockRunningWhenHidden]. */
     internal var keepPlaybackClockRunningWhenHidden: Boolean = false
@@ -337,6 +338,7 @@ open class SpaceGateLyricLineView(context: Context, attrs: AttributeSet? = null)
         sharedMarqueeClockEnabled = enabled
         sharedMarqueeOriginActiveTimeMs = resolvedOrigin
         sharedMarqueeActiveTimeMs = 0L
+        lastSharedMarqueeSyncNanos = 0L
     }
 
     var isStaticPreview: Boolean = false
@@ -593,6 +595,7 @@ open class SpaceGateLyricLineView(context: Context, attrs: AttributeSet? = null)
             animator.stop()
             if (isPlainText) {
                 sharedMarqueeActiveTimeMs = 0L
+                lastSharedMarqueeSyncNanos = 0L
                 scrollStarted = false
                 scrollRenderer.reset(lineState)
                 if (isShown) invalidate()
@@ -680,6 +683,7 @@ open class SpaceGateLyricLineView(context: Context, attrs: AttributeSet? = null)
 
     fun reset() {
         hiddenSinceNanos = 0L
+        lastSharedMarqueeSyncNanos = 0L
         positionSyncClock.reset()
         animator.stop()
         lineState.reset()
@@ -909,8 +913,24 @@ open class SpaceGateLyricLineView(context: Context, attrs: AttributeSet? = null)
             sharedMarqueeActiveTimeMs =
                 activeTimeMs.coerceAtLeast(sharedMarqueeOriginActiveTimeMs) -
                         sharedMarqueeOriginActiveTimeMs
+            lastSharedMarqueeSyncNanos = System.nanoTime()
+            val virtualWidth = getSpaceGateVirtualWidth()
+            if (sharedMarqueeClockEnabled && virtualWidth > 0) {
+                // Anchor the marquee offset synchronously even before scrollUnlocked/startScrolling
+                // so FakeView and RealView never flash at offset 0 on their first visible frame.
+                scrollRenderer.synchronizeTo(
+                    activeTimeMs = sharedMarqueeActiveTimeMs,
+                    model = _model,
+                    state = lineState,
+                    viewWidth = virtualWidth
+                )
+            }
             if (playbackActive) startScrolling()
             synchronizeSharedMarquee()
+            if (sharedMarqueeClockEnabled && isShown && !animator.isRunning) {
+                invalidate()
+                siblingView?.takeIf { it.isShown }?.invalidate()
+            }
             return
         }
         if (activeRenderer === syncRenderer && syncRenderer.isScrollOnly && !isOverflow) return
@@ -1032,11 +1052,28 @@ open class SpaceGateLyricLineView(context: Context, attrs: AttributeSet? = null)
         if (isVisible) {
             val pausedAt = hiddenSinceNanos
             hiddenSinceNanos = 0L
-            if (playbackActive && keepPlaybackClockRunningWhenHidden && pausedAt > 0L && activeRenderer.isPlaying) {
-                val elapsedNanos = (System.nanoTime() - pausedAt).coerceAtLeast(0L)
-                if (elapsedNanos > 0L && activeRenderer.step(elapsedNanos, _model, lineState, getSpaceGateVirtualWidth())) {
+            if (playbackActive && keepPlaybackClockRunningWhenHidden && pausedAt > 0L) {
+                val virtualWidth = getSpaceGateVirtualWidth()
+                if (sharedMarqueeClockEnabled && !isWordSync && virtualWidth > 0) {
+                    val elapsedMs = if (lastSharedMarqueeSyncNanos > 0L) {
+                        (System.nanoTime() - lastSharedMarqueeSyncNanos).coerceAtLeast(0L) / 1_000_000L
+                    } else {
+                        0L
+                    }
+                    scrollRenderer.synchronizeTo(
+                        activeTimeMs = sharedMarqueeActiveTimeMs + elapsedMs,
+                        model = _model,
+                        state = lineState,
+                        viewWidth = virtualWidth
+                    )
                     invalidate()
                     siblingView?.takeIf { it.isShown }?.invalidate()
+                } else if (activeRenderer.isPlaying) {
+                    val elapsedNanos = (System.nanoTime() - pausedAt).coerceAtLeast(0L)
+                    if (elapsedNanos > 0L && activeRenderer.step(elapsedNanos, _model, lineState, virtualWidth)) {
+                        invalidate()
+                        siblingView?.takeIf { it.isShown }?.invalidate()
+                    }
                 }
             }
             if (playbackActive) {
@@ -1068,13 +1105,39 @@ open class SpaceGateLyricLineView(context: Context, attrs: AttributeSet? = null)
         if (!isRightSide && spaceGateEnabled) return // Slave delegates animation
         if (!playbackActive || isStaticPreview || !isPlainText || !scrollUnlocked || scrollStarted) return
         scrollStarted = true
-        lineState.reset()
+        if (sharedMarqueeClockEnabled) {
+            if (!isOverflow) return
+            val virtualWidth = getSpaceGateVirtualWidth()
+            if (virtualWidth > 0) {
+                val elapsedMs = if (lastSharedMarqueeSyncNanos > 0L) {
+                    (System.nanoTime() - lastSharedMarqueeSyncNanos).coerceAtLeast(0L) / 1_000_000L
+                } else {
+                    0L
+                }
+                scrollRenderer.synchronizeTo(
+                    activeTimeMs = sharedMarqueeActiveTimeMs + elapsedMs,
+                    model = _model,
+                    state = lineState,
+                    viewWidth = virtualWidth
+                )
+                animator.stop()
+                animator.startIfNeeded()
+                return
+            }
+        } else {
+            lineState.reset()
+        }
         if (!isOverflow) return
         post {
             if (!scrollStarted || !playbackActive || isStaticPreview) return@post
             if (sharedMarqueeClockEnabled) {
+                val elapsedMs = if (lastSharedMarqueeSyncNanos > 0L) {
+                    (System.nanoTime() - lastSharedMarqueeSyncNanos).coerceAtLeast(0L) / 1_000_000L
+                } else {
+                    0L
+                }
                 scrollRenderer.synchronizeTo(
-                    activeTimeMs = sharedMarqueeActiveTimeMs,
+                    activeTimeMs = sharedMarqueeActiveTimeMs + elapsedMs,
                     model = _model,
                     state = lineState,
                     viewWidth = getSpaceGateVirtualWidth()

@@ -35,8 +35,9 @@ import io.github.libxposed.api.XposedModule
 /**
  * 统一管理 SystemUI 与插件类加载器的 Hook 安装管线：
  * 1. 媒体卡片管线（独立于歌词总开关）
- * 2. 动态 ClassLoader 监听管线（始终为媒体卡片放行，按歌词总开关门控插件歌词 Hook）
- * 3. 歌词 / 超级岛管线（严格受歌词总开关门控）
+ * 2. 焦点通知白名单移除管线（独立于歌词总开关）
+ * 3. 动态 ClassLoader 监听管线（始终为媒体卡片放行，按歌词总开关门控插件歌词 Hook）
+ * 4. 歌词 / 超级岛管线（严格受歌词总开关门控）
  */
 internal object SystemUiHookInstaller {
     private const val TAG = "SystemUiHookInstaller"
@@ -60,6 +61,31 @@ internal object SystemUiHookInstaller {
             NotificationMediaSingleCardSwitcherHooker.hook(module, classLoader)
         } else {
             HookLogger.d(TAG, "通知中心多媒体卡片切换功能未启用，跳过媒体卡片切换 Hook")
+        }
+    }
+
+    fun installFocusWhitelistHooks(
+        module: XposedModule,
+        classLoader: ClassLoader,
+        hotReload: Boolean,
+    ) {
+        try {
+            UnlockFocusWhitelist.hook(module, classLoader)
+        } catch (e: Exception) {
+            if (e is ClassNotFoundException || e is NoSuchMethodException) {
+                HookLogger.w(
+                    TAG,
+                    if (hotReload) "热重载跳过不支持的解锁焦点通知白名单"
+                    else "此系统版本不支持解锁焦点通知白名单"
+                )
+            } else {
+                HookLogger.e(
+                    TAG,
+                    if (hotReload) "热重载安装解锁焦点白名单失败"
+                    else "焦点通知白名单注入失败",
+                    e
+                )
+            }
         }
     }
 
@@ -179,24 +205,6 @@ internal object SystemUiHookInstaller {
                     TAG,
                     if (hotReload) "热重载安装超级岛下拉小窗白名单失败"
                     else "超级岛下拉小窗白名单注入失败",
-                    e
-                )
-            }
-        }
-        try {
-            UnlockFocusWhitelist.hook(module, classLoader)
-        } catch (e: Exception) {
-            if (e is ClassNotFoundException || e is NoSuchMethodException) {
-                HookLogger.w(
-                    TAG,
-                    if (hotReload) "热重载跳过不支持的解锁焦点通知白名单"
-                    else "此系统版本不支持解锁焦点通知白名单"
-                )
-            } else {
-                HookLogger.e(
-                    TAG,
-                    if (hotReload) "热重载安装解锁焦点白名单失败"
-                    else "焦点通知白名单注入失败",
                     e
                 )
             }

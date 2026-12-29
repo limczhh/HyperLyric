@@ -150,6 +150,7 @@ open class LyricLineView(context: Context, attrs: AttributeSet? = null) :
     private var wrappedLayout: WrappedLineLayout? = null
     private val secondaryWrapPaint = TextPaintX()
     private var hasSecondaryWrapStyle = false
+    private var secondaryPrimaryColors = intArrayOf()
     val isWrappedMultiLine: Boolean get() = wrappedLayout != null
 
     fun configureSecondaryWrapStyle(
@@ -158,6 +159,7 @@ open class LyricLineView(context: Context, attrs: AttributeSet? = null) :
         wordHighlight: WordHighlight,
     ) {
         hasSecondaryWrapStyle = text.size > 0f
+        secondaryPrimaryColors = text.color.copyOf()
         secondaryWrapPaint.textSize = if (text.size > 0f) text.size else textPaint.textSize
         secondaryWrapPaint.applyFont(text.typeface, text.fontVariationSettings)
         secondaryWrapPaint.shader = null
@@ -174,6 +176,7 @@ open class LyricLineView(context: Context, attrs: AttributeSet? = null) :
         )
         scrollRenderer.secondaryPaint = syncRenderer.secondaryNormPaint
         lineTimelineRenderer.secondaryPaint = syncRenderer.secondaryNormPaint
+        syncWrappedPlainColors()
         if (autoWrapEnabled) {
             updateWrappedLayout()
             updateFadingEdgeEnabled()
@@ -185,11 +188,13 @@ open class LyricLineView(context: Context, attrs: AttributeSet? = null) :
 
     fun updateSecondaryWrapColor(primary: IntArray, background: IntArray, highlight: IntArray) {
         if (!hasSecondaryWrapStyle) return
+        secondaryPrimaryColors = primary.copyOf()
         if (primary.isNotEmpty()) {
             secondaryWrapPaint.shader = null
             secondaryWrapPaint.color = primary[0]
         }
         syncRenderer.setSecondaryColors(primary, background, highlight)
+        syncWrappedPlainColors()
         if (wrappedLayout != null) invalidate()
     }
 
@@ -325,6 +330,7 @@ open class LyricLineView(context: Context, attrs: AttributeSet? = null) :
     private var sharedMarqueeClockEnabled = false
     private var sharedMarqueeOriginActiveTimeMs = 0L
     private var sharedMarqueeActiveTimeMs = 0L
+    private var lastSharedMarqueeSyncNanos = 0L
 
     /** 隐藏时记录时间戳，重新可见时一次性快进补齐，避免后台空转。 */
     internal var keepPlaybackClockRunningWhenHidden: Boolean = false
@@ -350,6 +356,7 @@ open class LyricLineView(context: Context, attrs: AttributeSet? = null) :
         sharedMarqueeClockEnabled = enabled
         sharedMarqueeOriginActiveTimeMs = resolvedOrigin
         sharedMarqueeActiveTimeMs = 0L
+        lastSharedMarqueeSyncNanos = 0L
     }
 
     var isStaticPreview: Boolean = false
@@ -609,6 +616,7 @@ open class LyricLineView(context: Context, attrs: AttributeSet? = null) :
             animator.stop()
             if (isPlainText) {
                 sharedMarqueeActiveTimeMs = 0L
+                lastSharedMarqueeSyncNanos = 0L
                 scrollStarted = false
                 scrollRenderer.reset(lineState)
                 if (isShown) invalidate()
@@ -710,6 +718,7 @@ open class LyricLineView(context: Context, attrs: AttributeSet? = null) :
 
     fun reset() {
         hiddenSinceNanos = 0L
+        lastSharedMarqueeSyncNanos = 0L
         positionSyncClock.reset()
         animator.stop()
         lineState.reset()
@@ -811,10 +820,25 @@ open class LyricLineView(context: Context, attrs: AttributeSet? = null) :
         if (isVisible) {
             val pausedAt = hiddenSinceNanos
             hiddenSinceNanos = 0L
-            if (playbackActive && keepPlaybackClockRunningWhenHidden && pausedAt > 0L && activeRenderer.isPlaying) {
-                val elapsedNanos = (System.nanoTime() - pausedAt).coerceAtLeast(0L)
-                if (elapsedNanos > 0L && activeRenderer.step(elapsedNanos, _model, lineState, measuredWidth)) {
+            if (playbackActive && keepPlaybackClockRunningWhenHidden && pausedAt > 0L) {
+                if (sharedMarqueeClockEnabled && !isWordSync && measuredWidth > 0) {
+                    val elapsedMs = if (lastSharedMarqueeSyncNanos > 0L) {
+                        (System.nanoTime() - lastSharedMarqueeSyncNanos).coerceAtLeast(0L) / 1_000_000L
+                    } else {
+                        0L
+                    }
+                    scrollRenderer.synchronizeTo(
+                        activeTimeMs = sharedMarqueeActiveTimeMs + elapsedMs,
+                        model = _model,
+                        state = lineState,
+                        viewWidth = measuredWidth
+                    )
                     invalidate()
+                } else if (activeRenderer.isPlaying) {
+                    val elapsedNanos = (System.nanoTime() - pausedAt).coerceAtLeast(0L)
+                    if (elapsedNanos > 0L && activeRenderer.step(elapsedNanos, _model, lineState, measuredWidth)) {
+                        invalidate()
+                    }
                 }
             }
             if (playbackActive) {
@@ -841,8 +865,20 @@ open class LyricLineView(context: Context, attrs: AttributeSet? = null) :
             sharedMarqueeActiveTimeMs =
                 activeTimeMs.coerceAtLeast(sharedMarqueeOriginActiveTimeMs) -
                         sharedMarqueeOriginActiveTimeMs
+            lastSharedMarqueeSyncNanos = System.nanoTime()
+            if (sharedMarqueeClockEnabled && measuredWidth > 0) {
+                // Anchor the marquee offset synchronously even before scrollUnlocked/startScrolling
+                // so FakeView and RealView never flash at offset 0 on their first visible frame.
+                scrollRenderer.synchronizeTo(
+                    activeTimeMs = sharedMarqueeActiveTimeMs,
+                    model = _model,
+                    state = lineState,
+                    viewWidth = measuredWidth
+                )
+            }
             if (playbackActive) startScrolling()
             synchronizeSharedMarquee()
+            if (sharedMarqueeClockEnabled && isShown && !animator.isRunning) invalidate()
             return
         }
         if (activeRenderer === syncRenderer && syncRenderer.isScrollOnly && !isOverflow) return
@@ -892,13 +928,38 @@ open class LyricLineView(context: Context, attrs: AttributeSet? = null) :
     private fun startScrolling() {
         if (!playbackActive || isStaticPreview || !isPlainText || !scrollUnlocked || scrollStarted) return
         scrollStarted = true
-        lineState.reset()
+        if (sharedMarqueeClockEnabled) {
+            if (!isOverflow) return
+            if (measuredWidth > 0) {
+                val elapsedMs = if (lastSharedMarqueeSyncNanos > 0L) {
+                    (System.nanoTime() - lastSharedMarqueeSyncNanos).coerceAtLeast(0L) / 1_000_000L
+                } else {
+                    0L
+                }
+                scrollRenderer.synchronizeTo(
+                    activeTimeMs = sharedMarqueeActiveTimeMs + elapsedMs,
+                    model = _model,
+                    state = lineState,
+                    viewWidth = measuredWidth
+                )
+                animator.stop()
+                animator.startIfNeeded()
+                return
+            }
+        } else {
+            lineState.reset()
+        }
         if (!isOverflow) return
         post {
             if (!scrollStarted || !playbackActive || isStaticPreview) return@post
             if (sharedMarqueeClockEnabled) {
+                val elapsedMs = if (lastSharedMarqueeSyncNanos > 0L) {
+                    (System.nanoTime() - lastSharedMarqueeSyncNanos).coerceAtLeast(0L) / 1_000_000L
+                } else {
+                    0L
+                }
                 scrollRenderer.synchronizeTo(
-                    activeTimeMs = sharedMarqueeActiveTimeMs,
+                    activeTimeMs = sharedMarqueeActiveTimeMs + elapsedMs,
                     model = _model,
                     state = lineState,
                     viewWidth = measuredWidth
@@ -951,6 +1012,8 @@ open class LyricLineView(context: Context, attrs: AttributeSet? = null) :
         } else {
             primaryColors
         }
+        syncRenderer.setNormColors(colors)
+        syncWrappedPlainColors(colors)
         textPaint.apply {
             if (colors.size > 1) {
                 shader = makeRainbowShader(colors)
@@ -960,6 +1023,22 @@ open class LyricLineView(context: Context, attrs: AttributeSet? = null) :
                 color = colors.firstOrNull() ?: Color.BLACK
             }
         }
+    }
+
+    private fun syncWrappedPlainColors(
+        primary: IntArray = if (isStaticPreview && backgroundColors.isNotEmpty()) {
+            UnsungOpacity.tint(backgroundColors, wordHighlight.unsungOpacity)
+        } else {
+            primaryColors
+        },
+    ) {
+        val secondary = if (hasSecondaryWrapStyle && secondaryPrimaryColors.isNotEmpty()) {
+            secondaryPrimaryColors
+        } else {
+            primary
+        }
+        scrollRenderer.setWrappedColors(primary, secondary)
+        lineTimelineRenderer.setWrappedColors(primary, secondary)
     }
 
     private fun resolveTextStartX(textWidth: Float, isAlignedRight: Boolean): Float {

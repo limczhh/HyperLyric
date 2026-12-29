@@ -26,6 +26,17 @@ internal class LineTimelineRenderer : LineRenderer {
     override var rightIfPossible = false
     var wrappedLayout: WrappedLineLayout? = null
     var secondaryPaint: TextPaint? = null
+    private var primaryWrapColors: IntArray = intArrayOf()
+    private var secondaryWrapColors: IntArray = intArrayOf()
+    private val firstWrapShaderCache = WrappedRainbowShaderCache()
+    private val secondWrapShaderCache = WrappedRainbowShaderCache()
+
+    fun setWrappedColors(primary: IntArray, secondary: IntArray) {
+        primaryWrapColors = if (primary.isNotEmpty()) primary.copyOf() else intArrayOf()
+        secondaryWrapColors = if (secondary.isNotEmpty()) secondary.copyOf() else intArrayOf()
+        firstWrapShaderCache.clear()
+        secondWrapShaderCache.clear()
+    }
 
     private var lastPosition = Long.MIN_VALUE
 
@@ -70,10 +81,23 @@ internal class LineTimelineRenderer : LineRenderer {
             val firstBaseline = contentTop - fontMetrics.ascent
             val secondBaseline = contentTop + firstLineHeight - secFm.ascent
 
+            val firstW = wrapped.first.width.coerceAtLeast(0f)
+            val second = wrapped.second
+            val secondW = second.width.coerceAtLeast(0f)
+            val totalGradWidth = firstW + secondW
+            val firstColors = primaryWrapColors
+            val secondColors = if (secondaryWrapColors.isNotEmpty()) secondaryWrapColors else primaryWrapColors
+
             val firstX = when {
                 model.isAlignedRight || rightIfPossible -> width - wrapped.first.width
                 centerIfPossible -> (width - wrapped.first.width) / 2f
                 else -> 0f
+            }
+            val prevFirstShader = paint.shader
+            val prevFirstAlpha = paint.alpha
+            if (firstColors.size > 1) {
+                paint.shader = firstWrapShaderCache.getOrCreate(0f, totalGradWidth, firstColors)
+                paint.alpha = 255
             }
             canvas.withTranslation(x = firstX) {
                 drawText(
@@ -85,8 +109,11 @@ internal class LineTimelineRenderer : LineRenderer {
                     paint
                 )
             }
+            if (firstColors.size > 1) {
+                paint.shader = prevFirstShader
+                paint.alpha = prevFirstAlpha
+            }
 
-            val second = wrapped.second
             val secondX = if (!wrapped.isSecondLineOverflowIn(width)) {
                 when {
                     model.isAlignedRight || rightIfPossible -> width - second.width
@@ -95,6 +122,12 @@ internal class LineTimelineRenderer : LineRenderer {
                 }
             } else {
                 state.scrollOffset
+            }
+            val prevSecondShader = secPaint.shader
+            val prevSecondAlpha = secPaint.alpha
+            if (secondColors.size > 1) {
+                secPaint.shader = secondWrapShaderCache.getOrCreate(-firstW, secondW, secondColors)
+                secPaint.alpha = 255
             }
             if (secondX < width && secondX + second.width > 0f) {
                 canvas.withTranslation(x = secondX) {
@@ -107,6 +140,10 @@ internal class LineTimelineRenderer : LineRenderer {
                         secPaint
                     )
                 }
+            }
+            if (secondColors.size > 1) {
+                secPaint.shader = prevSecondShader
+                secPaint.alpha = prevSecondAlpha
             }
             return
         }

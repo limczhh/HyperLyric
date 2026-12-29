@@ -35,6 +35,17 @@ internal class ScrollTextRenderer : LineRenderer {
     var peerLineWidth: Float = 0f
     var wrappedLayout: WrappedLineLayout? = null
     var secondaryPaint: TextPaint? = null
+    private var primaryWrapColors: IntArray = intArrayOf()
+    private var secondaryWrapColors: IntArray = intArrayOf()
+    private val firstWrapShaderCache = WrappedRainbowShaderCache()
+    private val secondWrapShaderCache = WrappedRainbowShaderCache()
+
+    fun setWrappedColors(primary: IntArray, secondary: IntArray) {
+        primaryWrapColors = if (primary.isNotEmpty()) primary.copyOf() else intArrayOf()
+        secondaryWrapColors = if (secondary.isNotEmpty()) secondary.copyOf() else intArrayOf()
+        firstWrapShaderCache.clear()
+        secondWrapShaderCache.clear()
+    }
 
     override val isPlaying get() = isRunning || isPendingDelay
     override val isFinished get() = finished
@@ -175,10 +186,23 @@ internal class ScrollTextRenderer : LineRenderer {
             val firstBaseline = contentTop - fm.ascent
             val secondBaseline = contentTop + firstLineHeight - secFm.ascent
 
+            val firstW = wrapped.first.width.coerceAtLeast(0f)
+            val second = wrapped.second
+            val secondW = second.width.coerceAtLeast(0f)
+            val totalGradWidth = firstW + secondW
+            val firstColors = primaryWrapColors
+            val secondColors = if (secondaryWrapColors.isNotEmpty()) secondaryWrapColors else primaryWrapColors
+
             val firstX = when {
                 model.isAlignedRight || rightIfPossible -> vw - wrapped.first.width
                 centerIfPossible -> (vw - wrapped.first.width) / 2f
                 else -> 0f
+            }
+            val prevFirstShader = paint.shader
+            val prevFirstAlpha = paint.alpha
+            if (firstColors.size > 1) {
+                paint.shader = firstWrapShaderCache.getOrCreate(0f, totalGradWidth, firstColors)
+                paint.alpha = 255
             }
             canvas.withTranslation(x = firstX) {
                 drawText(
@@ -190,8 +214,11 @@ internal class ScrollTextRenderer : LineRenderer {
                     paint
                 )
             }
+            if (firstColors.size > 1) {
+                paint.shader = prevFirstShader
+                paint.alpha = prevFirstAlpha
+            }
 
-            val second = wrapped.second
             val secondOverflow = wrapped.isSecondLineOverflowIn(vw)
             val secondX = if (!secondOverflow) {
                 when {
@@ -201,6 +228,12 @@ internal class ScrollTextRenderer : LineRenderer {
                 }
             } else {
                 state.scrollOffset
+            }
+            val prevSecondShader = secPaint.shader
+            val prevSecondAlpha = secPaint.alpha
+            if (secondColors.size > 1) {
+                secPaint.shader = secondWrapShaderCache.getOrCreate(-firstW, secondW, secondColors)
+                secPaint.alpha = 255
             }
             if (secondX < vw && secondX + second.width > 0) {
                 canvas.withTranslation(x = secondX) {
@@ -231,6 +264,10 @@ internal class ScrollTextRenderer : LineRenderer {
                         }
                     }
                 }
+            }
+            if (secondColors.size > 1) {
+                secPaint.shader = prevSecondShader
+                secPaint.alpha = prevSecondAlpha
             }
             return
         }

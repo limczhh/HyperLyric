@@ -104,8 +104,13 @@ class HookEntry : XposedModule() {
             "com.android.systemui" -> {
                 systemUiClassLoader = param.defaultClassLoader
                 systemUiLoaded = true
-                // 1. 媒体卡片与动态类加载器监听独立于歌词总开关，始终按自身配置安装
+                // 1. 媒体卡片、焦点白名单移除与动态类加载器监听独立于歌词总开关，始终按自身配置安装
                 SystemUiHookInstaller.installMediaCardHooks(this, param.defaultClassLoader, prefs)
+                SystemUiHookInstaller.installFocusWhitelistHooks(
+                    module = this,
+                    classLoader = param.defaultClassLoader,
+                    hotReload = false
+                )
                 SystemUiHookInstaller.installClassLoaderHook(
                     module = this,
                     prefs = prefs,

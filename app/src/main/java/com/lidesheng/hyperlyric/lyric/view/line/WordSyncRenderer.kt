@@ -158,6 +158,10 @@ internal class WordSyncRenderer(private val view: LyricLineView) : LineRenderer 
         textDrawer.clearShaderCache()
     }
 
+    fun setNormColors(colors: IntArray) {
+        textDrawer.setNormColors(colors)
+    }
+
     fun setSecondaryStyle(
         size: Float,
         tf: Typeface?,
@@ -189,6 +193,7 @@ internal class WordSyncRenderer(private val view: LyricLineView) : LineRenderer 
         if (background.isNotEmpty()) secondaryBgPaint.color = background[0]
         if (highlight.isNotEmpty()) secondaryHlPaint.color = highlight[0]
         secondaryTextDrawer.setColors(background, highlight)
+        secondaryTextDrawer.setNormColors(normColor)
         secondaryTextDrawer.clearShaderCache()
     }
 
