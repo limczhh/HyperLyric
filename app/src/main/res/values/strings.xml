@@ -303,12 +303,12 @@
     <string name="option_click_pause">暂停音乐（默认）</string>
     <string name="option_click_open_app">打开HyperLyric</string>
     <string name="option_click_open_media">打开正在播放的媒体应用</string>
-    <string name="title_show_progress">显示进度条</string>
-    <string name="summary_show_progress">其他系统切勿关闭！仅通过澎湃 3 / 4 设备测试</string>
-    <string name="title_progress_color">进度条强调色</string>
+    <string name="title_progress_bar">进度条</string>
+    <string name="option_progress_default">默认</string>
+    <string name="option_progress_cover_color">封面色</string>
+    <string name="option_progress_hidden">隐藏</string>
     <string name="title_lyric_highlight_color">歌词强调色</string>
     <string name="title_song_info_highlight_color">音乐信息强调色</string>
-    <string name="summary_progress_color">切歌后生效</string>
     <string name="title_show_album_art">显示专辑封面</string>
     <string name="title_focus_style">焦点通知样式</string>
     <string name="title_song_info">音乐信息</string>

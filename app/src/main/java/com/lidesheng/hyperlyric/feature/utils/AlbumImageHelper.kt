@@ -91,14 +91,22 @@ object AlbumImageHelper {
         if (bitmap == null || bitmap.isRecycled) return fallback
         
         return try {
-            val targetBitmap = if (bitmap.width > 100 || bitmap.height > 100) {
-                bitmap.scale(100, 100, false)
-            } else bitmap
+            val softwareBitmap = if (bitmap.config == Bitmap.Config.HARDWARE) {
+                bitmap.copy(Bitmap.Config.ARGB_8888, false) ?: return fallback
+            } else {
+                bitmap
+            }
+            val targetBitmap = if (softwareBitmap.width > 100 || softwareBitmap.height > 100) {
+                softwareBitmap.scale(100, 100, false)
+            } else {
+                softwareBitmap
+            }
 
             // 使用 ColorExtractor 提取调色板
             val palette = ColorExtractor.extractThemePalette(targetBitmap, 2)
-            
-            if (targetBitmap != bitmap && !targetBitmap.isRecycled) targetBitmap.recycle()
+
+            if (targetBitmap !== softwareBitmap && !targetBitmap.isRecycled) targetBitmap.recycle()
+            if (softwareBitmap !== bitmap && !softwareBitmap.isRecycled) softwareBitmap.recycle()
 
             // 统一取 onBlackBackground (高亮度) 的结果
             val result = ExtractedColors(
@@ -119,7 +127,9 @@ object AlbumImageHelper {
     fun safeCopyBitmap(bitmap: Bitmap?): Bitmap? {
         if (bitmap == null || bitmap.isRecycled) return null
         return try {
-            bitmap.copy(bitmap.config ?: Bitmap.Config.ARGB_8888, false)
+            val targetConfig = bitmap.config?.takeIf { it != Bitmap.Config.HARDWARE }
+                ?: Bitmap.Config.ARGB_8888
+            bitmap.copy(targetConfig, false)
         } catch (e: Exception) {
             LogManager.w("AlbumProcessor", "Bitmap 拷贝失败: ${bitmap.width}x${bitmap.height}", e)
             null

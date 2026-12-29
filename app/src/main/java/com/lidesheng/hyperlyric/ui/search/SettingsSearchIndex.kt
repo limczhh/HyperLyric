@@ -399,8 +399,7 @@ object SettingsSearchIndex {
         entry("dyn_limit_width", SearchPageGroup.DYNAMIC_ISLAND_NOTIFICATION_SETTINGS, R.string.title_limit_width, listOf(special, dyn, R.string.title_notification_settings, R.string.title_limit_width))
         entry("dyn_focus_show", SearchPageGroup.DYNAMIC_ISLAND_NOTIFICATION_SETTINGS, R.string.title_focus_show_notification, listOf(special, dyn, R.string.title_notification_settings, R.string.title_focus_show_notification))
         entry("dyn_notif_click", SearchPageGroup.DYNAMIC_ISLAND_NOTIFICATION_SETTINGS, R.string.title_notification_click, listOf(special, dyn, R.string.title_notification_settings, R.string.title_notification_click))
-        entry("dyn_show_progress", SearchPageGroup.DYNAMIC_ISLAND_NOTIFICATION_SETTINGS, R.string.title_show_progress, listOf(special, dyn, R.string.title_notification_settings, R.string.title_show_progress))
-        entry("dyn_progress_color", SearchPageGroup.DYNAMIC_ISLAND_NOTIFICATION_SETTINGS, R.string.title_progress_color, listOf(special, dyn, R.string.title_notification_settings, R.string.title_progress_color))
+        entry("dyn_show_progress", SearchPageGroup.DYNAMIC_ISLAND_NOTIFICATION_SETTINGS, R.string.title_progress_bar, listOf(special, dyn, R.string.title_notification_settings, R.string.title_progress_bar))
         entry("dyn_show_album_art", SearchPageGroup.DYNAMIC_ISLAND_NOTIFICATION_SETTINGS, R.string.title_show_album_art, listOf(special, dyn, R.string.title_notification_settings, R.string.title_show_album_art))
         entry("dyn_focus_style", SearchPageGroup.DYNAMIC_ISLAND_NOTIFICATION_SETTINGS, R.string.title_focus_style, listOf(special, dyn, R.string.title_notification_settings, R.string.title_focus_style))
         entry("dyn_song_info", SearchPageGroup.DYNAMIC_ISLAND_NOTIFICATION_SETTINGS, R.string.title_song_info, listOf(special, dyn, R.string.title_notification_settings, R.string.title_song_info))
@@ -472,12 +471,6 @@ object SettingsSearchIndex {
                     ServiceConstants.KEY_NOTIFICATION_TYPE,
                     ServiceConstants.DEFAULT_NOTIFICATION_TYPE,
                 ) == 1
-
-            "dyn_progress_color" ->
-                prefs.getBoolean(
-                    ServiceConstants.KEY_NOTIFICATION_SHOW_PROGRESS,
-                    ServiceConstants.DEFAULT_NOTIFICATION_SHOW_PROGRESS,
-                )
 
             "theme_floating_nav" -> !isGlassStyle
 

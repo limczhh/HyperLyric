@@ -16,9 +16,9 @@ import com.lidesheng.hyperlyric.common.source.LyriconSource
 import com.lidesheng.hyperlyric.common.source.MetadataSource
 import com.lidesheng.hyperlyric.common.source.OnlineSource
 import com.lidesheng.hyperlyric.common.source.SuperLyricSource
-import com.lidesheng.hyperlyric.feature.lyric.DynamicLyricData
 import com.lidesheng.hyperlyric.feature.media.MediaSessionTracker
 import com.lidesheng.hyperlyric.feature.notification.AppLyricSink
+import com.lidesheng.hyperlyric.feature.notification.CoverSnapshot
 import com.lidesheng.hyperlyric.feature.notification.LyricSplitter
 import com.lidesheng.hyperlyric.feature.notification.NotificationPresenter
 import com.lidesheng.hyperlyric.feature.utils.AlbumImageHelper
@@ -28,9 +28,7 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
-import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.conflate
-import kotlinx.coroutines.flow.onStart
 import kotlinx.coroutines.launch
 
 class LiveLyricService : NotificationListenerService() {
@@ -48,6 +46,10 @@ class LiveLyricService : NotificationListenerService() {
     private var activeSource: LyricSource? = null
     private var activeSourceMode = -1
     private var lastCoverSongIdentifier = ""
+    private var lastAlbumColor = Color.BLACK
+    private var lastAlbumColorEnd = Color.BLACK
+    private var lastColorsExtracted = false
+    private var lastCoverData: com.lidesheng.hyperlyric.feature.media.SyncData? = null
 
     private val prefListener = SharedPreferences.OnSharedPreferenceChangeListener { _, key ->
         when (key) {
@@ -73,7 +75,10 @@ class LiveLyricService : NotificationListenerService() {
 
         val componentName = ComponentName(this, LiveLyricService::class.java)
         coverTracker = MediaSessionTracker(this, serviceScope, componentName)
-        appLyricSink = AppLyricSink(this, serviceScope, notificationPresenter)
+        appLyricSink = AppLyricSink(serviceScope, notificationPresenter)
+        notificationPresenter.onColorPreferenceChanged = {
+            reExtractColorsIfNeeded()
+        }
 
         lyriconSource.initialize(
             app = application,
@@ -118,43 +123,34 @@ class LiveLyricService : NotificationListenerService() {
         // 统一维护封面快照与主题取色，供所有 LyricSource 共享
         serviceScope.launch(Dispatchers.Default) {
             coverTracker.lyricUpdateFlow.conflate().collect { data ->
-                appLyricSink.updateCoverSnapshot(data)
-                if (data.currentPackageName.isNotEmpty() &&
-                    (data.isNewSong || lastCoverSongIdentifier != data.identifier)
-                ) {
-                    lastCoverSongIdentifier = data.identifier
-                    val shouldExtract =
-                        prefs.getBoolean(ServiceConstants.KEY_NOTIFICATION_PROGRESS_COLOR, ServiceConstants.DEFAULT_NOTIFICATION_PROGRESS_COLOR) ||
-                            prefs.getBoolean(ServiceConstants.KEY_NOTIFICATION_HIGHLIGHT_COLOR, ServiceConstants.DEFAULT_NOTIFICATION_HIGHLIGHT_COLOR) ||
-                            prefs.getBoolean(ServiceConstants.KEY_NOTIFICATION_SONG_INFO_HIGHLIGHT_COLOR, ServiceConstants.DEFAULT_NOTIFICATION_SONG_INFO_HIGHLIGHT_COLOR)
-                    val colors = if (shouldExtract) {
-                        AlbumImageHelper.extractColors(data.albumBitmap)
-                    } else {
+                lastCoverData = data
+                if (data.currentPackageName.isEmpty()) {
+                    lastCoverSongIdentifier = ""
+                    lastAlbumColor = Color.BLACK
+                    lastAlbumColorEnd = Color.BLACK
+                    lastColorsExtracted = false
+                } else {
+                    val isSongChanged = data.isNewSong || lastCoverSongIdentifier != data.identifier
+                    if (isSongChanged) {
+                        lastCoverSongIdentifier = data.identifier
                         val defaultColor = "#E0E0E0".toColorInt()
-                        AlbumImageHelper.ExtractedColors(defaultColor, defaultColor)
+                        lastAlbumColor = defaultColor
+                        lastAlbumColorEnd = defaultColor
+                        lastColorsExtracted = false
                     }
-                    DynamicLyricData.updateColor(colors.main, colors.secondary)
-                    DynamicLyricData.updateBitmaps(
-                        data.albumBitmap,
-                        data.notificationAlbumBitmap,
-                        data.notificationAlbumBitmapCircular
-                    )
+                    if (!lastColorsExtracted && data.albumBitmap != null && shouldExtractCoverColors()) {
+                        val colors = AlbumImageHelper.extractColors(data.albumBitmap)
+                        lastAlbumColor = colors.main
+                        lastAlbumColorEnd = colors.secondary
+                        lastColorsExtracted = true
+                    }
                 }
+                pushCoverSnapshot(data)
             }
         }
 
         prefs.registerOnSharedPreferenceChangeListener(prefListener)
         applyActiveLyricSource()
-
-        serviceScope.launch {
-            combine(
-                DynamicLyricData.musicState,
-                DynamicLyricData.progressFlow.onStart { emit(0f) },
-                ConfigRepository.whitelistState
-            ) { state, _, _ -> state }.collect { state ->
-                notificationPresenter.updateState(state, force = false)
-            }
-        }
     }
 
     private fun applyActiveLyricSource() {
@@ -227,6 +223,42 @@ class LiveLyricService : NotificationListenerService() {
         notificationPresenter.unregister()
         notificationPresenter.clearNotifications()
         serviceScope.cancel()
+    }
+
+    private fun shouldExtractCoverColors(): Boolean =
+        prefs.getInt(ServiceConstants.KEY_NOTIFICATION_PROGRESS_STYLE, ServiceConstants.DEFAULT_NOTIFICATION_PROGRESS_STYLE) ==
+            ServiceConstants.PROGRESS_STYLE_COVER_COLOR ||
+            prefs.getBoolean(ServiceConstants.KEY_NOTIFICATION_HIGHLIGHT_COLOR, ServiceConstants.DEFAULT_NOTIFICATION_HIGHLIGHT_COLOR) ||
+            prefs.getBoolean(ServiceConstants.KEY_NOTIFICATION_SONG_INFO_HIGHLIGHT_COLOR, ServiceConstants.DEFAULT_NOTIFICATION_SONG_INFO_HIGHLIGHT_COLOR)
+
+    private fun reExtractColorsIfNeeded() {
+        val data = lastCoverData ?: return
+        if (lastColorsExtracted || data.albumBitmap == null || data.currentPackageName.isEmpty()) return
+        if (!shouldExtractCoverColors()) return
+        serviceScope.launch(Dispatchers.Default) {
+            val colors = AlbumImageHelper.extractColors(data.albumBitmap)
+            lastAlbumColor = colors.main
+            lastAlbumColorEnd = colors.secondary
+            lastColorsExtracted = true
+            pushCoverSnapshot(data)
+        }
+    }
+
+    private fun pushCoverSnapshot(data: com.lidesheng.hyperlyric.feature.media.SyncData) {
+        appLyricSink.updateCoverSnapshot(
+            CoverSnapshot(
+                packageName = data.currentPackageName,
+                title = data.identityTitle,
+                artist = data.identityArtist,
+                album = data.identityAlbum,
+                durationMs = data.duration,
+                albumBitmap = data.albumBitmap,
+                notificationAlbumBitmap = data.notificationAlbumBitmap,
+                notificationAlbumBitmapCircular = data.notificationAlbumBitmapCircular,
+                albumColor = lastAlbumColor,
+                albumColorEnd = lastAlbumColorEnd
+            )
+        )
     }
 
     private fun createTextPaint(): Paint {

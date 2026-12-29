@@ -1,143 +1,171 @@
 package com.lidesheng.hyperlyric.feature.scheduler
 
-import android.content.Context
-import com.lidesheng.hyperlyric.common.ServiceConstants
-import com.lidesheng.hyperlyric.common.UIConstants
-import com.lidesheng.hyperlyric.feature.lyric.DynamicLyricData
-import com.lidesheng.hyperlyric.feature.media.SyncData
+import android.os.SystemClock
 import com.lidesheng.hyperlyric.lyric.model.RichLyricLine
-import com.lidesheng.hyperlyric.utils.LogManager
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
-import kotlin.time.Duration.Companion.milliseconds
 
-interface LyricSchedulerListener {
-    fun onLyricTick(lyricText: String, data: SyncData)
-    fun onProgressTick(progressPercent: Float)
+/**
+ * 轻量播放时间锚点，替代原全局 DynamicLyricData 单例。
+ */
+data class PlaybackAnchor(
+    val positionMs: Long = 0L,
+    val timestampElapsedMs: Long = 0L,
+    val speed: Float = 1f,
+    val isPlaying: Boolean = false
+) {
+    fun currentPositionMs(): Long {
+        if (!isPlaying) return positionMs.coerceAtLeast(0L)
+        val elapsed = (SystemClock.elapsedRealtime() - timestampElapsedMs).coerceAtLeast(0L)
+        return (positionMs + (elapsed * speed).toLong()).coerceAtLeast(0L)
+    }
 }
 
+interface LyricSchedulerListener {
+    fun onLyricLineChanged(text: String)
+    fun onProgressTick(progressPercent: Int)
+}
+
+/**
+ * 事件驱动的歌词与进度调度器。
+ *
+ * - 歌词：二分查找当前行，精确 delay 到下一句起始时间，消除 150ms 固定轮询。
+ * - 进度：仅在需要进度条且处于播放中时按 1s 粒度更新。
+ */
 class LyricScheduler(
-    private val context: Context,
     private val scope: CoroutineScope,
     private val listener: LyricSchedulerListener
 ) {
-    private var tickerJob: Job? = null
+    private var lyricJob: Job? = null
     private var progressJob: Job? = null
 
     @Volatile
-    private var currentLyricLines: List<RichLyricLine>? = null
+    private var lines: List<RichLyricLine> = emptyList()
     @Volatile
-    private var currentSyncData: SyncData? = null
+    private var anchor: PlaybackAnchor = PlaybackAnchor()
     @Volatile
-    private var lastDispatchedLrc: String = ""
+    private var durationMs: Long = 0L
+    @Volatile
+    private var showProgress: Boolean = false
+    @Volatile
+    private var lastDispatchedText: String = ""
+    @Volatile
+    private var lastDispatchedPercent: Int = -1
 
-    /**
-     * 更新当前歌曲的歌词行列表，并标记是否是新歌
-     */
-    fun updateLyrics(lines: List<RichLyricLine>?, isNewSong: Boolean) {
-        currentLyricLines = lines
-        if (isNewSong) {
-            lastDispatchedLrc = ""
+    fun updateAnchor(positionMs: Long, isPlaying: Boolean, speed: Float = 1f) {
+        val safeSpeed = if (speed > 0f && !speed.isNaN()) speed else 1f
+        anchor = PlaybackAnchor(
+            positionMs = positionMs.coerceAtLeast(0L),
+            timestampElapsedMs = SystemClock.elapsedRealtime(),
+            speed = safeSpeed,
+            isPlaying = isPlaying
+        )
+    }
+
+    fun currentPositionMs(): Long = anchor.currentPositionMs()
+
+    fun setTimeline(newLines: List<RichLyricLine>, newDurationMs: Long, resetText: Boolean) {
+        lines = newLines
+        durationMs = newDurationMs.coerceAtLeast(0L)
+        if (resetText) {
+            lastDispatchedText = ""
+            lastDispatchedPercent = -1
         }
     }
 
-    /**
-     * 更新当前媒体状态数据
-     */
-    fun updateSyncData(data: SyncData) {
-        currentSyncData = data
+    fun setDuration(newDurationMs: Long) {
+        if (newDurationMs > 0L) durationMs = newDurationMs
     }
 
-    /**
-     * 停止之前的调度器并按需重新启动
-     */
-    fun startSchedulers(isSongChanged: Boolean, playStateChanged: Boolean) {
-        val lines = currentLyricLines
-        val data = currentSyncData ?: return
-
-        if (lines != null) {
-            // 有滚动歌词
-            if (isSongChanged || playStateChanged || tickerJob == null || tickerJob?.isActive != true) {
-                launchLyricScheduler(lines)
-            }
-            if (isSongChanged || playStateChanged || progressJob == null || progressJob?.isActive != true) {
-                launchProgressScheduler()
-            }
-        } else {
-            // 没有滚动歌词 (静态标题模式)
-            if (isSongChanged || playStateChanged || progressJob == null || progressJob?.isActive != true) {
-                launchProgressScheduler()
-            }
+    fun setShowProgress(enabled: Boolean) {
+        if (showProgress == enabled) return
+        showProgress = enabled
+        if (!enabled) {
+            progressJob?.cancel()
+            progressJob = null
+        } else if (anchor.isPlaying) {
+            restartProgressJob()
         }
     }
 
-    /**
-     * 停止全部调度任务
-     */
+    fun restart() {
+        restartLyricJob()
+        restartProgressJob()
+    }
+
     fun stop() {
-        tickerJob?.cancel()
-        tickerJob = null
+        lyricJob?.cancel()
+        lyricJob = null
         progressJob?.cancel()
         progressJob = null
-        currentLyricLines = null
-        currentSyncData = null
-        lastDispatchedLrc = ""
+        lines = emptyList()
+        durationMs = 0L
+        anchor = PlaybackAnchor()
+        lastDispatchedText = ""
+        lastDispatchedPercent = -1
     }
 
-    private fun launchLyricScheduler(lines: List<RichLyricLine>) {
-        tickerJob?.cancel()
-        LogManager.d("LyricScheduler", "启动歌词滚动调度器: 行数=${lines.size}")
+    private fun restartLyricJob() {
+        lyricJob?.cancel()
+        lyricJob = null
+        val currentLines = lines
+        if (currentLines.isEmpty()) return
 
-        tickerJob = scope.launch {
+        lyricJob = scope.launch {
             while (true) {
-                val data = currentSyncData ?: break
-                val currentPos = with(DynamicLyricData) { musicState.value.getCurrentPosition() }
-
-                val currentLineIndex = lines.indexOfLast { it.begin <= currentPos }
-                val targetLine = if (currentLineIndex != -1) {
-                    lines[currentLineIndex].text.orEmpty().ifBlank { data.dynamicTitle }
-                } else {
-                    data.dynamicTitle
+                val nowPos = anchor.currentPositionMs()
+                val idx = findCurrentLineIndex(currentLines, nowPos)
+                if (idx >= 0) {
+                    val text = currentLines[idx].text?.trim().orEmpty()
+                    if (text.isNotEmpty() && text != lastDispatchedText) {
+                        lastDispatchedText = text
+                        listener.onLyricLineChanged(text)
+                    }
                 }
 
-                if (targetLine != lastDispatchedLrc) {
-                    lastDispatchedLrc = targetLine
-                    listener.onLyricTick(targetLine, data)
-                }
+                if (!anchor.isPlaying) break
 
-                if (!data.isPlaying) break
-                delay(150.milliseconds)
+                val nextLine = currentLines.getOrNull(idx + 1) ?: break
+                val speed = anchor.speed.coerceAtLeast(0.1f)
+                val waitRealMs = ((nextLine.begin - nowPos) / speed).toLong().coerceIn(50L, 10_000L)
+                delay(waitRealMs)
             }
         }
     }
 
-    private fun launchProgressScheduler() {
+    private fun restartProgressJob() {
         progressJob?.cancel()
-        val sp = context.getSharedPreferences(UIConstants.PREF_NAME, Context.MODE_PRIVATE)
-        val showProgress = sp.getBoolean(ServiceConstants.KEY_NOTIFICATION_SHOW_PROGRESS, ServiceConstants.DEFAULT_NOTIFICATION_SHOW_PROGRESS)
-        if (!showProgress) return
-        LogManager.d("LyricScheduler", "启动播放进度调度器")
+        progressJob = null
+        if (!showProgress || !anchor.isPlaying || durationMs <= 1_000L) return
 
         progressJob = scope.launch {
-            var lastPercent = -1
-            while (true) {
-                val data = currentSyncData ?: break
-                val duration = data.duration
-                if (!data.isPlaying || duration <= 1000) break
-
-                val currentPos = with(DynamicLyricData) { musicState.value.getCurrentPosition() }
-                val currentPercent = ((currentPos.toDouble() / duration.toDouble()) * 100).toInt().coerceIn(0, 100)
-
-                if (currentPercent != lastPercent) {
-                    listener.onProgressTick(currentPercent.toFloat())
-                    lastPercent = currentPercent
+            while (anchor.isPlaying && showProgress && durationMs > 1_000L) {
+                val pos = anchor.currentPositionMs().coerceIn(0L, durationMs)
+                val percent = ((pos.toDouble() / durationMs.toDouble()) * 100.0).toInt().coerceIn(0, 100)
+                if (percent != lastDispatchedPercent) {
+                    lastDispatchedPercent = percent
+                    listener.onProgressTick(percent)
                 }
-
-                if (currentPercent >= 100) break
-                delay(1000.milliseconds)
+                delay(1_000L)
             }
         }
+    }
+
+    private fun findCurrentLineIndex(list: List<RichLyricLine>, posMs: Long): Int {
+        var low = 0
+        var high = list.size - 1
+        var result = -1
+        while (low <= high) {
+            val mid = (low + high) ushr 1
+            if (list[mid].begin <= posMs) {
+                result = mid
+                low = mid + 1
+            } else {
+                high = mid - 1
+            }
+        }
+        return result
     }
 }

@@ -3,24 +3,33 @@ package com.lidesheng.hyperlyric.feature.notification
 import android.graphics.Paint
 import android.util.DisplayMetrics
 import android.util.TypedValue
-import kotlin.math.abs
+import com.lidesheng.hyperlyric.common.text.TextAtomSplitter
+import com.lidesheng.hyperlyric.common.text.TextAtomSplitter.asTextMeasurer
 
 /**
- * 歌词分割工具类
- * 负责根据像素宽度将歌词文本拆分为灵动岛左右侧和通知栏左右侧
+ * 通知槽位适配器：根据目标通知类型（普通通知 / OS2 焦点 / OS3 焦点）
+ * 复用 [TextAtomSplitter] 计算各槽位实际需要展示的文本，避免无用切分和字素簇截断。
  */
 class LyricSplitter(
     private val paint: Paint,
     displayMetrics: DisplayMetrics
 ) {
-    data class SplitResult(
+    enum class NotificationMode {
+        NORMAL,
+        FOCUS_OS3,
+        FOCUS_OS2
+    }
+
+    data class NotificationSlots(
+        val capsuleText: String,
         val islandLeft: String,
         val islandRight: String,
-        val notificationLeft: String,
-        val notificationRight: String
+        val cardTitle: String,
+        val cardContent: String
     )
 
     data class Config(
+        val mode: NotificationMode,
         val showIslandLeftAlbum: Boolean,
         val showAlbumArt: Boolean,
         val disableLyricSplit: Boolean,
@@ -28,143 +37,153 @@ class LyricSplitter(
         val maxWidth: Int
     )
 
+    private val measurer = paint.asTextMeasurer()
     private val defaultSizePx = TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_SP, 13f, displayMetrics)
 
     private fun scalePxToInternalLimit(targetLimitPx: Float): Float {
         return targetLimitPx * (paint.textSize / defaultSizePx.coerceAtLeast(1f))
     }
 
-    /**
-     * 执行分割逻辑
-     */
-    fun split(title: String, config: Config): SplitResult {
-        if (title.isBlank()) return SplitResult("", "HyperLyric", "", "HyperLyric")
+    fun split(text: String, config: Config): NotificationSlots {
+        if (text.isBlank()) {
+            return NotificationSlots(
+                capsuleText = "HyperLyric",
+                islandLeft = "",
+                islandRight = "HyperLyric",
+                cardTitle = "",
+                cardContent = "HyperLyric"
+            )
+        }
 
-        val totalWidth = paint.measureText(title)
-        
-        var islandLeft: String
-        var islandRight: String
+        val atoms = TextAtomSplitter.buildAtoms(text, measurer)
+        val totalWidth = atoms.lastOrNull()?.endPx ?: 0f
+
+        val (islandLeft, islandRight) = if (config.mode == NotificationMode.NORMAL) {
+            "" to ""
+        } else {
+            resolveIslandSlots(text, atoms, totalWidth, config)
+        }
+
+        val (cardTitle, cardContent) = resolveCardSlots(text, atoms, totalWidth, config)
+
+        return NotificationSlots(
+            capsuleText = text,
+            islandLeft = islandLeft,
+            islandRight = islandRight,
+            cardTitle = cardTitle,
+            cardContent = cardContent
+        )
+    }
+
+    private fun resolveIslandSlots(
+        text: String,
+        atoms: List<TextAtomSplitter.Atom>,
+        totalWidth: Float,
+        config: Config
+    ): Pair<String, String> {
+        if (config.disableLyricSplit) {
+            val right = if (config.limitMaxWidth) {
+                val halfMaxWidthPx = scalePxToInternalLimit(config.maxWidth.toFloat()) / 2f
+                truncateToWidth(text, atoms, halfMaxWidthPx)
+            } else {
+                text
+            }
+            return "" to right
+        }
+
+        if (atoms.isEmpty()) return "" to text
+
+        val leftLimitPx: Float
+        val rightLimitPx: Float
+        val truncateRight: Boolean
 
         if (config.limitMaxWidth) {
-            // ================= 模式 1：限制最大宽度（智能平衡 + 截断） =================
-            val maxWidthPX = scalePxToInternalLimit(config.maxWidth.toFloat())
-            val halfLimitPX = maxWidthPX / 2f
-            
-            val leftMaxPX = if (config.showIslandLeftAlbum) {
-                (halfLimitPX - scalePxToInternalLimit(80f)).coerceAtLeast(0f)
+            val maxWidthPx = scalePxToInternalLimit(config.maxWidth.toFloat())
+            val halfLimitPx = maxWidthPx / 2f
+            leftLimitPx = if (config.showIslandLeftAlbum) {
+                (halfLimitPx - scalePxToInternalLimit(LEFT_ALBUM_RESERVE_PX)).coerceAtLeast(0f)
             } else {
-                halfLimitPX
+                halfLimitPx
             }
-
-            if (totalWidth <= maxWidthPX) {
-                // 短歌词：执行理想的对半分逻辑（比如 "爱在西" | "元前"）
-                val targetLeftWidth = if (config.showIslandLeftAlbum) (totalWidth / 2f) - scalePxToInternalLimit(60f) else totalWidth / 2f
-                val cutIndex = computeSplitIndexByPixel(title, targetLeftWidth.coerceAtLeast(0f), leftMaxPX)
-                islandLeft = title.substring(0, cutIndex).trim()
-                islandRight = title.substring(cutIndex).trim()
-            } else {
-                // 长歌词：执行截断逻辑，左侧占满限额
-                val cutIndex = computeSplitIndexByPixel(title, leftMaxPX, leftMaxPX)
-                islandLeft = title.substring(0, cutIndex).trim()
-                val remainingText = title.substring(cutIndex).trim()
-                
-                // 右侧也要根据剩余限额进行截断（halfLimitPX）
-                val rightIndex = computeSplitIndexByPixel(remainingText, halfLimitPX, halfLimitPX)
-                islandRight = remainingText.substring(0, rightIndex).trim()
-            }
+            rightLimitPx = halfLimitPx
+            truncateRight = true
         } else {
-            // ================= 模式 2：标准模式（原有逻辑） =================
-            val cutLimitRaw = if (config.showIslandLeftAlbum) 650f else 720f
-            val leftTextLimitRaw = if (config.showIslandLeftAlbum) 280f else 360f
-            
-            val cutLimitPX = scalePxToInternalLimit(cutLimitRaw)
-            val leftTextLimitPX = scalePxToInternalLimit(leftTextLimitRaw)
-            
-            if (totalWidth <= cutLimitPX) {
-                // 短歌词对分环绕
-                val targetLeftWidth = if (config.showIslandLeftAlbum) (totalWidth / 2f) - scalePxToInternalLimit(60f) else totalWidth / 2f
-                val cutIndex = computeSplitIndexByPixel(title, targetLeftWidth.coerceAtLeast(0f), leftTextLimitPX)
-                islandLeft = title.substring(0, cutIndex).trim()
-                islandRight = title.substring(cutIndex).trim()
-            } else {
-                // 长歌词截断
-                val cutIndex = computeSplitIndexByPixel(title, leftTextLimitPX, leftTextLimitPX)
-                islandLeft = title.substring(0, cutIndex).trim()
-                islandRight = title.substring(cutIndex).trim()
-            }
+            val cutLimitPx = scalePxToInternalLimit(
+                if (config.showIslandLeftAlbum) STD_TOTAL_WITH_ALBUM_PX else STD_TOTAL_NO_ALBUM_PX
+            )
+            leftLimitPx = scalePxToInternalLimit(
+                if (config.showIslandLeftAlbum) STD_LEFT_WITH_ALBUM_PX else STD_LEFT_NO_ALBUM_PX
+            )
+            rightLimitPx = (cutLimitPx - leftLimitPx).coerceAtLeast(0f)
+            truncateRight = false
         }
 
-        // 处理"禁止分割"设置
-        if (config.disableLyricSplit) {
-            islandRight = if (config.limitMaxWidth) {
-                // 如果开启了宽度限制，即便不分割，右侧单侧也需截断至最大宽度的一半（保持右侧物理边界一致）
-                val halfMaxWidthPX = scalePxToInternalLimit(config.maxWidth.toFloat()) / 2f
-                val cutIndex = computeSplitIndexByPixel(title, halfMaxWidthPX, halfMaxWidthPX)
-                title.substring(0, cutIndex).trim()
-            } else {
-                title
-            }
-            islandLeft = ""
-        }
-
-        // 最终检查：如果右侧为空但左侧有值，将其转移到右侧
-        if (islandRight.isEmpty() && islandLeft.isNotEmpty()) {
-            islandRight = islandLeft
-            islandLeft = ""
-        }
-
-        // ================= 通知栏轨道逻辑 =================
-        val focusLimitRaw = if (config.showAlbumArt) 560f else 680f
-        val focusNotificationLimitPX = scalePxToInternalLimit(focusLimitRaw)
-        val nLeft: String
-        val nRight: String
-
-        if (totalWidth <= focusNotificationLimitPX) {
-            nLeft = title
-            nRight = " "
+        val splitIndex = if (totalWidth <= leftLimitPx + rightLimitPx) {
+            TextAtomSplitter.computeFittingSplitIndex(
+                atoms = atoms,
+                totalWidthPx = totalWidth,
+                leftWidthPx = leftLimitPx,
+                rightWidthPx = rightLimitPx
+            )
         } else {
-            val cutIndex = computeSplitIndexByPixel(title, focusNotificationLimitPX, focusNotificationLimitPX)
-            nLeft = title.substring(0, cutIndex).trim()
-            nRight = title.substring(cutIndex).trim()
+            TextAtomSplitter.computeOverflowSplitIndex(atoms, leftLimitPx)
         }
 
-        return SplitResult(islandLeft, islandRight, nLeft, nRight)
+        var left = text.substring(0, splitIndex).trim()
+        var right = text.substring(splitIndex).trim()
+        if (truncateRight && totalWidth > leftLimitPx + rightLimitPx && right.isNotEmpty()) {
+            val rightAtoms = TextAtomSplitter.buildAtoms(right, measurer)
+            right = truncateToWidth(right, rightAtoms, rightLimitPx)
+        }
+
+        if (right.isEmpty() && left.isNotEmpty()) {
+            right = left
+            left = ""
+        }
+        return left to right
     }
 
-    private fun computeSplitIndexByPixel(title: String, targetWidthPx: Float, maxLeftPx: Float): Int {
-        var splitIndex = paint.breakText(title, true, targetWidthPx, null)
-
-        if (splitIndex < title.length && paint.measureText(title, 0, splitIndex) < targetWidthPx) {
-            if (paint.measureText(title, 0, splitIndex + 1) <= maxLeftPx) {
-                splitIndex++
-            }
+    private fun resolveCardSlots(
+        text: String,
+        atoms: List<TextAtomSplitter.Atom>,
+        totalWidth: Float,
+        config: Config
+    ): Pair<String, String> {
+        // OS2 焦点通知的 content 槽位被 songInfo 占用，歌词只占 title，保留完整文本交给系统省略/滚动
+        if (config.mode == NotificationMode.FOCUS_OS2) {
+            return text to ""
         }
-        
-        splitIndex = splitIndex.coerceIn(0, title.length)
-        return adjustForWordBoundary(title, splitIndex, maxLeftPx)
-    }
 
-    private fun adjustForWordBoundary(text: String, originalIndex: Int, maxLimitPx: Float): Int {
-        if (originalIndex <= 0 || originalIndex >= text.length) return originalIndex.coerceIn(
-            0,
-            text.length
+        val focusLimitPx = scalePxToInternalLimit(
+            if (config.showAlbumArt) CARD_LIMIT_WITH_ALBUM_PX else CARD_LIMIT_NO_ALBUM_PX
         )
+        if (atoms.isEmpty() || totalWidth <= focusLimitPx) {
+            return text to " "
+        }
 
-        val isAsciiAlnum = { c: Char -> c.isLetterOrDigit() && c.code < 128 }
-        if (!isAsciiAlnum(text[originalIndex - 1]) || !isAsciiAlnum(text[originalIndex])) return originalIndex
+        val cutIndex = TextAtomSplitter.computeOverflowSplitIndex(atoms, focusLimitPx)
+            .takeIf { it > 0 }
+            ?: return text to " "
+        return text.substring(0, cutIndex).trim() to text.substring(cutIndex).trim()
+    }
 
-        var backSplit = originalIndex
-        while (backSplit > 0 && isAsciiAlnum(text[backSplit - 1])) backSplit--
+    private fun truncateToWidth(
+        text: String,
+        atoms: List<TextAtomSplitter.Atom>,
+        maxWidthPx: Float
+    ): String {
+        if (atoms.isEmpty() || atoms.last().endPx <= maxWidthPx) return text
+        val cutIndex = TextAtomSplitter.computeOverflowSplitIndex(atoms, maxWidthPx)
+        return if (cutIndex > 0) text.substring(0, cutIndex).trim() else ""
+    }
 
-        var forwardSplit = originalIndex
-        while (forwardSplit < text.length && isAsciiAlnum(text[forwardSplit])) forwardSplit++
-
-        val forwardPx = paint.measureText(text, 0, forwardSplit)
-        if (forwardPx > maxLimitPx) return backSplit
-
-        val forwardDiff = abs(forwardSplit - (text.length - forwardSplit))
-        val backDiff = abs(backSplit - (text.length - backSplit))
-
-        return if (backDiff < forwardDiff) backSplit else forwardSplit
+    private companion object {
+        const val LEFT_ALBUM_RESERVE_PX = 80f
+        const val STD_TOTAL_WITH_ALBUM_PX = 650f
+        const val STD_TOTAL_NO_ALBUM_PX = 720f
+        const val STD_LEFT_WITH_ALBUM_PX = 280f
+        const val STD_LEFT_NO_ALBUM_PX = 360f
+        const val CARD_LIMIT_WITH_ALBUM_PX = 560f
+        const val CARD_LIMIT_NO_ALBUM_PX = 680f
     }
 }

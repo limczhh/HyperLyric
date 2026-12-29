@@ -13,8 +13,7 @@ object ServiceConstants {
     const val KEY_NOTIFICATION_CLICK_ACTION = "key_notification_click_action"
 
     // Decoupled Island-like keys for Notification Page
-    const val KEY_NOTIFICATION_SHOW_PROGRESS = "key_notification_show_progress"
-    const val KEY_NOTIFICATION_PROGRESS_COLOR = "key_notification_progress_color"
+    const val KEY_NOTIFICATION_PROGRESS_STYLE = "key_notification_progress_style"
     const val KEY_NOTIFICATION_ALBUM = "key_notification_album"
     const val KEY_NOTIFICATION_ISLAND_DISABLE_LYRIC_SPLIT = "key_notification_island_disable_lyric_split"
     const val KEY_NOTIFICATION_ISLAND_LIMIT_WIDTH = "key_notification_island_limit_width"
@@ -36,6 +35,11 @@ object ServiceConstants {
         return if (value in LYRIC_SOURCE_METADATA..LYRIC_SOURCE_SUPERLYRIC) value else LYRIC_SOURCE_METADATA
     }
 
+    // ================= PROGRESS STYLE TYPES =================
+    const val PROGRESS_STYLE_DEFAULT = 0
+    const val PROGRESS_STYLE_COVER_COLOR = 1
+    const val PROGRESS_STYLE_HIDDEN = 2
+
     // ================= DEFAULTS =================
     const val DEFAULT_NOTIFICATION_TYPE = 0
     const val DEFAULT_NOTIFICATION_FOCUS_STYLE = 0
@@ -44,8 +48,7 @@ object ServiceConstants {
     const val DEFAULT_NOTIFICATION_TITLE_STYLE = 4
     const val DEFAULT_NOTIFICATION_CLICK_ACTION = 0
 
-    const val DEFAULT_NOTIFICATION_SHOW_PROGRESS = true
-    const val DEFAULT_NOTIFICATION_PROGRESS_COLOR = true
+    const val DEFAULT_NOTIFICATION_PROGRESS_STYLE = PROGRESS_STYLE_DEFAULT
     const val DEFAULT_NOTIFICATION_ALBUM = true
     const val DEFAULT_NOTIFICATION_ISLAND_DISABLE_LYRIC_SPLIT = false
     const val DEFAULT_NOTIFICATION_ISLAND_LIMIT_WIDTH = false

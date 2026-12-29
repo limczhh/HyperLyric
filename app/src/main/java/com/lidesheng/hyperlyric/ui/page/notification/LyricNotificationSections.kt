@@ -266,23 +266,20 @@ private fun NotificationSettingsCard(
                 onSelectedIndexChange = actions::onNotificationClickActionChange
             )
 
-            SwitchPreference(
-                modifier = Modifier.searchHighlightTarget("dyn_show_progress"),
-                title = stringResource(R.string.title_show_progress),
-                summary = stringResource(R.string.summary_show_progress),
-                checked = state.showProgressEnabled,
-                onCheckedChange = actions::onShowProgressToggle
-            )
-
-            AnimatedVisibility(visible = state.showProgressEnabled) {
-                SwitchPreference(
-                    modifier = Modifier.searchHighlightTarget("dyn_progress_color"),
-                    title = stringResource(R.string.title_progress_color),
-                    summary = stringResource(R.string.summary_progress_color),
-                    checked = state.progressColorEnabled,
-                    onCheckedChange = actions::onProgressColorToggle
+            val progressOptions = remember {
+                listOf(
+                    R.string.option_progress_default,
+                    R.string.option_progress_cover_color,
+                    R.string.option_progress_hidden
                 )
-            }
+            }.map { stringResource(id = it) }
+            AdaptiveOverlayDropdownPreference(
+                modifier = Modifier.searchHighlightTarget("dyn_show_progress"),
+                title = stringResource(R.string.title_progress_bar),
+                items = progressOptions,
+                selectedIndex = state.progressStyle,
+                onSelectedIndexChange = actions::onProgressStyleChange
+            )
 
             SwitchPreference(
                 modifier = Modifier.searchHighlightTarget("dyn_show_album_art"),

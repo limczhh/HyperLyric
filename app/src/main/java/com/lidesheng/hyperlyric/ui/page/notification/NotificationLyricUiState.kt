@@ -48,8 +48,7 @@ data class NotificationLyricUiState(
     val highlightColorEnabled: Boolean = ServiceConstants.DEFAULT_NOTIFICATION_HIGHLIGHT_COLOR,
     val songInfoHighlightColorEnabled: Boolean = ServiceConstants.DEFAULT_NOTIFICATION_SONG_INFO_HIGHLIGHT_COLOR,
     val notificationClickAction: Int = ServiceConstants.DEFAULT_NOTIFICATION_CLICK_ACTION,
-    val showProgressEnabled: Boolean = ServiceConstants.DEFAULT_NOTIFICATION_SHOW_PROGRESS,
-    val progressColorEnabled: Boolean = ServiceConstants.DEFAULT_NOTIFICATION_PROGRESS_COLOR,
+    val progressStyle: Int = ServiceConstants.DEFAULT_NOTIFICATION_PROGRESS_STYLE,
     val showAlbumArtEnabled: Boolean = ServiceConstants.DEFAULT_NOTIFICATION_ALBUM,
     val focusNotificationType: Int = ServiceConstants.DEFAULT_NOTIFICATION_FOCUS_STYLE,
     val focusShowNotificationEnabled: Boolean = ServiceConstants.DEFAULT_NOTIFICATION_FOCUS_SHOW,
@@ -80,8 +79,7 @@ interface NotificationLyricActions {
     fun onHighlightColorToggle(checked: Boolean)
     fun onSongInfoHighlightColorToggle(checked: Boolean)
     fun onNotificationClickActionChange(index: Int)
-    fun onShowProgressToggle(checked: Boolean)
-    fun onProgressColorToggle(checked: Boolean)
+    fun onProgressStyleChange(index: Int)
     fun onShowAlbumArtToggle(checked: Boolean)
     fun onFocusNotificationTypeChange(index: Int)
     fun onFocusShowNotificationToggle(checked: Boolean)
@@ -240,14 +238,9 @@ class NotificationLyricStateHolder(
         prefs.edit { putInt(ServiceConstants.KEY_NOTIFICATION_CLICK_ACTION, index) }
     }
 
-    override fun onShowProgressToggle(checked: Boolean) {
-        uiState = uiState.copy(showProgressEnabled = checked)
-        prefs.edit { putBoolean(ServiceConstants.KEY_NOTIFICATION_SHOW_PROGRESS, checked) }
-    }
-
-    override fun onProgressColorToggle(checked: Boolean) {
-        uiState = uiState.copy(progressColorEnabled = checked)
-        prefs.edit { putBoolean(ServiceConstants.KEY_NOTIFICATION_PROGRESS_COLOR, checked) }
+    override fun onProgressStyleChange(index: Int) {
+        uiState = uiState.copy(progressStyle = index)
+        prefs.edit { putInt(ServiceConstants.KEY_NOTIFICATION_PROGRESS_STYLE, index) }
     }
 
     override fun onShowAlbumArtToggle(checked: Boolean) {
@@ -422,14 +415,10 @@ class NotificationLyricStateHolder(
                     ServiceConstants.KEY_NOTIFICATION_CLICK_ACTION,
                     ServiceConstants.DEFAULT_NOTIFICATION_CLICK_ACTION
                 ),
-                showProgressEnabled = prefs.getBoolean(
-                    ServiceConstants.KEY_NOTIFICATION_SHOW_PROGRESS,
-                    ServiceConstants.DEFAULT_NOTIFICATION_SHOW_PROGRESS
-                ),
-                progressColorEnabled = prefs.getBoolean(
-                    ServiceConstants.KEY_NOTIFICATION_PROGRESS_COLOR,
-                    ServiceConstants.DEFAULT_NOTIFICATION_PROGRESS_COLOR
-                ),
+                progressStyle = prefs.getInt(
+                    ServiceConstants.KEY_NOTIFICATION_PROGRESS_STYLE,
+                    ServiceConstants.DEFAULT_NOTIFICATION_PROGRESS_STYLE
+                ).let { if (it in ServiceConstants.PROGRESS_STYLE_DEFAULT..ServiceConstants.PROGRESS_STYLE_HIDDEN) it else ServiceConstants.DEFAULT_NOTIFICATION_PROGRESS_STYLE },
                 showAlbumArtEnabled = prefs.getBoolean(
                     ServiceConstants.KEY_NOTIFICATION_ALBUM,
                     ServiceConstants.DEFAULT_NOTIFICATION_ALBUM

@@ -303,12 +303,12 @@
     <string name="option_click_pause">Pause Music (Default)</string>
     <string name="option_click_open_app">Open HyperLyric</string>
     <string name="option_click_open_media">Open Current Media App</string>
-    <string name="title_show_progress">Show Progress Bar</string>
-    <string name="summary_show_progress">Do not disable on other systems! Only tested on HyperOS 3 / 4</string>
-    <string name="title_progress_color">Progress Bar Accent Color</string>
+    <string name="title_progress_bar">Progress Bar</string>
+    <string name="option_progress_default">Default</string>
+    <string name="option_progress_cover_color">Cover Color</string>
+    <string name="option_progress_hidden">Hidden</string>
     <string name="title_lyric_highlight_color">Lyric Highlight Color</string>
     <string name="title_song_info_highlight_color">Music Info Highlight Color</string>
-    <string name="summary_progress_color">Takes effect after track change</string>
     <string name="title_show_album_art">Show Album Art</string>
     <string name="title_focus_style">Notification Spotlight Style</string>
     <string name="title_song_info">Music Info</string>

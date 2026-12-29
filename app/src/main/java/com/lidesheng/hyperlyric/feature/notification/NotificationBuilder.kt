@@ -1,10 +1,5 @@
 package com.lidesheng.hyperlyric.feature.notification
 
-import com.lidesheng.hyperlyric.utils.LogManager
-import com.lidesheng.hyperlyric.common.ServiceConstants
-import com.lidesheng.hyperlyric.common.UIConstants
-import com.lidesheng.hyperlyric.R
-import com.lidesheng.hyperlyric.common.media.MonochromeAppIconAssets
 import android.app.Notification
 import android.app.NotificationChannel
 import android.app.NotificationManager
@@ -12,28 +7,38 @@ import android.app.PendingIntent
 import android.content.Context
 import android.content.Intent
 import android.graphics.Bitmap
-import android.os.Bundle
+import android.graphics.drawable.Icon
 import androidx.core.app.NotificationCompat
+import androidx.core.graphics.drawable.IconCompat
+import com.lidesheng.hyperlyric.R
+import com.lidesheng.hyperlyric.common.media.MonochromeAppIconAssets
+import com.lidesheng.hyperlyric.ui.MainActivity
+import com.lidesheng.hyperlyric.utils.LogManager
 
+/**
+ * 通知构造器：普通通知与焦点通知共享同一个基础 [NotificationCompat.Builder]。
+ * 焦点通知仅在基础通知上附加 [FocusNotificationBuilder] 生成的 `miui.focus.*` Extras。
+ */
 object NotificationBuilder {
     private const val CHANNEL_ID = "hyper_lyric_live_v4"
     private const val CHANNEL_ID_FOCUS = "hyper_lyric_focus_v1"
+    private const val ACTION_TOGGLE_PLAYBACK = "com.lidesheng.hyperlyric.ACTION_TOGGLE_PLAYBACK"
     const val NORMAL_NOTIFICATION_ID = 2002
     const val FOCUS_NOTIFICATION_ID = 2003
 
     data class UiState(
-        val title: String,
-        val songLyric: String = "",
+        val capsuleText: String,
+        val islandLeft: String,
+        val islandRight: String,
+        val cardTitle: String = "",
+        val cardContent: String = "",
         val songInfo: String,
-        val islandTitleLeft: String,
-        val notificationTitleLeft: String = "",
-        val notificationTitleRight: String = "",
-        val albumBitmap: Bitmap? = null,
         val color: Int,
         val colorEnd: Int,
         val progress: Int,
         val isPlaying: Boolean,
         val targetPackageName: String = "",
+        val clickAction: Int = 0,
         val showIslandLeftAlbum: Boolean = false,
         val disableLyricSplit: Boolean = false,
         val notificationAlbumBitmap: Bitmap? = null,
@@ -47,55 +52,35 @@ object NotificationBuilder {
         val focusShowNotification: Boolean = true
     )
 
-    private var lastAlbumBitmap: Bitmap? = null
-    private var lastAlbumIcon: android.graphics.drawable.Icon? = null
-    private var lastLabelBitmap: Bitmap? = null
-    private var lastLabelIcon: androidx.core.graphics.drawable.IconCompat? = null
-
-    private fun getAlbumIcon(bitmap: Bitmap?): android.graphics.drawable.Icon? {
-        if (bitmap == null || bitmap.isRecycled) return null
-        if (bitmap === lastAlbumBitmap && lastAlbumIcon != null) return lastAlbumIcon
-        lastAlbumBitmap = bitmap
-        lastAlbumIcon = android.graphics.drawable.Icon.createWithBitmap(bitmap)
-        return lastAlbumIcon
-    }
-
-    private fun getLabelIcon(bitmap: Bitmap?): androidx.core.graphics.drawable.IconCompat? {
-        if (bitmap == null || bitmap.isRecycled) return null
-        if (bitmap === lastLabelBitmap && lastLabelIcon != null) return lastLabelIcon
-        lastLabelBitmap = bitmap
-        lastLabelIcon = androidx.core.graphics.drawable.IconCompat.createWithBitmap(bitmap)
-        return lastLabelIcon
-    }
-
     fun createNotificationChannel(context: Context, notificationManager: NotificationManager) {
         if (notificationManager.getNotificationChannel(CHANNEL_ID) == null) {
-            val channel = NotificationChannel(
-                CHANNEL_ID,
-                context.getString(R.string.channel_name_live),
-                NotificationManager.IMPORTANCE_HIGH
-            ).apply {
-                setSound(null, null)
-                setShowBadge(false)
-                enableVibration(false)
-            }
-            notificationManager.createNotificationChannel(channel)
+            notificationManager.createNotificationChannel(
+                NotificationChannel(
+                    CHANNEL_ID,
+                    context.getString(R.string.channel_name_live),
+                    NotificationManager.IMPORTANCE_HIGH
+                ).apply {
+                    setSound(null, null)
+                    setShowBadge(false)
+                    enableVibration(false)
+                }
+            )
         }
-        
+
         if (notificationManager.getNotificationChannel(CHANNEL_ID_FOCUS) == null) {
-            val focusChannel = NotificationChannel(
-                CHANNEL_ID_FOCUS,
-                context.getString(R.string.channel_name_focus),
-                NotificationManager.IMPORTANCE_HIGH
-            ).apply {
-                setSound(null, null)
-                setShowBadge(false)
-                enableVibration(false)
-            }
-            notificationManager.createNotificationChannel(focusChannel)
+            notificationManager.createNotificationChannel(
+                NotificationChannel(
+                    CHANNEL_ID_FOCUS,
+                    context.getString(R.string.channel_name_focus),
+                    NotificationManager.IMPORTANCE_HIGH
+                ).apply {
+                    setSound(null, null)
+                    setShowBadge(false)
+                    enableVibration(false)
+                }
+            )
         }
     }
-
 
     fun buildNormalNotification(
         context: Context,
@@ -103,73 +88,30 @@ object NotificationBuilder {
         duration: Long,
         showProgress: Boolean = true
     ): Notification {
-        val appIconBitmap = if (uiState.islandLeftIconStyle == 0) {
-            MonochromeAppIconAssets.load(context, uiState.targetPackageName)
-        } else {
-            null
-        }
+        val appIconBitmap = loadAppIconIfNeeded(context, uiState)
         val selectedBitmap: Bitmap? = when (uiState.islandLeftIconStyle) {
             1 -> uiState.notificationAlbumBitmap?.takeIf { !it.isRecycled }
             2 -> uiState.notificationAlbumBitmapCircular?.takeIf { !it.isRecycled }
             else -> null
         }
 
-        val smallIconCompat = if (selectedBitmap != null) {
-            getLabelIcon(selectedBitmap) ?: androidx.core.graphics.drawable.IconCompat.createWithResource(context, R.drawable.ic_media_lyric)
-        } else if (appIconBitmap != null) {
-            androidx.core.graphics.drawable.IconCompat.createWithBitmap(appIconBitmap)
-        } else {
-            androidx.core.graphics.drawable.IconCompat.createWithResource(context, R.drawable.ic_media_lyric)
+        val smallIconCompat = when {
+            selectedBitmap != null -> IconCompat.createWithBitmap(selectedBitmap)
+            appIconBitmap != null -> IconCompat.createWithBitmap(appIconBitmap)
+            else -> IconCompat.createWithResource(context, R.drawable.ic_media_lyric)
         }
 
-        val builder = NotificationCompat.Builder(context, CHANNEL_ID)
-            .setSmallIcon(smallIconCompat)
-            .setOngoing(true)
-            .setOnlyAlertOnce(true)
+        val builder = createBaseBuilder(context, CHANNEL_ID, uiState, smallIconCompat)
 
-        val albumIcon = getAlbumIcon(uiState.notificationAlbumBitmap)
-        if (albumIcon != null && uiState.showAlbumArt) {
-            builder.setLargeIcon(albumIcon)
-        }
+        uiState.notificationAlbumBitmap
+            ?.takeIf { !it.isRecycled && uiState.showAlbumArt }
+            ?.let { builder.setLargeIcon(Icon.createWithBitmap(it)) }
 
-        builder.setCustomContentView(null)
-            .setVisibility(NotificationCompat.VISIBILITY_PUBLIC)
-            .setPriority(NotificationCompat.PRIORITY_HIGH)
-            .setCategory(NotificationCompat.CATEGORY_STATUS)
-            .setContentIntent(getClickPendingIntent(context, uiState.targetPackageName))
-            .setShortCriticalText(uiState.title)
-            .setContentTitle(uiState.notificationTitleLeft)
-            .setSubText(uiState.songInfo)
-            .setContentText(uiState.notificationTitleRight)
-
-        if (duration > 1000 && showProgress) {
-            try {
-                val remaining = 100 - uiState.progress
-                val segments = ArrayList<NotificationCompat.ProgressStyle.Segment>(2)
-
-                if (uiState.progress > 0) {
-                    val segment = NotificationCompat.ProgressStyle.Segment(uiState.progress)
-                    if (uiState.progressColorEnabled) {
-                        segment.setColor(uiState.color)
-                    }
-                    segments.add(segment)
-                }
-                if (remaining > 0) {
-                    segments.add(NotificationCompat.ProgressStyle.Segment(remaining).setColor(0x40FFFFFF))
-                }
-
-                val style = NotificationCompat.ProgressStyle()
-                    .setProgressSegments(segments)
-                    .setStyledByProgress(false)
-                    .setProgress(uiState.progress)
-
-                builder.setStyle(style)
-            } catch (_: Exception) {
-            }
+        if (duration > 1000L && showProgress) {
+            applyProgressStyle(builder, uiState)
         }
 
         builder.setRequestPromotedOngoing(true)
-
         return builder.build()
     }
 
@@ -178,60 +120,16 @@ object NotificationBuilder {
         uiState: UiState,
         showProgress: Boolean = true
     ): Notification {
-        val paramIslandJson = FocusNotificationBuilder(uiState, showProgress).build()
-
-        val appIconBitmap = if (uiState.islandLeftIconStyle == 0) {
-            MonochromeAppIconAssets.load(context, uiState.targetPackageName)
-        } else {
-            null
-        }
+        val appIconBitmap = loadAppIconIfNeeded(context, uiState)
         val smallIconCompat = appIconBitmap?.let {
-            androidx.core.graphics.drawable.IconCompat.createWithBitmap(it)
-        } ?: androidx.core.graphics.drawable.IconCompat.createWithResource(context, R.drawable.ic_media_lyric)
+            IconCompat.createWithBitmap(it)
+        } ?: IconCompat.createWithResource(context, R.drawable.ic_media_lyric)
 
-        val builder = NotificationCompat.Builder(context, CHANNEL_ID_FOCUS)
-            .setSmallIcon(smallIconCompat)
-            .setOngoing(true)
-            .setOnlyAlertOnce(true)
-            .setCustomContentView(null)
-            .setVisibility(NotificationCompat.VISIBILITY_PUBLIC)
-            .setPriority(NotificationCompat.PRIORITY_HIGH)
-            .setCategory(NotificationCompat.CATEGORY_STATUS)
-            .setContentIntent(getClickPendingIntent(context, uiState.targetPackageName))
-            .setShortCriticalText(uiState.title)
-            .setContentTitle(uiState.notificationTitleLeft)
-            .setSubText(uiState.songInfo)
-            .setContentText(uiState.notificationTitleRight)
-
-        val extras = Bundle()
-        extras.putBoolean("mFocusNotification", true)
-        extras.putString("miui.focus.param", paramIslandJson)
-        
-        if (uiState.color != 0) extras.putInt("mipush_focus_color", uiState.color)
-
-        val picsBundle = Bundle()
-        val albumBitmapForFocus: Bitmap? = when (uiState.islandLeftIconStyle) {
-            2 -> uiState.notificationAlbumBitmapCircular?.takeIf { !it.isRecycled }
-            else -> uiState.notificationAlbumBitmap?.takeIf { !it.isRecycled }
-        }
-        val albumIcon = getAlbumIcon(albumBitmapForFocus)
-            ?: android.graphics.drawable.Icon.createWithResource(context, R.drawable.ic_media_lyric)
-        picsBundle.putParcelable("miui.focus.pic_album", albumIcon)
-
-        if (uiState.islandLeftIconStyle == 0) {
-            val appIcon = appIconBitmap?.let {
-                android.graphics.drawable.Icon.createWithBitmap(it)
-            } ?: android.graphics.drawable.Icon.createWithResource(context, R.drawable.ic_media_lyric)
-            picsBundle.putParcelable("miui.focus.pic_note", appIcon)
-        }
-
-        extras.putBundle("miui.focus.pics", picsBundle)
-        
-        builder.addExtras(extras)
+        val builder = createBaseBuilder(context, CHANNEL_ID_FOCUS, uiState, smallIconCompat)
+        val focusExtras = FocusNotificationBuilder(uiState, showProgress).buildExtras(context, appIconBitmap)
+        builder.addExtras(focusExtras)
         return builder.build()
     }
-
-
 
     fun cancelFocusNotification(notificationManager: NotificationManager) {
         try {
@@ -249,65 +147,88 @@ object NotificationBuilder {
         }
     }
 
+    private fun createBaseBuilder(
+        context: Context,
+        channelId: String,
+        uiState: UiState,
+        smallIcon: IconCompat
+    ): NotificationCompat.Builder =
+        NotificationCompat.Builder(context, channelId)
+            .setSmallIcon(smallIcon)
+            .setOngoing(true)
+            .setOnlyAlertOnce(true)
+            .setCustomContentView(null)
+            .setVisibility(NotificationCompat.VISIBILITY_PUBLIC)
+            .setPriority(NotificationCompat.PRIORITY_HIGH)
+            .setCategory(NotificationCompat.CATEGORY_STATUS)
+            .setContentIntent(getClickPendingIntent(context, uiState.clickAction, uiState.targetPackageName))
+            .setShortCriticalText(uiState.capsuleText)
+            .setContentTitle(uiState.cardTitle)
+            .setSubText(uiState.songInfo)
+            .setContentText(uiState.cardContent)
 
-
-    private fun getClickPendingIntent(context: Context, targetPackageName: String): PendingIntent? {
-        val prefs = context.getSharedPreferences(UIConstants.PREF_NAME, Context.MODE_PRIVATE)
-        val action = prefs.getInt(ServiceConstants.KEY_NOTIFICATION_CLICK_ACTION, ServiceConstants.DEFAULT_NOTIFICATION_CLICK_ACTION)
-
-        return when (action) {
-            1 -> {
-                val intent = context.packageManager.getLaunchIntentForPackage(context.packageName)
-                if (intent != null) {
-                    PendingIntent.getActivity(
-                        context,
-                        0,
-                        intent,
-                        PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
-                    )
-                } else {
-                    val mainIntent = Intent(context, com.lidesheng.hyperlyric.ui.MainActivity::class.java).apply {
-                        flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP
-                    }
-                    PendingIntent.getActivity(
-                        context,
-                        0,
-                        mainIntent,
-                        PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
-                    )
+    private fun applyProgressStyle(builder: NotificationCompat.Builder, uiState: UiState) {
+        try {
+            val remaining = 100 - uiState.progress
+            val segments = ArrayList<NotificationCompat.ProgressStyle.Segment>(2)
+            if (uiState.progress > 0) {
+                val segment = NotificationCompat.ProgressStyle.Segment(uiState.progress)
+                if (uiState.progressColorEnabled) {
+                    segment.setColor(uiState.color)
                 }
+                segments.add(segment)
             }
-            2 -> {
-                val intent = context.packageManager.getLaunchIntentForPackage(targetPackageName)
-                if (intent != null) {
-                    PendingIntent.getActivity(
-                        context,
-                        0,
-                        intent,
-                        PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
-                    )
-                } else {
-                    val broadcastIntent = Intent("com.lidesheng.hyperlyric.ACTION_TOGGLE_PLAYBACK")
-                    broadcastIntent.setPackage(context.packageName)
-                    PendingIntent.getBroadcast(
-                        context,
-                        0,
-                        broadcastIntent,
-                        PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
-                    )
-                }
+            if (remaining > 0) {
+                segments.add(NotificationCompat.ProgressStyle.Segment(remaining).setColor(0x40FFFFFF))
             }
-            else -> {
-                val intent = Intent("com.lidesheng.hyperlyric.ACTION_TOGGLE_PLAYBACK")
-                intent.setPackage(context.packageName)
-                PendingIntent.getBroadcast(
-                    context,
-                    0,
-                    intent,
-                    PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
-                )
-            }
+            val style = NotificationCompat.ProgressStyle()
+                .setProgressSegments(segments)
+                .setStyledByProgress(false)
+                .setProgress(uiState.progress)
+            builder.setStyle(style)
+        } catch (_: Exception) {
         }
     }
 
+    private fun loadAppIconIfNeeded(context: Context, uiState: UiState): Bitmap? =
+        if (uiState.islandLeftIconStyle == 0) {
+            MonochromeAppIconAssets.load(context, uiState.targetPackageName)
+        } else {
+            null
+        }
+
+    private fun getClickPendingIntent(
+        context: Context,
+        action: Int,
+        targetPackageName: String
+    ): PendingIntent? {
+        val flags = PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+        return when (action) {
+            1 -> {
+                val intent = context.packageManager.getLaunchIntentForPackage(context.packageName)
+                    ?: Intent(context, MainActivity::class.java).apply {
+                        this.flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP
+                    }
+                PendingIntent.getActivity(context, 0, intent, flags)
+            }
+            2 -> {
+                val intent = targetPackageName.takeIf { it.isNotBlank() }
+                    ?.let { context.packageManager.getLaunchIntentForPackage(it) }
+                if (intent != null) {
+                    PendingIntent.getActivity(context, 0, intent, flags)
+                } else {
+                    togglePlaybackPendingIntent(context, flags)
+                }
+            }
+            else -> togglePlaybackPendingIntent(context, flags)
+        }
+    }
+
+    private fun togglePlaybackPendingIntent(context: Context, flags: Int): PendingIntent =
+        PendingIntent.getBroadcast(
+            context,
+            0,
+            Intent(ACTION_TOGGLE_PLAYBACK).setPackage(context.packageName),
+            flags
+        )
 }

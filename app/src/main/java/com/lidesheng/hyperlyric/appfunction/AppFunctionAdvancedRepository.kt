@@ -1456,14 +1456,14 @@ internal class AppFunctionAdvancedRepository(
                 ServiceConstants.KEY_NOTIFICATION_CLICK_ACTION,
                 ServiceConstants.DEFAULT_NOTIFICATION_CLICK_ACTION
             ),
-            showProgress = prefs.getBoolean(
-                ServiceConstants.KEY_NOTIFICATION_SHOW_PROGRESS,
-                ServiceConstants.DEFAULT_NOTIFICATION_SHOW_PROGRESS
-            ),
-            progressColor = prefs.getBoolean(
-                ServiceConstants.KEY_NOTIFICATION_PROGRESS_COLOR,
-                ServiceConstants.DEFAULT_NOTIFICATION_PROGRESS_COLOR
-            ),
+            showProgress = prefs.getInt(
+                ServiceConstants.KEY_NOTIFICATION_PROGRESS_STYLE,
+                ServiceConstants.DEFAULT_NOTIFICATION_PROGRESS_STYLE
+            ) != ServiceConstants.PROGRESS_STYLE_HIDDEN,
+            progressColor = prefs.getInt(
+                ServiceConstants.KEY_NOTIFICATION_PROGRESS_STYLE,
+                ServiceConstants.DEFAULT_NOTIFICATION_PROGRESS_STYLE
+            ) == ServiceConstants.PROGRESS_STYLE_COVER_COLOR,
             showAlbum = prefs.getBoolean(
                 ServiceConstants.KEY_NOTIFICATION_ALBUM,
                 ServiceConstants.DEFAULT_NOTIFICATION_ALBUM
@@ -1564,13 +1564,21 @@ internal class AppFunctionAdvancedRepository(
             editor.putInt(ServiceConstants.KEY_NOTIFICATION_CLICK_ACTION, it)
             applied += "clickAction"
         }
-        showProgress?.let {
-            editor.putBoolean(ServiceConstants.KEY_NOTIFICATION_SHOW_PROGRESS, it)
-            applied += "showProgress"
-        }
-        progressColor?.let {
-            editor.putBoolean(ServiceConstants.KEY_NOTIFICATION_PROGRESS_COLOR, it)
-            applied += "progressColor"
+        if (showProgress != null || progressColor != null) {
+            val currentStyle = prefs.getInt(
+                ServiceConstants.KEY_NOTIFICATION_PROGRESS_STYLE,
+                ServiceConstants.DEFAULT_NOTIFICATION_PROGRESS_STYLE
+            )
+            val nextShow = showProgress ?: (currentStyle != ServiceConstants.PROGRESS_STYLE_HIDDEN)
+            val nextColor = progressColor ?: (currentStyle == ServiceConstants.PROGRESS_STYLE_COVER_COLOR)
+            val nextStyle = when {
+                !nextShow -> ServiceConstants.PROGRESS_STYLE_HIDDEN
+                nextColor -> ServiceConstants.PROGRESS_STYLE_COVER_COLOR
+                else -> ServiceConstants.PROGRESS_STYLE_DEFAULT
+            }
+            editor.putInt(ServiceConstants.KEY_NOTIFICATION_PROGRESS_STYLE, nextStyle)
+            if (showProgress != null) applied += "showProgress"
+            if (progressColor != null) applied += "progressColor"
         }
         showAlbum?.let {
             editor.putBoolean(ServiceConstants.KEY_NOTIFICATION_ALBUM, it)

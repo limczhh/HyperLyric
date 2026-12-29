@@ -1,70 +1,81 @@
 package com.lidesheng.hyperlyric.feature.notification
 
-import android.content.Context
-import com.lidesheng.hyperlyric.common.RootConstants
-import com.lidesheng.hyperlyric.common.UIConstants
+import android.graphics.Bitmap
+import android.graphics.Color
 import com.lidesheng.hyperlyric.common.media.MediaIdentity
-import com.lidesheng.hyperlyric.common.source.ConfigRepository
-import com.lidesheng.hyperlyric.feature.lyric.DynamicLyricData
-import com.lidesheng.hyperlyric.feature.media.SyncData
 import com.lidesheng.hyperlyric.feature.scheduler.LyricScheduler
 import com.lidesheng.hyperlyric.feature.scheduler.LyricSchedulerListener
 import com.lidesheng.hyperlyric.lyric.model.LyricMediaMetadata
-import com.lidesheng.hyperlyric.lyric.model.RichLyricLine
 import com.lidesheng.hyperlyric.lyric.model.Song
 import com.lidesheng.hyperlyric.lyric.model.interfaces.IRichLyricLine
 import com.lidesheng.hyperlyric.lyric.source.LyricSink
 import kotlinx.coroutines.CoroutineScope
 
 /**
- * 将统一 LyricSource（如 Lyricon / SuperLyric）的事件桥接到通知型歌词调度与展示。
+ * 封面与主题色轻量快照，由 LiveLyricService 提供给 AppLyricSink。
+ */
+data class CoverSnapshot(
+    val packageName: String = "",
+    val title: String = "",
+    val artist: String = "",
+    val album: String = "",
+    val durationMs: Long = 0L,
+    val albumBitmap: Bitmap? = null,
+    val notificationAlbumBitmap: Bitmap? = null,
+    val notificationAlbumBitmapCircular: Bitmap? = null,
+    val albumColor: Int = Color.BLACK,
+    val albumColorEnd: Int = Color.BLACK
+)
+
+/**
+ * App 侧统一 LyricSink：单向将任意 LyricSource 事件收敛为 [NotificationLyricSnapshot] 推送给 [NotificationPresenter]。
  */
 class AppLyricSink(
-    private val context: Context,
     scope: CoroutineScope,
     private val notificationPresenter: NotificationPresenter
 ) : LyricSink, LyricSchedulerListener {
 
-    private val lyricScheduler = LyricScheduler(context, scope, this)
+    private val lyricScheduler = LyricScheduler(scope, this)
 
     @Volatile
     private var active = false
     @Volatile
     private var featureEnabled = true
-    @Volatile
-    private var sessionGeneration = 0L
 
     private var currentPackageName = ""
     private var currentSongId = ""
     private var currentTitle = ""
     private var currentArtist = ""
     private var currentAlbum = ""
-    private var currentDuration = 0L
-    private var currentPosition = 0L
-    private var currentSpeed = 1f
+    private var currentDurationMs = 0L
+    private var currentProgressPercent = 0
+    private var currentLyricText = ""
     private var isPlaying = false
     private var hasSongTimeline = false
-    private var lastDispatchedText = ""
-    private var latestCoverData: SyncData? = null
+    private var latestCover: CoverSnapshot? = null
 
-    fun setFeatureEnabled(enabled: Boolean) {
-        featureEnabled = enabled
-        if (!enabled) {
-            clearState()
+    init {
+        lyricScheduler.setShowProgress(notificationPresenter.showProgressEnabled)
+        notificationPresenter.onPreferencesChanged = { showProgress ->
+            lyricScheduler.setShowProgress(showProgress)
         }
     }
 
+    fun setFeatureEnabled(enabled: Boolean) {
+        featureEnabled = enabled
+        if (!enabled) clearState()
+    }
+
     fun setActive(enabled: Boolean) {
-        sessionGeneration++
         active = enabled
         clearState()
     }
 
-    /**
-     * 接收 MetadataSource 的封面与基础信息快照，用于给 Lyricon / SuperLyric 补齐封面。
-     */
-    fun updateCoverSnapshot(data: SyncData) {
-        latestCoverData = data
+    fun updateCoverSnapshot(snapshot: CoverSnapshot) {
+        latestCover = snapshot
+        if (active && featureEnabled && isMatchingPackage(snapshot.packageName) && currentLyricText.isNotBlank()) {
+            pushSnapshot(force = false)
+        }
     }
 
     override fun onSourceStateChanged(sourceAvailable: Boolean, mediaIdentity: MediaIdentity?) {
@@ -73,32 +84,31 @@ class AppLyricSink(
             clearState()
             return
         }
-        val pkg = mediaIdentity?.packageName?.takeIf { it.isNotBlank() }
-        if (pkg != null) {
-            currentPackageName = pkg
-        }
+        mediaIdentity?.packageName?.takeIf { it.isNotBlank() }?.let { currentPackageName = it }
         val songId = mediaIdentity?.songId?.takeIf { it.isNotBlank() }
         if (songId != null && songId != currentSongId) {
             currentSongId = songId
             hasSongTimeline = false
-            lastDispatchedText = ""
+            currentLyricText = ""
             lyricScheduler.stop()
         }
     }
 
     override fun onMetadata(metadata: LyricMediaMetadata?) {
-        if (!active) return
-        if (metadata == null) return
+        if (!active || metadata == null) return
         metadata.packageName?.takeIf { it.isNotBlank() }?.let { currentPackageName = it }
         metadata.songId?.takeIf { it.isNotBlank() }?.let { currentSongId = it }
         metadata.title?.takeIf { it.isNotBlank() }?.let { currentTitle = it }
         metadata.artist?.takeIf { it.isNotBlank() }?.let { currentArtist = it }
         metadata.album?.takeIf { it.isNotBlank() }?.let { currentAlbum = it }
-        metadata.duration?.takeIf { it > 0L }?.let { currentDuration = it }
+        metadata.duration?.takeIf { it > 0L }?.let {
+            currentDurationMs = it
+            lyricScheduler.setDuration(it)
+        }
 
-        if (!hasSongTimeline && isAllowedToDisplay()) {
-            val placeholder = currentTitle.ifBlank { return }
-            dispatchText(placeholder, isNewSong = false, hasScrollLyrics = false)
+        if (!hasSongTimeline && isAllowedToDisplay() && currentTitle.isNotBlank()) {
+            currentLyricText = currentTitle
+            pushSnapshot(force = true)
         }
     }
 
@@ -114,9 +124,9 @@ class AppLyricSink(
         song.name?.takeIf { it.isNotBlank() }?.let { currentTitle = it }
         song.artist?.takeIf { it.isNotBlank() }?.let { currentArtist = it }
         song.album?.takeIf { it.isNotBlank() }?.let { currentAlbum = it }
-        if (song.duration > 0L) currentDuration = song.duration
+        if (song.duration > 0L) currentDurationMs = song.duration
 
-        val lines: List<RichLyricLine> = song.lyrics
+        val lines = song.lyrics
             .orEmpty()
             .asSequence()
             .filter { !it.text.isNullOrBlank() }
@@ -130,19 +140,17 @@ class AppLyricSink(
 
         if (lines.isNotEmpty()) {
             hasSongTimeline = true
-            lastDispatchedText = ""
-            val syncData = buildSyncData(isNewSong = true)
-            DynamicLyricData.updateAnchor(currentPosition, isPlaying, currentSpeed)
-            lyricScheduler.updateLyrics(lines, isNewSong = true)
-            lyricScheduler.updateSyncData(syncData)
-            lyricScheduler.startSchedulers(isSongChanged = true, playStateChanged = true)
-            notificationPresenter.updateState(DynamicLyricData.currentState, force = true)
+            currentLyricText = ""
+            currentProgressPercent = computeProgressPercent(lyricScheduler.currentPositionMs())
+            lyricScheduler.setShowProgress(notificationPresenter.showProgressEnabled)
+            lyricScheduler.setTimeline(lines, effectiveDurationMs(), resetText = true)
+            lyricScheduler.restart()
         } else {
             hasSongTimeline = false
             lyricScheduler.stop()
-            val fallback = currentTitle
-            if (fallback.isNotBlank()) {
-                dispatchText(fallback, isNewSong = true, hasScrollLyrics = false)
+            if (currentTitle.isNotBlank()) {
+                currentLyricText = currentTitle
+                pushSnapshot(force = true)
             }
         }
     }
@@ -150,73 +158,71 @@ class AppLyricSink(
     override fun onLyricLine(line: IRichLyricLine) {
         if (!active) return
         val text = line.text?.trim().orEmpty()
-        if (text.isEmpty()) return
-        if (!isAllowedToDisplay()) return
-
+        if (text.isEmpty() || !isAllowedToDisplay()) return
         hasSongTimeline = false
         lyricScheduler.stop()
-        dispatchText(text, isNewSong = false, hasScrollLyrics = true)
+        if (text != currentLyricText) {
+            currentLyricText = text
+            pushSnapshot(force = true)
+        }
     }
 
     override fun onPlainText(text: String?) {
         if (!active) return
         val trimmed = text?.trim().orEmpty()
-        if (trimmed.isEmpty()) return
-        if (!isAllowedToDisplay()) return
-
+        if (trimmed.isEmpty() || !isAllowedToDisplay()) return
         hasSongTimeline = false
         lyricScheduler.stop()
-        dispatchText(trimmed, isNewSong = false, hasScrollLyrics = true)
+        if (trimmed != currentLyricText) {
+            currentLyricText = trimmed
+            pushSnapshot(force = true)
+        }
     }
 
     override fun onPlaybackStateChanged(isPlaying: Boolean, playbackSpeed: Float, isActive: Boolean) {
         if (!active) return
-        val playStateChanged = this.isPlaying != isPlaying
+        val changed = this.isPlaying != isPlaying
         this.isPlaying = isPlaying
-        if (!playbackSpeed.isNaN() && playbackSpeed > 0f) {
-            this.currentSpeed = playbackSpeed
-        }
-        DynamicLyricData.updateAnchor(currentPosition, isPlaying, currentSpeed)
+        val pos = lyricScheduler.currentPositionMs()
+        lyricScheduler.updateAnchor(pos, isPlaying, playbackSpeed)
 
         if (!isAllowedToDisplay()) {
             lyricScheduler.stop()
             return
         }
-
-        val syncData = buildSyncData(isNewSong = false)
         if (hasSongTimeline) {
-            lyricScheduler.updateSyncData(syncData)
-            lyricScheduler.startSchedulers(isSongChanged = false, playStateChanged = playStateChanged)
+            lyricScheduler.restart()
         }
-        if (playStateChanged) {
-            notificationPresenter.updateState(DynamicLyricData.currentState, force = true)
+        if (changed) {
+            pushSnapshot(force = true)
         }
     }
 
     override fun onPositionChanged(position: Long, playbackSpeed: Float) {
         if (!active) return
-        if (position >= 0L) {
-            this.currentPosition = position
+        val safePos = position.coerceAtLeast(0L)
+        lyricScheduler.updateAnchor(safePos, isPlaying, playbackSpeed)
+        currentProgressPercent = computeProgressPercent(safePos)
+        if (hasSongTimeline && isPlaying) {
+            lyricScheduler.restart()
         }
-        if (!playbackSpeed.isNaN() && playbackSpeed > 0f) {
-            this.currentSpeed = playbackSpeed
-        }
-        DynamicLyricData.updateAnchor(currentPosition, isPlaying, currentSpeed)
     }
 
     override fun onStop() {
         clearState()
     }
 
-    override fun onLyricTick(lyricText: String, data: SyncData) {
+    override fun onLyricLineChanged(text: String) {
         if (!active || !isAllowedToDisplay()) return
-        notificationPresenter.dispatchLyricContent(lyricText, data, hasScrollLyrics = true)
-        notificationPresenter.updateState(DynamicLyricData.currentState, force = true)
+        currentLyricText = text
+        currentProgressPercent = computeProgressPercent(lyricScheduler.currentPositionMs())
+        pushSnapshot(force = true)
     }
 
-    override fun onProgressTick(progressPercent: Float) {
-        if (!active) return
-        DynamicLyricData.emitProgress(progressPercent)
+    override fun onProgressTick(progressPercent: Int) {
+        if (!active || !isAllowedToDisplay()) return
+        currentProgressPercent = progressPercent
+        pushSnapshot(force = false)
     }
 
     private fun clearState() {
@@ -226,50 +232,50 @@ class AppLyricSink(
         currentTitle = ""
         currentArtist = ""
         currentAlbum = ""
-        currentDuration = 0L
-        currentPosition = 0L
-        currentSpeed = 1f
+        currentDurationMs = 0L
+        currentProgressPercent = 0
+        currentLyricText = ""
         isPlaying = false
         hasSongTimeline = false
-        lastDispatchedText = ""
-        DynamicLyricData.updateFetchingLyrics(false)
-        DynamicLyricData.updateAnchor(0L, false)
-        DynamicLyricData.updateRightTitles(" ", " ", " ", " ", 0L, false, "")
         notificationPresenter.clearNotifications()
     }
 
-    private fun isAllowedToDisplay(): Boolean {
-        if (!active || !featureEnabled || currentPackageName.isBlank()) return false
-        return true
+    private fun isAllowedToDisplay(): Boolean =
+        active && featureEnabled && notificationPresenter.featureEnabled && currentPackageName.isNotBlank()
+
+    private fun isMatchingPackage(pkg: String): Boolean =
+        pkg.isBlank() || currentPackageName.isBlank() || pkg == currentPackageName
+
+    private fun effectiveDurationMs(): Long {
+        if (currentDurationMs > 0L) return currentDurationMs
+        return latestCover?.takeIf { isMatchingPackage(it.packageName) }?.durationMs ?: 0L
     }
 
-    private fun dispatchText(text: String, isNewSong: Boolean, hasScrollLyrics: Boolean) {
-        if (!isNewSong && text == lastDispatchedText) return
-        lastDispatchedText = text
-        val syncData = buildSyncData(isNewSong = isNewSong)
-        notificationPresenter.dispatchLyricContent(text, syncData, hasScrollLyrics = hasScrollLyrics)
-        notificationPresenter.updateState(DynamicLyricData.currentState, force = true)
+    private fun computeProgressPercent(posMs: Long): Int {
+        val duration = effectiveDurationMs()
+        if (duration <= 1_000L) return 0
+        return ((posMs.coerceIn(0L, duration).toDouble() / duration.toDouble()) * 100.0).toInt().coerceIn(0, 100)
     }
 
-    private fun buildSyncData(isNewSong: Boolean): SyncData {
-        val cover = latestCoverData?.takeIf {
-            it.currentPackageName.isBlank() || currentPackageName.isBlank() || it.currentPackageName == currentPackageName
-        }
-        return SyncData(
-            identityTitle = currentTitle.ifBlank { cover?.identityTitle ?: "" },
-            identityArtist = currentArtist.ifBlank { cover?.identityArtist ?: "" },
-            identityAlbum = currentAlbum.ifBlank { cover?.identityAlbum ?: "" },
-            dynamicTitle = currentTitle.ifBlank { cover?.dynamicTitle ?: "" },
-            duration = if (currentDuration > 0L) currentDuration else (cover?.duration ?: 0L),
-            position = currentPosition,
-            speed = currentSpeed,
-            isPlaying = isPlaying,
-            currentPackageName = currentPackageName,
-            isNewSong = isNewSong,
-            albumBitmap = cover?.albumBitmap,
-            notificationAlbumBitmap = cover?.notificationAlbumBitmap,
-            notificationAlbumBitmapCircular = cover?.notificationAlbumBitmapCircular,
-            identifier = "$currentPackageName-$currentSongId-$currentArtist-$currentDuration"
+    private fun pushSnapshot(force: Boolean) {
+        val cover = latestCover?.takeIf { isMatchingPackage(it.packageName) }
+        notificationPresenter.present(
+            NotificationLyricSnapshot(
+                packageName = currentPackageName,
+                lyricText = currentLyricText,
+                title = currentTitle.ifBlank { cover?.title ?: "" },
+                artist = currentArtist.ifBlank { cover?.artist ?: "" },
+                album = currentAlbum.ifBlank { cover?.album ?: "" },
+                durationMs = effectiveDurationMs(),
+                progressPercent = currentProgressPercent,
+                isPlaying = isPlaying,
+                albumBitmap = cover?.albumBitmap,
+                notificationAlbumBitmap = cover?.notificationAlbumBitmap,
+                notificationAlbumBitmapCircular = cover?.notificationAlbumBitmapCircular,
+                albumColor = cover?.albumColor ?: Color.BLACK,
+                albumColorEnd = cover?.albumColorEnd ?: Color.BLACK
+            ),
+            force = force
         )
     }
 }

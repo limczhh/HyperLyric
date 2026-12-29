@@ -2,6 +2,7 @@ package com.lidesheng.hyperlyric.feature.media
 
 import android.content.ComponentName
 import android.content.Context
+import android.graphics.Bitmap
 import android.media.MediaMetadata
 import android.media.session.MediaController
 import android.media.session.MediaSession
@@ -12,7 +13,6 @@ import com.lidesheng.hyperlyric.common.source.LyricPlaybackState
 import com.lidesheng.hyperlyric.common.source.MetadataSource
 import com.lidesheng.hyperlyric.common.source.ConfigRepository
 import com.lidesheng.hyperlyric.feature.utils.AlbumImageHelper
-import com.lidesheng.hyperlyric.feature.lyric.DynamicLyricData
 import com.lidesheng.hyperlyric.utils.LogManager
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
@@ -36,6 +36,9 @@ class MediaSessionTracker(
     private val maxBitmapRetries = 5
     private val bitmapRetryDelayMs = 500L
     private var currentSongIdentifier = ""
+    private var lastAlbumBitmap: Bitmap? = null
+    private var lastNotificationAlbumBitmap: Bitmap? = null
+    private var lastNotificationAlbumBitmapCircular: Bitmap? = null
 
     val lyricUpdateFlow =
         MutableSharedFlow<SyncData>(extraBufferCapacity = 1, onBufferOverflow = BufferOverflow.DROP_OLDEST)
@@ -112,11 +115,10 @@ class MediaSessionTracker(
 
     fun clearState() {
         currentSongIdentifier = ""
+        lastAlbumBitmap = null
+        lastNotificationAlbumBitmap = null
+        lastNotificationAlbumBitmapCircular = null
         cancelBitmapRetry()
-        DynamicLyricData.updateLoadingAlbumArt(false)
-        DynamicLyricData.updateFetchingLyrics(false)
-        DynamicLyricData.updateAnchor(0L, false)
-        DynamicLyricData.updateRightTitles(" ", " ", " ", " ", 0L, false, "")
     }
 
     private fun refreshActiveSessions() {
@@ -219,32 +221,38 @@ class MediaSessionTracker(
 
         if (isNewSong) {
             currentSongIdentifier = newIdentifier
-            DynamicLyricData.updateBitmaps(null, null)
+            lastAlbumBitmap = null
+            lastNotificationAlbumBitmap = null
+            lastNotificationAlbumBitmapCircular = null
 
             cancelBitmapRetry()
             newSongFlow.tryEmit(Unit)
         }
 
-        val shouldFetchBitmap = isNewSong || DynamicLyricData.currentState.albumBitmap == null
+        val shouldFetchBitmap = isNewSong || lastAlbumBitmap == null
         val albumBitmap = if (shouldFetchBitmap) {
             val raw = metadata.getBitmap(MediaMetadata.METADATA_KEY_ALBUM_ART)
                 ?: metadata.getBitmap(MediaMetadata.METADATA_KEY_ART)
             AlbumImageHelper.safeCopyBitmap(raw)
         } else {
-            DynamicLyricData.currentState.albumBitmap
+            lastAlbumBitmap
         }
 
         val notificationAlbumBitmap = if (shouldFetchBitmap) {
             albumBitmap?.let { AlbumImageHelper.processAlbumBitmap(it) }
         } else {
-            DynamicLyricData.currentState.notificationAlbumBitmap
+            lastNotificationAlbumBitmap
         }
 
         val notificationAlbumBitmapCircular = if (shouldFetchBitmap) {
             albumBitmap?.let { AlbumImageHelper.processAlbumBitmapCircular(it) }
         } else {
-            DynamicLyricData.currentState.notificationAlbumBitmapCircular
+            lastNotificationAlbumBitmapCircular
         }
+
+        lastAlbumBitmap = albumBitmap
+        lastNotificationAlbumBitmap = notificationAlbumBitmap
+        lastNotificationAlbumBitmapCircular = notificationAlbumBitmapCircular
 
         val identityTitle = rawTitle
         val identityArtist = artist
@@ -270,7 +278,6 @@ class MediaSessionTracker(
     private fun scheduleBitmapRetry(controller: MediaController) {
         cancelBitmapRetry()
         bitmapRetryCount = 0
-        DynamicLyricData.updateLoadingAlbumArt(true)
         bitmapRetryJob = scope.launch {
             while (bitmapRetryCount < maxBitmapRetries) {
                 delay(bitmapRetryDelayMs.milliseconds)
@@ -297,7 +304,6 @@ class MediaSessionTracker(
             if (bitmapRetryCount >= maxBitmapRetries) {
                 LogManager.w(TAG, "封面重试超时: 已达最大次数 $maxBitmapRetries")
             }
-            DynamicLyricData.updateLoadingAlbumArt(false)
         }
     }
 
