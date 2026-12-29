@@ -38,6 +38,7 @@ import com.lidesheng.hyperlyric.ui.component.AppSearchOverlay
 import com.lidesheng.hyperlyric.ui.component.AppSearchOverlayDefaults
 import com.lidesheng.hyperlyric.ui.component.SearchEmptyState
 import com.lidesheng.hyperlyric.ui.component.buildSearchHighlightedText
+import com.lidesheng.hyperlyric.ui.component.Font
 import com.lidesheng.hyperlyric.ui.component.HomeEntryIconLyricColor
 import com.lidesheng.hyperlyric.ui.component.HomeEntryIconLyricSourceColor
 import com.lidesheng.hyperlyric.ui.component.HomeEntryIconMediaCardColor
@@ -59,7 +60,6 @@ import top.yukonga.miuix.kmp.icon.symbol.MoreSettings
 import top.yukonga.miuix.kmp.icon.symbol.Music2
 import top.yukonga.miuix.kmp.icon.symbol.NotificationsStatusBar
 import top.yukonga.miuix.kmp.icon.symbol.Rocket
-import top.yukonga.miuix.kmp.icon.symbol.Translate
 import top.yukonga.miuix.kmp.symbol.VariableSymbol
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 import top.yukonga.miuix.kmp.utils.overScrollVertical
@@ -393,7 +393,7 @@ private fun SearchDisplayCategory.badgeSpec(): SearchGroupBadgeSpec = when (this
         SearchGroupBadgeSpec(drawableRes = R.drawable.ic_status_bar_24, containerColor = HomeEntryIconLyricColor)
 
     SearchDisplayCategory.LYRIC_DISPLAY ->
-        SearchGroupBadgeSpec(symbol = MiuixIcons.Symbol.Translate, containerColor = HomeEntryIconLyricColor)
+        SearchGroupBadgeSpec(symbol = Font, containerColor = HomeEntryIconLyricColor)
 
     SearchDisplayCategory.LYRIC_CONTENT ->
         SearchGroupBadgeSpec(symbol = MiuixIcons.Symbol.EditSubtitle, containerColor = HomeEntryIconLyricColor)

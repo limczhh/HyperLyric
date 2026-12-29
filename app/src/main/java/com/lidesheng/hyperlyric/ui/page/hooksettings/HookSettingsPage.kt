@@ -33,12 +33,12 @@ import com.lidesheng.hyperlyric.common.UIConstants
 import com.lidesheng.hyperlyric.root.RootApplication
 import com.lidesheng.hyperlyric.ui.navigation.LocalNavigator
 import com.lidesheng.hyperlyric.ui.navigation.Route
+import com.lidesheng.hyperlyric.ui.component.Font
 import com.lidesheng.hyperlyric.ui.component.PreferenceStartIcon
 import top.yukonga.miuix.kmp.icon.symbol.CloudFill
 import top.yukonga.miuix.kmp.icon.symbol.EditSubtitle
 import top.yukonga.miuix.kmp.icon.symbol.Music2
 import top.yukonga.miuix.kmp.icon.symbol.Rocket
-import top.yukonga.miuix.kmp.icon.symbol.Translate
 import com.lidesheng.hyperlyric.ui.search.SearchHighlightController
 import com.lidesheng.hyperlyric.ui.search.rememberSearchHighlightController
 import com.lidesheng.hyperlyric.ui.search.ProvideSearchHighlight
@@ -315,7 +315,7 @@ private fun LazyListScope.hookSettingsSections(
                 )
                 ArrowPreference(
                     title = stringResource(R.string.title_text),
-                    startAction = { PreferenceStartIcon(MiuixIcons.Symbol.Translate) },
+                    startAction = { PreferenceStartIcon(Font) },
                     onClick = {
                         navigator.navigate(
                             if (lyricType == RootConstants.LYRIC_TYPE_STATUS_BAR) {

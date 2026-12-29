@@ -20,6 +20,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.runtime.remember
@@ -101,13 +102,37 @@ fun HomePage(
             ) ?: com.lidesheng.hyperlyric.common.RootConstants.DEFAULT_HOOK_LYRIC_SOURCE
         )
     }
+    var homeHookEnabled by remember {
+        mutableStateOf(
+            homePrefs.getBoolean(
+                com.lidesheng.hyperlyric.common.RootConstants.KEY_HOOK_ENABLE,
+                com.lidesheng.hyperlyric.common.RootConstants.DEFAULT_HOOK_ENABLE
+            )
+        )
+    }
+    var homeLyricType by remember {
+        mutableIntStateOf(com.lidesheng.hyperlyric.common.LyricTypePreference.read(homePrefs))
+    }
     androidx.compose.runtime.DisposableEffect(homePrefs) {
         val listener = android.content.SharedPreferences.OnSharedPreferenceChangeListener { sp, key ->
-            if (key == com.lidesheng.hyperlyric.common.RootConstants.KEY_HOOK_LYRIC_SOURCE) {
-                homeLyricSource = sp.getString(
-                    com.lidesheng.hyperlyric.common.RootConstants.KEY_HOOK_LYRIC_SOURCE,
-                    com.lidesheng.hyperlyric.common.RootConstants.DEFAULT_HOOK_LYRIC_SOURCE
-                ) ?: com.lidesheng.hyperlyric.common.RootConstants.DEFAULT_HOOK_LYRIC_SOURCE
+            when (key) {
+                com.lidesheng.hyperlyric.common.RootConstants.KEY_HOOK_LYRIC_SOURCE -> {
+                    homeLyricSource = sp.getString(
+                        com.lidesheng.hyperlyric.common.RootConstants.KEY_HOOK_LYRIC_SOURCE,
+                        com.lidesheng.hyperlyric.common.RootConstants.DEFAULT_HOOK_LYRIC_SOURCE
+                    ) ?: com.lidesheng.hyperlyric.common.RootConstants.DEFAULT_HOOK_LYRIC_SOURCE
+                }
+
+                com.lidesheng.hyperlyric.common.RootConstants.KEY_HOOK_ENABLE -> {
+                    homeHookEnabled = sp.getBoolean(
+                        com.lidesheng.hyperlyric.common.RootConstants.KEY_HOOK_ENABLE,
+                        com.lidesheng.hyperlyric.common.RootConstants.DEFAULT_HOOK_ENABLE
+                    )
+                }
+
+                com.lidesheng.hyperlyric.common.RootConstants.KEY_HOOK_LYRIC_TYPE -> {
+                    homeLyricType = com.lidesheng.hyperlyric.common.LyricTypePreference.read(sp)
+                }
             }
         }
         homePrefs.registerOnSharedPreferenceChangeListener(listener)
@@ -117,6 +142,15 @@ fun HomePage(
         "superlyric" -> stringResource(R.string.lyric_source_superlyric)
         "lyricinfo" -> stringResource(R.string.lyric_source_lyricinfo)
         else -> stringResource(R.string.lyric_source_lyricon)
+    }
+    val homeLyricTypeLabel = if (homeHookEnabled) {
+        if (homeLyricType == com.lidesheng.hyperlyric.common.RootConstants.LYRIC_TYPE_STATUS_BAR) {
+            stringResource(R.string.option_lyric_type_status_bar)
+        } else {
+            stringResource(R.string.option_lyric_type_super_island)
+        }
+    } else {
+        null
     }
     val blurActive = backdrop != null
     val barColor = if (blurActive) Color.Transparent else MiuixTheme.colorScheme.surface
@@ -380,6 +414,7 @@ fun HomePage(
                     onQuoteClick = onQuoteClick,
                     onQuoteLongPress = onQuoteLongPress,
                     lyricSourceLabel = homeLyricSourceLabel,
+                    lyricTypeLabel = homeLyricTypeLabel,
                     onLyricSourceClick = onLyricSourceClick,
                     onSuperIslandConfigClick = onSuperIslandConfigClick,
                     onMediaCardConfigClick = onMediaCardConfigClick,

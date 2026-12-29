@@ -36,6 +36,7 @@ fun LazyListScope.homePageSections(
     onQuoteClick: () -> Unit,
     onQuoteLongPress: () -> Unit,
     lyricSourceLabel: String,
+    lyricTypeLabel: String?,
     onLyricSourceClick: () -> Unit,
     onSuperIslandConfigClick: () -> Unit,
     onMediaCardConfigClick: () -> Unit,
@@ -109,6 +110,15 @@ fun LazyListScope.homePageSections(
                 ArrowPreference(
                     title = stringResource(R.string.title_lyric_settings),
                     startAction = { RoundedIconBadge(MiuixIcons.Symbol.Edit, HomeEntryIconLyricColor) },
+                    endActions = {
+                        if (lyricTypeLabel != null) {
+                            Text(
+                                text = lyricTypeLabel,
+                                fontSize = MiuixTheme.textStyles.body2.fontSize,
+                                color = MiuixTheme.colorScheme.onSurfaceVariantActions
+                            )
+                        }
+                    },
                     onClick = onSuperIslandConfigClick,
                 )
                 ArrowPreference(
