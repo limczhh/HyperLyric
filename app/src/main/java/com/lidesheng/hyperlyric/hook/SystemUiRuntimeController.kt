@@ -10,6 +10,7 @@ import com.lidesheng.hyperlyric.BuildConfig
 import com.lidesheng.hyperlyric.R
 import com.lidesheng.hyperlyric.common.GeekModePolicy
 import com.lidesheng.hyperlyric.common.RootConstants
+import com.lidesheng.hyperlyric.common.ServiceConstants
 import com.lidesheng.hyperlyric.common.UIConstants
 import com.lidesheng.hyperlyric.lyric.source.SourceManager
 import com.lidesheng.hyperlyric.lyric.view.AuthorCreditTexts
@@ -24,6 +25,7 @@ import com.lidesheng.hyperlyric.root.island.renderer.BaseIslandRenderer
 import com.lidesheng.hyperlyric.root.island.renderer.IslandSettingsRefreshCoordinator
 import com.lidesheng.hyperlyric.root.island.renderer.SystemUiLyricRenderer
 import com.lidesheng.hyperlyric.common.source.LyriconSource
+import com.lidesheng.hyperlyric.common.source.MetadataReportChannel
 import com.lidesheng.hyperlyric.common.source.MetadataSource
 import com.lidesheng.hyperlyric.common.source.SuperLyricSource
 import com.lidesheng.hyperlyric.root.source.RootLyricSink
@@ -124,7 +126,33 @@ internal class SystemUiRuntimeController(
                 centralReadyWaiter = { ready -> LyriconCentralHost.whenReady { ready() } }
             )
             superLyricSource.initialize(app = app, logger = HookLogger)
-            val infoSource = MetadataSource(app, logger = HookLogger)
+            val infoSource = MetadataSource(
+                context = app,
+                logger = HookLogger,
+                onDetectedPackage = { pkg, tier ->
+                    MetadataReportChannel.reportMetadataPackage(app, pkg, tier)
+                },
+                onActivePackageChanged = { pkg ->
+                    MetadataReportChannel.reportActivePackage(app, pkg)
+                },
+                titleWhitelistProvider = {
+                    if (GeekModePolicy.isActive(prefs)) {
+                        prefs.getStringSet(ServiceConstants.KEY_NOTIFICATION_WHITELIST, emptySet()).orEmpty()
+                    } else {
+                        emptySet()
+                    }
+                },
+                knownDetectedPackagesProvider = {
+                    prefs.getStringSet(ServiceConstants.KEY_METADATA_DETECTED_PACKAGES, emptySet())
+                        .orEmpty()
+                        .mapNotNull { entry ->
+                            val sep = entry.lastIndexOf('|')
+                            val pkg = if (sep > 0) entry.substring(0, sep) else entry
+                            pkg.trim().takeIf { it.isNotEmpty() }
+                        }
+                        .toSet()
+                }
+            )
             metadataSource = infoSource
 
             sourceManager = SourceManager(

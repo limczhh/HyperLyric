@@ -11,6 +11,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.lidesheng.hyperlyric.R
 import com.lidesheng.hyperlyric.ui.component.HomeEntryIconLyricColor
+import com.lidesheng.hyperlyric.ui.component.HomeEntryIconLyricSourceColor
 import com.lidesheng.hyperlyric.ui.component.HomeEntryIconMediaCardColor
 import com.lidesheng.hyperlyric.ui.component.HomeEntryIconSettingsColor
 import com.lidesheng.hyperlyric.ui.component.RoundedIconBadge
@@ -20,6 +21,7 @@ import top.yukonga.miuix.kmp.basic.CardDefaults
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.icon.MiuixIcons
 import top.yukonga.miuix.kmp.icon.symbol.AppSettings
+import top.yukonga.miuix.kmp.icon.symbol.CloudFill
 import top.yukonga.miuix.kmp.icon.symbol.Edit
 import top.yukonga.miuix.kmp.icon.symbol.MoreSettings
 import top.yukonga.miuix.kmp.icon.symbol.NotificationsStatusBar
@@ -33,6 +35,8 @@ fun LazyListScope.homePageSections(
     hidePoetryCard: Boolean,
     onQuoteClick: () -> Unit,
     onQuoteLongPress: () -> Unit,
+    lyricSourceLabel: String,
+    onLyricSourceClick: () -> Unit,
     onSuperIslandConfigClick: () -> Unit,
     onMediaCardConfigClick: () -> Unit,
     onSpecialFeaturesClick: () -> Unit,
@@ -90,6 +94,18 @@ fun LazyListScope.homePageSections(
                 .fillMaxWidth()
         ) {
             Column {
+                ArrowPreference(
+                    title = stringResource(R.string.title_lyric_source),
+                    startAction = { RoundedIconBadge(MiuixIcons.Symbol.CloudFill, HomeEntryIconLyricSourceColor) },
+                    endActions = {
+                        Text(
+                            text = lyricSourceLabel,
+                            fontSize = MiuixTheme.textStyles.body2.fontSize,
+                            color = MiuixTheme.colorScheme.onSurfaceVariantActions
+                        )
+                    },
+                    onClick = onLyricSourceClick,
+                )
                 ArrowPreference(
                     title = stringResource(R.string.title_lyric_settings),
                     startAction = { RoundedIconBadge(MiuixIcons.Symbol.Edit, HomeEntryIconLyricColor) },

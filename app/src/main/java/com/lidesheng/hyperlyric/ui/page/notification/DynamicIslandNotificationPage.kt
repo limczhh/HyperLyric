@@ -84,9 +84,8 @@ fun DynamicIslandNotificationPage() {
         listState = lazyListState,
         itemIndexForSetting = { id ->
             when (id) {
-                "dyn_source", "dyn_type" -> 0
-                "dyn_whitelist" -> 1
-                "dyn_bypass_limit" -> 3
+                "dyn_type" -> 0
+                "dyn_source", "dyn_bypass_limit" -> 3
                 else -> null
             }
         },
@@ -145,9 +144,6 @@ fun DynamicIslandNotificationPage() {
                         actions = stateHolder,
                         onNotificationSettingsClick = {
                             navigator.navigate(Route.DynamicIslandNotificationSettings)
-                        },
-                        onWhitelistClick = {
-                            navigator.navigate(Route.DynamicIslandNotificationWhitelist)
                         }
                     )
                 }

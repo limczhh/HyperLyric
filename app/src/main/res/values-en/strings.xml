@@ -87,7 +87,7 @@
     <string name="title_exclude_from_recents">Hide from Recents</string>
     <string name="title_hide_launcher_icon">Hide Launcher Icon</string>
     <string name="title_geek_mode">Geek Mode</string>
-    <string name="summary_geek_mode_contents">Shows the following fine-grained settings:\n\nText style: primary/secondary color and opacity, light/dark background adaptation\nWord-by-word lyrics: opacity, lift and wave factors\nLyrics display: translation/romaji only, swap position, tail timeout, placeholder duration, interlude duration\nMusic info: hide title alias, field separator\nStatus bar: icon insertion position, layout insertion position, display content, icon spacing, lyric padding\nSuper Island: left/right padding, dynamic width basis\nMedia cards: notification center and Super Island max card count\nLyric source: Lyricon time offset\nLyric animation: custom lyric animation\nLyric enhancement: AI translation temperature, Top-P, max tokens, AMLL and AI translation cache limits</string>
+    <string name="summary_geek_mode_contents">Shows the following fine-grained settings:\n\nText style: primary/secondary color and opacity, light/dark background adaptation\nWord-by-word lyrics: opacity, lift and wave factors\nLyrics display: translation/romaji only, swap position, tail timeout, placeholder duration, interlude duration\nMusic info: hide title alias, field separator\nStatus bar: icon insertion position, layout insertion position, display content, icon spacing, lyric padding\nSuper Island: left/right padding, dynamic width basis\nMedia cards: notification center and Super Island max card count\nLyric source: Lyricon time offset, Metadata TITLE supported apps\nLyric animation: custom lyric animation\nLyric enhancement: AI translation temperature, Top-P, max tokens, AMLL and AI translation cache limits</string>
     <string name="dialog_disable_geek_mode_title">Disable Geek Mode</string>
     <string name="dialog_disable_geek_mode_summary">Some advanced settings have non-default values. Reset them to defaults?</string>
     <string name="action_keep">Keep</string>
@@ -263,12 +263,20 @@
     <string name="title_lyric_delay">Lyric time offset</string>
     <string name="summary_lyric_delay">Positive values show lyrics later, negative values earlier</string>
     <string name="title_lyric_whitelist">Lyric Whitelist</string>
+    <string name="title_metadata_apps">Supported Apps</string>
+    <string name="title_metadata_lyricinfo_apps">lyricInfo Supported Apps</string>
+    <string name="title_metadata_lyric_apps">LYRIC Supported Apps</string>
+    <string name="title_metadata_display_desc_apps">DISPLAY_DESCRIPTION Supported Apps</string>
+    <string name="title_metadata_title_apps">TITLE Supported Apps</string>
+    <string name="title_no_metadata_apps">No Supported Apps Detected</string>
+    <string name="summary_metadata_apps_empty">Apps with Metadata lyrics appear automatically, or tap + to add a TITLE supported package</string>
 
     <!-- ———————————————————————— DynamicIslandNotificationPage ———————————————————————— -->
     <string name="title_service_lyric_source">Lyric Source</string>
     <string name="option_service_lyric_source_auto">metadata</string>
     <string name="option_service_lyric_source_online">Online Lyric</string>
-    <string name="dialog_add_whitelist_title">Enter Application Package Name</string>
+    <string name="dialog_add_whitelist_title">TITLE Supported Apps</string>
+    <string name="dialog_add_whitelist_summary">Enter a package name to read TITLE metadata as a lyric fallback</string>
     <string name="dialog_add_whitelist_hint">e.g. com.spotify.music</string>
     <string name="save">Save</string>
     <string name="toast_app_exists">This app already exists</string>

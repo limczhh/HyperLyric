@@ -28,7 +28,11 @@ import com.lidesheng.hyperlyric.lyric.source.LyricSource
 class MetadataSource(
     private val context: Context,
     private val listenerComponent: ComponentName? = null,
-    private val logger: HyperLogger? = null
+    private val logger: HyperLogger? = null,
+    private val onDetectedPackage: ((String, Tier) -> Unit)? = null,
+    private val onActivePackageChanged: ((String) -> Unit)? = null,
+    private val titleWhitelistProvider: (() -> Set<String>)? = null,
+    private val knownDetectedPackagesProvider: (() -> Set<String>)? = null
 ) : LyricSource {
 
     // 保留 "lyricinfo" 作为持久化 ID，兼容已有配置、备份与 AppFunction；展示名称统一为 Metadata。
@@ -73,6 +77,8 @@ class MetadataSource(
 
     private val manager = context.getSystemService(Context.MEDIA_SESSION_SERVICE) as MediaSessionManager
     private val handler = Handler(Looper.getMainLooper())
+    private val reportedTiers = LinkedHashMap<String, Tier>()
+    private val pendingRemovals = LinkedHashMap<String, Runnable>()
 
     private data class Session(
         val controller: MediaController,
@@ -82,6 +88,8 @@ class MetadataSource(
         var failedTier: Tier = Tier.NONE,
         var failedHash: Int = 0,
         var hasConfirmedSource: Boolean = false,
+        var usingTitleFallback: Boolean = false,
+        var lastTitleText: String? = null,
         var mediaId: String? = null
     )
 
@@ -122,6 +130,9 @@ class MetadataSource(
         val run = activeRun ?: return
         activeRun = null
         val cleanup = {
+            pendingRemovals.values.forEach { handler.removeCallbacks(it) }
+            pendingRemovals.clear()
+            reportedTiers.clear()
             run.listener?.let { runCatching { manager.removeOnActiveSessionsChangedListener(it) } }
             run.sessions.values.forEach { runCatching { it.controller.unregisterCallback(it.callback) } }
             run.sessions.clear()
@@ -178,6 +189,12 @@ class MetadataSource(
         val session = run.sessions[controller.sessionToken] ?: return
         if (metadata == null) return
 
+        val state = controller.playbackState
+        val pkg = controller.packageName.orEmpty()
+        if (pkg.isNotBlank() && LyricPlaybackState.isActive(state)) {
+            onActivePackageChanged?.invoke(pkg)
+        }
+
         val snapshot = extract(metadata)
         val mediaId = snapshot.mediaId
         val trackChanged = mediaId != null && session.mediaId != null && mediaId != session.mediaId
@@ -187,6 +204,8 @@ class MetadataSource(
             session.failedTier = Tier.NONE
             session.failedHash = 0
             session.hasConfirmedSource = false
+            session.usingTitleFallback = false
+            session.lastTitleText = null
         }
         session.mediaId = mediaId ?: session.mediaId
 
@@ -194,7 +213,7 @@ class MetadataSource(
         val hasCandidate = candidate.tier != Tier.NONE
         val shouldResolve = when {
             !hasCandidate -> false
-            !session.hasConfirmedSource -> {
+            !session.hasConfirmedSource || session.usingTitleFallback -> {
                 candidate.tier != session.failedTier || candidate.hash != session.failedHash
             }
             else -> {
@@ -215,16 +234,73 @@ class MetadataSource(
                 session.failedTier = Tier.NONE
                 session.failedHash = 0
                 session.hasConfirmedSource = true
+                session.usingTitleFallback = false
+                session.lastTitleText = null
+                if (pkg.isNotBlank()) {
+                    reportDetectedTier(pkg, resolved.tier)
+                }
             } else {
                 session.failedTier = candidate.tier
                 session.failedHash = candidate.hash
                 if (trackChanged) {
                     session.hasConfirmedSource = false
+                    session.usingTitleFallback = false
+                    session.lastTitleText = null
                 }
             }
         }
 
-        val state = controller.playbackState
+        // 若该应用当前活跃会话确实不再提供前三类歌词字段，防抖 3 秒后上报 Tier.NONE 自动移除，避免切歌瞬间误删。
+        // 同时对照 persisted knownDetectedPackages，确保进程重启/重新切源后仍能正常清理旧记录。
+        if (pkg.isNotBlank()) {
+            val confirmedByMetadata = session.hasConfirmedSource && !session.usingTitleFallback && hasCandidate
+            val isKnownSupported = pkg in reportedTiers || knownDetectedPackagesProvider?.invoke()?.contains(pkg) == true
+            if (!confirmedByMetadata && isKnownSupported) {
+                scheduleRemoveDetectedTier(run, pkg)
+            }
+        }
+
+        // 若无前三类歌词字段，先安排防抖移除旧的 Metadata 支持标记，避免在 TITLE 兜底分支提前 return 漏掉清理
+        if (pkg.isNotBlank() && !hasCandidate) {
+            val isKnownSupported = pkg in reportedTiers || knownDetectedPackagesProvider?.invoke()?.contains(pkg) == true
+            if (isKnownSupported) {
+                scheduleRemoveDetectedTier(run, pkg)
+            }
+        }
+
+        // 若无前三类歌词字段，仅对白名单内应用将 TITLE 作为纯文本歌词流入 sink
+        val titleAllowed = pkg.isNotBlank() && titleWhitelistProvider?.invoke()?.contains(pkg) == true
+        val fallbackTitle = snapshot.title?.lines()?.firstOrNull { it.isNotBlank() }?.trim()
+        if (!hasCandidate && titleAllowed && !fallbackTitle.isNullOrBlank()) {
+            session.usingTitleFallback = true
+            session.hasConfirmedSource = true
+            val titleChanged = fallbackTitle != session.lastTitleText
+            session.lastTitleText = fallbackTitle
+            owner.update(controller.sessionToken, controller.packageName, controller.sessionToken) {
+                onSourceStateChanged(
+                    true,
+                    MediaIdentity(
+                        packageName = controller.packageName,
+                        sessionToken = controller.sessionToken,
+                        mediaId = session.mediaId
+                    )
+                )
+                if (titleChanged) {
+                    onPlainText(fallbackTitle)
+                }
+                onPlaybackStateChanged(
+                    LyricPlaybackState.isAdvancing(state),
+                    state?.playbackSpeed ?: Float.NaN,
+                    LyricPlaybackState.isActive(state)
+                )
+            }
+            return
+        } else if (session.usingTitleFallback && (!titleAllowed || fallbackTitle.isNullOrBlank())) {
+            session.usingTitleFallback = false
+            session.hasConfirmedSource = false
+            session.lastTitleText = null
+        }
+
         logger?.d(
             TAG,
             "媒体回调: package=${controller.packageName}, mediaId=$mediaId, " +
@@ -268,8 +344,36 @@ class MetadataSource(
         }
     }
 
+    private fun reportDetectedTier(pkg: String, tier: Tier) {
+        pendingRemovals.remove(pkg)?.let { handler.removeCallbacks(it) }
+        if (reportedTiers[pkg] == tier) return
+        reportedTiers[pkg] = tier
+        onDetectedPackage?.invoke(pkg, tier)
+    }
+
+    private fun scheduleRemoveDetectedTier(run: Run, pkg: String) {
+        if (pkg in pendingRemovals) return
+        val runnable = Runnable {
+            pendingRemovals.remove(pkg)
+            if (activeRun !== run) return@Runnable
+            val stillSupported = run.sessions.values.any {
+                it.controller.packageName == pkg && it.hasConfirmedSource && !it.usingTitleFallback
+            }
+            if (!stillSupported) {
+                val removedFromMemory = reportedTiers.remove(pkg) != null
+                val stillKnownPersisted = knownDetectedPackagesProvider?.invoke()?.contains(pkg) == true
+                if (removedFromMemory || stillKnownPersisted) {
+                    onDetectedPackage?.invoke(pkg, Tier.NONE)
+                }
+            }
+        }
+        pendingRemovals[pkg] = runnable
+        handler.postDelayed(runnable, REMOVE_DEBOUNCE_MS)
+    }
+
     companion object {
         private const val TAG = "MetadataSource"
+        private const val REMOVE_DEBOUNCE_MS = 3_000L
 
         fun extract(metadata: MediaMetadata): Snapshot {
             val lyricInfoRaw = runCatching {

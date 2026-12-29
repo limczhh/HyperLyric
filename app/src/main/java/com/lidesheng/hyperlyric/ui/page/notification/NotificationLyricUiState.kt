@@ -40,7 +40,7 @@ import top.yukonga.miuix.kmp.basic.SnackbarHostState
 data class NotificationLyricUiState(
     val dynamicIslandEnabled: Boolean = RootConstants.DEFAULT_HOOK_ENABLE_DYNAMIC_ISLAND,
     val notificationType: Int = ServiceConstants.DEFAULT_NOTIFICATION_TYPE,
-    val lyricSource: Int = ServiceConstants.DEFAULT_SERVICE_LYRIC_SOURCE,
+    val onlineLyricEnabled: Boolean = ServiceConstants.DEFAULT_NOTIFICATION_ONLINE_LYRIC,
     val islandLeftIconStyle: Int = ServiceConstants.DEFAULT_ISLAND_LEFT_ICON,
     val disableLyricSplitEnabled: Boolean = ServiceConstants.DEFAULT_NOTIFICATION_ISLAND_DISABLE_LYRIC_SPLIT,
     val limitWidthEnabled: Boolean = ServiceConstants.DEFAULT_NOTIFICATION_ISLAND_LIMIT_WIDTH,
@@ -72,7 +72,7 @@ data class NotificationLyricMessages(
 interface NotificationLyricActions {
     fun onDynamicIslandToggle(checked: Boolean)
     fun onNotificationTypeChange(index: Int)
-    fun onLyricSourceChange(value: Int)
+    fun onOnlineLyricToggle(checked: Boolean)
     fun onIslandLeftIconStyleChange(index: Int)
     fun onDisableLyricSplitToggle(checked: Boolean)
     fun onLimitWidthToggle(checked: Boolean)
@@ -187,10 +187,9 @@ class NotificationLyricStateHolder(
         )
     }
 
-    override fun onLyricSourceChange(value: Int) {
-        val normalized = ServiceConstants.normalizeLyricSource(value)
-        uiState = uiState.copy(lyricSource = normalized)
-        prefs.edit { putInt(ServiceConstants.KEY_SERVICE_LYRIC_SOURCE, normalized) }
+    override fun onOnlineLyricToggle(checked: Boolean) {
+        uiState = uiState.copy(onlineLyricEnabled = checked)
+        prefs.edit { putBoolean(ServiceConstants.KEY_NOTIFICATION_ONLINE_LYRIC, checked) }
     }
 
     override fun onIslandLeftIconStyleChange(index: Int) {
@@ -391,11 +390,9 @@ class NotificationLyricStateHolder(
                     RootConstants.DEFAULT_HOOK_ENABLE_DYNAMIC_ISLAND
                 ),
                 notificationType = notificationType,
-                lyricSource = ServiceConstants.normalizeLyricSource(
-                    prefs.getInt(
-                        ServiceConstants.KEY_SERVICE_LYRIC_SOURCE,
-                        ServiceConstants.DEFAULT_SERVICE_LYRIC_SOURCE
-                    )
+                onlineLyricEnabled = prefs.getBoolean(
+                    ServiceConstants.KEY_NOTIFICATION_ONLINE_LYRIC,
+                    ServiceConstants.DEFAULT_NOTIFICATION_ONLINE_LYRIC
                 ),
                 islandLeftIconStyle = prefs.getInt(
                     iconStyleKeyForType(notificationType),

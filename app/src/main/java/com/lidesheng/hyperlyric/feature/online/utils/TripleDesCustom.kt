@@ -1,4 +1,4 @@
-package com.lidesheng.hyperlyric.online.utils
+package com.lidesheng.hyperlyric.feature.online.utils
 
 object TripleDesCustom {
 

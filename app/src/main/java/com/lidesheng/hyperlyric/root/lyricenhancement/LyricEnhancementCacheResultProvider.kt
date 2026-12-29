@@ -8,31 +8,65 @@ import android.net.Uri
 import android.os.Binder
 import android.os.Bundle
 import com.lidesheng.hyperlyric.common.enhancement.LyricEnhancementCacheResultChannel
+import com.lidesheng.hyperlyric.common.source.MetadataReportChannel
+import com.lidesheng.hyperlyric.common.source.MetadataSource
+import com.lidesheng.hyperlyric.common.source.ConfigRepository
 
 /** App-process endpoint for bounded cache-operation results submitted by SystemUI. */
 class LyricEnhancementCacheResultProvider : ContentProvider() {
     override fun onCreate(): Boolean = true
 
     override fun call(method: String, arg: String?, extras: Bundle?): Bundle? {
-        if (method != LyricEnhancementCacheResultChannel.METHOD_SUBMIT) {
-            return super.call(method, arg, extras)
-        }
         val context = context ?: return result(false)
-        if (!isSystemUiCaller(context)) return result(false)
-        return result(
-            LyricEnhancementCacheResultChannel.acceptFromSystemUi(
-                context = context,
-                requestId = extras?.getString(
-                    LyricEnhancementCacheResultChannel.EXTRA_REQUEST_ID
-                ),
-                responseToken = extras?.getString(
-                    LyricEnhancementCacheResultChannel.EXTRA_RESPONSE_TOKEN
-                ),
-                encodedResponse = extras?.getString(
-                    LyricEnhancementCacheResultChannel.EXTRA_RESPONSE
+        when (method) {
+            LyricEnhancementCacheResultChannel.METHOD_SUBMIT -> {
+                if (!isSystemUiCaller(context)) return result(false)
+                return result(
+                    LyricEnhancementCacheResultChannel.acceptFromSystemUi(
+                        context = context,
+                        requestId = extras?.getString(
+                            LyricEnhancementCacheResultChannel.EXTRA_REQUEST_ID
+                        ),
+                        responseToken = extras?.getString(
+                            LyricEnhancementCacheResultChannel.EXTRA_RESPONSE_TOKEN
+                        ),
+                        encodedResponse = extras?.getString(
+                            LyricEnhancementCacheResultChannel.EXTRA_RESPONSE
+                        )
+                    )
                 )
-            )
-        )
+            }
+
+            MetadataReportChannel.METHOD_REPORT_METADATA_PACKAGE -> {
+                if (!isSystemUiCaller(context)) return result(false)
+                val pkg = extras?.getString(MetadataReportChannel.EXTRA_PACKAGE_NAME).orEmpty()
+                val priority = extras?.getInt(MetadataReportChannel.EXTRA_TIER_PRIORITY, Int.MAX_VALUE) ?: Int.MAX_VALUE
+                val tier = when (priority) {
+                    MetadataSource.Tier.LYRIC_INFO.priority -> MetadataSource.Tier.LYRIC_INFO
+                    MetadataSource.Tier.LYRIC.priority -> MetadataSource.Tier.LYRIC
+                    MetadataSource.Tier.DISPLAY_DESCRIPTION.priority -> MetadataSource.Tier.DISPLAY_DESCRIPTION
+                    else -> MetadataSource.Tier.NONE
+                }
+                if (pkg.isBlank()) return result(false)
+                ConfigRepository.init(context.applicationContext)
+                if (tier == MetadataSource.Tier.NONE) {
+                    ConfigRepository.removeDetectedMetadataPackage(context.applicationContext, pkg)
+                } else {
+                    ConfigRepository.recordDetectedMetadataPackage(context.applicationContext, pkg, tier)
+                }
+                return result(true)
+            }
+
+            MetadataReportChannel.METHOD_REPORT_ACTIVE_PACKAGE -> {
+                if (!isSystemUiCaller(context)) return result(false)
+                val pkg = extras?.getString(MetadataReportChannel.EXTRA_PACKAGE_NAME).orEmpty()
+                if (pkg.isBlank()) return result(false)
+                ConfigRepository.recordActivePackage(context.applicationContext, pkg)
+                return result(true)
+            }
+
+            else -> return super.call(method, arg, extras)
+        }
     }
 
     override fun getType(uri: Uri): String? = null

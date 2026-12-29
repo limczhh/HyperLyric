@@ -1,14 +1,14 @@
-package com.lidesheng.hyperlyric.online.source.ne
+package com.lidesheng.hyperlyric.feature.online.source.ne
 
 import android.content.Context
 import android.util.Base64
 import androidx.core.content.edit
-import com.lidesheng.hyperlyric.online.model.LyricsResult
-import com.lidesheng.hyperlyric.online.model.SearchSource
-import com.lidesheng.hyperlyric.online.model.SongSearchResult
-import com.lidesheng.hyperlyric.online.model.Source
-import com.lidesheng.hyperlyric.online.utils.NeCryptoUtils
-import com.lidesheng.hyperlyric.online.utils.YrcParser
+import com.lidesheng.hyperlyric.lyric.model.RichLyricLine
+import com.lidesheng.hyperlyric.feature.online.model.SearchSource
+import com.lidesheng.hyperlyric.feature.online.model.SongSearchResult
+import com.lidesheng.hyperlyric.feature.online.model.Source
+import com.lidesheng.hyperlyric.feature.online.utils.NeCryptoUtils
+import com.lidesheng.hyperlyric.lyric.parser.YrcParser
 import com.lidesheng.hyperlyric.utils.LogManager
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.sync.Mutex
@@ -343,7 +343,7 @@ class NeSource(
         }
     }
 
-    override suspend fun getLyrics(song: SongSearchResult): LyricsResult? =
+    override suspend fun getLyrics(song: SongSearchResult): List<RichLyricLine>? =
         withContext(Dispatchers.IO) {
             ensureInit()
             val path = "/eapi/song/lyric/v1"

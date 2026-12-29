@@ -646,6 +646,7 @@ fun MainPage() {
                                 hidePoetryCard = hideHomePoetryCard,
                                 onQuoteClick = { randomQuote = QuotesData.list.random() },
                                 onQuoteLongPress = { navigator.navigate(Route.Poetry) },
+                                onLyricSourceClick = { navigator.navigate(Route.LyricSource) },
                                 onSuperIslandConfigClick = { navigator.navigate(Route.HookSettings) },
                                 onMediaCardConfigClick = { navigator.navigate(Route.MediaCardSettings) },
                                 onDynamicIslandConfigClick = { navigator.navigate(Route.DynamicIslandNotification) },

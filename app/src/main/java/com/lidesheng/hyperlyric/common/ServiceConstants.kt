@@ -3,6 +3,7 @@ package com.lidesheng.hyperlyric.common
 object ServiceConstants {
     // ================= NOTIFICATION KEYS =================
     const val KEY_NOTIFICATION_WHITELIST = "key_notification_whitelist_packages"
+    const val KEY_METADATA_DETECTED_PACKAGES = "key_metadata_detected_packages"
     const val KEY_NOTIFICATION_TYPE = "key_notification_type"
     const val KEY_NOTIFICATION_FOCUS_STYLE = "key_focus_notification_type"
     const val KEY_ISLAND_LEFT_ICON = "key_island_left_icon"
@@ -22,6 +23,7 @@ object ServiceConstants {
     const val KEY_NOTIFICATION_SONG_INFO_HIGHLIGHT_COLOR = "key_notification_song_info_highlight_color"
     const val KEY_BYPASS_FOCUS_NOTIFICATION_LIMIT = "key_bypass_focus_notification_limit"
     const val KEY_SERVICE_LYRIC_SOURCE = "key_service_lyric_source"
+    const val KEY_NOTIFICATION_ONLINE_LYRIC = "key_notification_online_lyric"
     const val KEY_NOTIFICATION_FOCUS_SHOW = "key_notification_focus_show"
 
     // ================= LYRIC SOURCE TYPES =================
@@ -52,4 +54,5 @@ object ServiceConstants {
     const val DEFAULT_NOTIFICATION_SONG_INFO_HIGHLIGHT_COLOR = false
     const val DEFAULT_BYPASS_FOCUS_NOTIFICATION_LIMIT = false
     const val DEFAULT_SERVICE_LYRIC_SOURCE = 0
+    const val DEFAULT_NOTIFICATION_ONLINE_LYRIC = false
 }

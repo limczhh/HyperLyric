@@ -73,4 +73,55 @@ object LrcParser {
             lyrics = lines
         )
     }
+
+    /** 将独立的 LRC 翻译/罗马音时间轴按起始时间对齐挂载到原文行。 */
+    internal fun attachLanes(
+        originalLines: List<RichLyricLine>,
+        translationLrc: String?,
+        romaLrc: String?
+    ): List<RichLyricLine> {
+        if (originalLines.isEmpty()) return originalLines
+        val translationLines = translationLrc?.takeIf { it.isNotBlank() }?.let(::parseLines)
+        val romaLines = romaLrc?.takeIf { it.isNotBlank() }?.let(::parseLines)
+        if (translationLines.isNullOrEmpty() && romaLines.isNullOrEmpty()) return originalLines
+
+        val alignedTranslations = translationLines?.let { alignLane(originalLines, it) }
+        val alignedRomas = romaLines?.let { alignLane(originalLines, it) }
+
+        return originalLines.mapIndexed { index, line ->
+            val trans = alignedTranslations?.getOrNull(index)?.takeIf { it.isNotBlank() }
+            val roma = alignedRomas?.getOrNull(index)?.takeIf { it.isNotBlank() }
+            if (trans == null && roma == null) line
+            else line.copy(translation = trans ?: line.translation, roma = roma ?: line.roma)
+        }
+    }
+
+    private fun alignLane(
+        originalLines: List<RichLyricLine>,
+        laneLines: List<RichLyricLine>
+    ): List<String> {
+        val result = ArrayList<String>(originalLines.size)
+        var laneIndex = 0
+        val laneCount = laneLines.size
+
+        for (i in originalLines.indices) {
+            val winStart = originalLines[i].begin
+            val winEnd = originalLines.getOrNull(i + 1)?.begin ?: Long.MAX_VALUE
+            var matched = ""
+
+            while (laneIndex < laneCount) {
+                val lane = laneLines[laneIndex]
+                if (lane.begin < winStart - 500L) {
+                    laneIndex++
+                    continue
+                }
+                if (lane.begin >= winEnd) break
+                matched = lane.text.orEmpty()
+                laneIndex++
+                break
+            }
+            result.add(matched)
+        }
+        return result
+    }
 }

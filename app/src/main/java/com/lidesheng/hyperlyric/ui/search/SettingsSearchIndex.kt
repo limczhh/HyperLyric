@@ -53,10 +53,6 @@ enum class SearchPageGroup(
         Route.DynamicIslandNotificationSettings,
         R.string.title_notification_settings,
     ),
-    DYNAMIC_ISLAND_NOTIFICATION_WHITELIST(
-        Route.DynamicIslandNotificationWhitelist,
-        R.string.title_lyric_whitelist,
-    ),
     APP_SETTINGS(Route.Settings, R.string.title_settings_page),
     THEME_SETTINGS(Route.ThemeSettings, R.string.title_theme_settings),
     ABOUT_HELP(Route.Help, R.string.title_help),
@@ -158,8 +154,9 @@ object SettingsSearchIndex {
 
         // ==================== 歌词源 ====================
         val source = R.string.title_lyric_source
-        pageEntry("lyric_source_page", SearchPageGroup.LYRIC_SOURCE, pathResIds = listOf(sys, source))
-        entry("lyric_source_delay", SearchPageGroup.LYRIC_SOURCE, R.string.title_lyric_delay, listOf(sys, source, R.string.title_lyric_delay), requiresGeekMode = true, extraKeywords = listOf("Lyricon", "offset", "偏移"))
+        pageEntry("lyric_source_page", SearchPageGroup.LYRIC_SOURCE, pathResIds = listOf(source))
+        entry("lyric_source_select", SearchPageGroup.LYRIC_SOURCE, R.string.title_lyric_source, listOf(source, R.string.title_lyric_source), extraKeywords = listOf("Lyricon", "SuperLyric", "Metadata"))
+        entry("lyric_source_delay", SearchPageGroup.LYRIC_SOURCE, R.string.title_lyric_delay, listOf(source, R.string.title_lyric_delay), requiresGeekMode = true, extraKeywords = listOf("Lyricon", "offset", "偏移"))
 
         // ==================== 超级岛（系统歌词/超级岛） ====================
         val island = R.string.title_super_island
@@ -392,7 +389,7 @@ object SettingsSearchIndex {
         entry("special_remove_focus_whitelist", SearchPageGroup.SPECIAL_FEATURES, R.string.title_remove_focus_whitelist, listOf(special, R.string.title_remove_focus_whitelist))
         entry("app_disable_lyricon_central", SearchPageGroup.SPECIAL_FEATURES, R.string.disable_builtin_lyricon_central_title, listOf(special, R.string.disable_builtin_lyricon_central_title))
         pageEntry("dyn_notif_page", SearchPageGroup.DYNAMIC_ISLAND_NOTIFICATION, pathResIds = listOf(special, dyn))
-        entry("dyn_source", SearchPageGroup.DYNAMIC_ISLAND_NOTIFICATION, R.string.title_service_lyric_source, listOf(special, dyn, R.string.title_service_lyric_source))
+        entry("dyn_source", SearchPageGroup.DYNAMIC_ISLAND_NOTIFICATION, R.string.option_service_lyric_source_online, listOf(special, dyn, R.string.option_service_lyric_source_online))
         entry("dyn_type", SearchPageGroup.DYNAMIC_ISLAND_NOTIFICATION, R.string.title_notification_type, listOf(special, dyn, R.string.title_notification_type))
         entry("dyn_left_icon", SearchPageGroup.DYNAMIC_ISLAND_NOTIFICATION_SETTINGS, R.string.title_island_left_icon, listOf(special, dyn, R.string.title_notification_settings, R.string.title_island_left_icon))
         entry("dyn_disable_split", SearchPageGroup.DYNAMIC_ISLAND_NOTIFICATION_SETTINGS, R.string.title_disable_lyric_split, listOf(special, dyn, R.string.title_notification_settings, R.string.title_disable_lyric_split))
@@ -406,7 +403,7 @@ object SettingsSearchIndex {
         entry("dyn_focus_style", SearchPageGroup.DYNAMIC_ISLAND_NOTIFICATION_SETTINGS, R.string.title_focus_style, listOf(special, dyn, R.string.title_notification_settings, R.string.title_focus_style))
         entry("dyn_song_info", SearchPageGroup.DYNAMIC_ISLAND_NOTIFICATION_SETTINGS, R.string.title_song_info, listOf(special, dyn, R.string.title_notification_settings, R.string.title_song_info))
         entry("dyn_bypass_limit", SearchPageGroup.DYNAMIC_ISLAND_NOTIFICATION, R.string.title_bypass_focus_limit, listOf(special, dyn, R.string.title_bypass_focus_limit))
-        entry("dyn_whitelist", SearchPageGroup.DYNAMIC_ISLAND_NOTIFICATION, R.string.title_lyric_whitelist, listOf(special, dyn, R.string.title_lyric_whitelist))
+        entry("dyn_whitelist", SearchPageGroup.LYRIC_SOURCE, R.string.title_metadata_title_apps, listOf(source, R.string.title_metadata_title_apps), requiresGeekMode = true, extraKeywords = listOf("TITLE", "白名单", "Metadata"))
 
         // ==================== 应用设置 ====================
         pageEntry("app_settings_page", SearchPageGroup.APP_SETTINGS, pathResIds = listOf(app))

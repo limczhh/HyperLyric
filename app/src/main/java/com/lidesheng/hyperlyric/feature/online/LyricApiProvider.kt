@@ -1,12 +1,12 @@
-package com.lidesheng.hyperlyric.online
+package com.lidesheng.hyperlyric.feature.online
 
 import android.content.Context
 import com.jakewharton.retrofit2.converter.kotlinx.serialization.asConverterFactory
-import com.lidesheng.hyperlyric.online.model.SearchSource
-import com.lidesheng.hyperlyric.online.source.ne.NeApi
-import com.lidesheng.hyperlyric.online.source.ne.NeSource
-import com.lidesheng.hyperlyric.online.source.qm.QmApi
-import com.lidesheng.hyperlyric.online.source.qm.QmSource
+import com.lidesheng.hyperlyric.feature.online.model.SearchSource
+import com.lidesheng.hyperlyric.feature.online.source.ne.NeApi
+import com.lidesheng.hyperlyric.feature.online.source.ne.NeSource
+import com.lidesheng.hyperlyric.feature.online.source.qm.QmApi
+import com.lidesheng.hyperlyric.feature.online.source.qm.QmSource
 import kotlinx.serialization.json.Json
 import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.OkHttpClient

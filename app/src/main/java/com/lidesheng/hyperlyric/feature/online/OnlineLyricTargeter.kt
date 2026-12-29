@@ -1,9 +1,9 @@
-package com.lidesheng.hyperlyric.online
+package com.lidesheng.hyperlyric.feature.online
 
 import android.content.Context
-import com.lidesheng.hyperlyric.feature.lyric.LrcLine
-import com.lidesheng.hyperlyric.online.model.SongSearchResult
-import com.lidesheng.hyperlyric.online.utils.ChineseUtils
+import com.lidesheng.hyperlyric.lyric.model.RichLyricLine
+import com.lidesheng.hyperlyric.feature.online.model.SongSearchResult
+import com.lidesheng.hyperlyric.common.text.ChineseUtils
 import com.lidesheng.hyperlyric.utils.LogManager
 import kotlinx.coroutines.withTimeoutOrNull
 import kotlin.math.abs
@@ -18,7 +18,7 @@ object OnlineLyricTargeter {
         title: String,
         artist: String,
         durationMs: Long
-    ): List<LrcLine>? {
+    ): List<RichLyricLine>? {
         val ne = LyricApiProvider.getNeSource(context)
         val qm = LyricApiProvider.qmSource
 
@@ -99,24 +99,12 @@ object OnlineLyricTargeter {
                     }
                 }
 
-                if (lyricsResult != null && (lyricsResult.original.isNotEmpty() || !lyricsResult.translated.isNullOrEmpty())) {
-                    val validOriginal = lyricsResult.original
-                    if (validOriginal.isEmpty()) continue
-
-                    val list = mutableListOf<LrcLine>()
-                    validOriginal.forEach { line ->
-                        val content = line.words.joinToString("") { w -> w.text }.trim()
-                        if (content.isNotEmpty()) {
-                            list.add(LrcLine(line.start, content))
-                        }
-                    }
-                    if (list.isNotEmpty()) {
-                        LogManager.d(
-                            "OnlineTargeter",
-                            "歌词命中: 源=${source.javaClass.simpleName}, 得分=$bestScore, 行数=${list.size}"
-                        )
-                        return list
-                    }
+                if (!lyricsResult.isNullOrEmpty()) {
+                    LogManager.d(
+                        "OnlineTargeter",
+                        "歌词命中: 源=${source.javaClass.simpleName}, 得分=$bestScore, 行数=${lyricsResult.size}"
+                    )
+                    return lyricsResult
                 }
             }
         }

@@ -2,9 +2,7 @@ package com.lidesheng.hyperlyric.ui.page.notification
 
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.runtime.Composable
@@ -17,28 +15,21 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.lidesheng.hyperlyric.R
 import com.lidesheng.hyperlyric.common.ServiceConstants
-import com.lidesheng.hyperlyric.feature.lyric.commonMusicApps
 import com.lidesheng.hyperlyric.ui.component.AdaptiveOverlayDropdownPreference
 import com.lidesheng.hyperlyric.ui.search.searchHighlightTarget
 import top.yukonga.miuix.kmp.basic.BasicComponent
 import top.yukonga.miuix.kmp.basic.Card
-import top.yukonga.miuix.kmp.basic.Icon
-import top.yukonga.miuix.kmp.basic.IconButton
 import top.yukonga.miuix.kmp.basic.Slider
 import top.yukonga.miuix.kmp.basic.SmallTitle
 import top.yukonga.miuix.kmp.basic.Text
-import top.yukonga.miuix.kmp.icon.MiuixIcons
-import top.yukonga.miuix.kmp.icon.symbol.Delete
 import top.yukonga.miuix.kmp.preference.ArrowPreference
 import top.yukonga.miuix.kmp.preference.SwitchPreference
-import top.yukonga.miuix.kmp.symbol.rememberSymbolPainter
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 
 fun LazyListScope.notificationOverviewSections(
     state: NotificationLyricUiState,
     actions: NotificationLyricActions,
-    onNotificationSettingsClick: () -> Unit,
-    onWhitelistClick: () -> Unit
+    onNotificationSettingsClick: () -> Unit
 ) {
     // 启用 + 歌词源 + 通知类型
     item(key = "enable_and_source") {
@@ -53,23 +44,6 @@ fun LazyListScope.notificationOverviewSections(
                     title = stringResource(R.string.title_enable),
                     checked = state.dynamicIslandEnabled,
                     onCheckedChange = actions::onDynamicIslandToggle
-                )
-
-                val lyricSourceOptions = remember {
-                    listOf(
-                        R.string.option_service_lyric_source_auto,
-                        R.string.option_service_lyric_source_online,
-                        R.string.lyric_source_lyricon,
-                        R.string.lyric_source_superlyric
-                    )
-                }.map { stringResource(id = it) }
-
-                AdaptiveOverlayDropdownPreference(
-                    modifier = Modifier.searchHighlightTarget("dyn_source"),
-                    title = stringResource(R.string.title_service_lyric_source),
-                    items = lyricSourceOptions,
-                    selectedIndex = ServiceConstants.normalizeLyricSource(state.lyricSource),
-                    onSelectedIndexChange = actions::onLyricSourceChange
                 )
 
                 val notificationTypeOptions = remember {
@@ -95,17 +69,10 @@ fun LazyListScope.notificationOverviewSections(
                 .padding(bottom = 12.dp)
                 .fillMaxWidth()
         ) {
-            Column {
-                ArrowPreference(
-                    title = stringResource(R.string.title_notification_settings),
-                    onClick = onNotificationSettingsClick
-                )
-                ArrowPreference(
-                    modifier = Modifier.searchHighlightTarget("dyn_whitelist"),
-                    title = stringResource(R.string.title_lyric_whitelist),
-                    onClick = onWhitelistClick
-                )
-            }
+            ArrowPreference(
+                title = stringResource(R.string.title_notification_settings),
+                onClick = onNotificationSettingsClick
+            )
         }
     }
 
@@ -122,6 +89,12 @@ fun LazyListScope.notificationOverviewSections(
                 .fillMaxWidth()
         ) {
             Column {
+                SwitchPreference(
+                    modifier = Modifier.searchHighlightTarget("dyn_source"),
+                    title = stringResource(R.string.option_service_lyric_source_online),
+                    checked = state.onlineLyricEnabled,
+                    onCheckedChange = actions::onOnlineLyricToggle
+                )
                 ArrowPreference(
                     title = stringResource(R.string.title_autostart),
                     onClick = actions::onAutostartClick
@@ -356,79 +329,5 @@ private fun NotificationSettingsCard(
                 )
             }
         }
-    }
-}
-
-fun LazyListScope.whitelistSections(
-    whitelist: List<String>,
-    onAddClick: () -> Unit,
-    showAddDialog: Boolean,
-    onDeleteClick: (String) -> Unit,
-    showDeleteDialog: Boolean,
-    packageToDelete: String
-) {
-    item(key = "add_whitelist_button") {
-        Card(
-            modifier = Modifier
-                .padding(horizontal = 12.dp)
-                .padding(bottom = 12.dp)
-                .fillMaxWidth()
-        ) {
-            ArrowPreference(
-                title = stringResource(R.string.title_add_whitelist),
-                onClick = onAddClick,
-                holdDownState = showAddDialog
-            )
-        }
-    }
-
-    item(key = "added_apps_title") {
-        SmallTitle(text = stringResource(R.string.title_added_apps))
-    }
-
-    if (whitelist.isNotEmpty()) {
-        whitelist.forEach { packageName ->
-            item(key = packageName) {
-                val appName = commonMusicApps[packageName]
-                Card(
-                    modifier = Modifier
-                        .padding(horizontal = 12.dp)
-                        .padding(bottom = 12.dp)
-                        .fillMaxWidth()
-                ) {
-                    BasicComponent(
-                        title = appName ?: packageName,
-                        summary = if (appName != null) packageName else null,
-                        endActions = {
-                            IconButton(onClick = { onDeleteClick(packageName) }) {
-                                Icon(
-                                    painter = rememberSymbolPainter(MiuixIcons.Symbol.Delete),
-                                    contentDescription = stringResource(R.string.delete),
-                                    tint = MiuixTheme.colorScheme.onSurfaceVariantActions
-                                )
-                            }
-                        },
-                        onClick = { onDeleteClick(packageName) },
-                        holdDownState = showDeleteDialog && packageToDelete == packageName
-                    )
-                }
-            }
-        }
-    } else {
-        item(key = "no_whitelist") {
-            Card(
-                modifier = Modifier
-                    .padding(horizontal = 12.dp)
-                    .padding(bottom = 12.dp)
-                    .fillMaxWidth()
-            ) {
-                BasicComponent(
-                    title = stringResource(R.string.title_no_whitelist),
-                )
-            }
-        }
-    }
-    item(key = "whitelist_bottom_spacer") {
-        Spacer(modifier = Modifier.height(20.dp))
     }
 }

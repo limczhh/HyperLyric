@@ -1,4 +1,6 @@
-package com.lidesheng.hyperlyric.online.model
+package com.lidesheng.hyperlyric.feature.online.model
+
+import com.lidesheng.hyperlyric.lyric.model.RichLyricLine
 
 interface SearchSource {
     val sourceType: Source
@@ -9,5 +11,5 @@ interface SearchSource {
         pageSize: Int = 20
     ): List<SongSearchResult>
 
-    suspend fun getLyrics(song: SongSearchResult): LyricsResult?
+    suspend fun getLyrics(song: SongSearchResult): List<RichLyricLine>?
 }

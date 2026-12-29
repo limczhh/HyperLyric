@@ -20,8 +20,11 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -77,6 +80,7 @@ fun HomePage(
     hidePoetryCard: Boolean,
     onQuoteClick: () -> Unit,
     onQuoteLongPress: () -> Unit,
+    onLyricSourceClick: () -> Unit,
     onSuperIslandConfigClick: () -> Unit,
     onMediaCardConfigClick: () -> Unit,
     onSpecialFeaturesClick: () -> Unit,
@@ -85,6 +89,35 @@ fun HomePage(
     onSearchClick: (() -> Unit)? = null,
 ) {
     val backdrop = rememberBlurBackdrop()
+    val context = LocalContext.current
+    val homePrefs = remember(context) {
+        context.getSharedPreferences(com.lidesheng.hyperlyric.common.UIConstants.PREF_NAME, android.content.Context.MODE_PRIVATE)
+    }
+    var homeLyricSource by remember {
+        mutableStateOf(
+            homePrefs.getString(
+                com.lidesheng.hyperlyric.common.RootConstants.KEY_HOOK_LYRIC_SOURCE,
+                com.lidesheng.hyperlyric.common.RootConstants.DEFAULT_HOOK_LYRIC_SOURCE
+            ) ?: com.lidesheng.hyperlyric.common.RootConstants.DEFAULT_HOOK_LYRIC_SOURCE
+        )
+    }
+    androidx.compose.runtime.DisposableEffect(homePrefs) {
+        val listener = android.content.SharedPreferences.OnSharedPreferenceChangeListener { sp, key ->
+            if (key == com.lidesheng.hyperlyric.common.RootConstants.KEY_HOOK_LYRIC_SOURCE) {
+                homeLyricSource = sp.getString(
+                    com.lidesheng.hyperlyric.common.RootConstants.KEY_HOOK_LYRIC_SOURCE,
+                    com.lidesheng.hyperlyric.common.RootConstants.DEFAULT_HOOK_LYRIC_SOURCE
+                ) ?: com.lidesheng.hyperlyric.common.RootConstants.DEFAULT_HOOK_LYRIC_SOURCE
+            }
+        }
+        homePrefs.registerOnSharedPreferenceChangeListener(listener)
+        onDispose { homePrefs.unregisterOnSharedPreferenceChangeListener(listener) }
+    }
+    val homeLyricSourceLabel = when (homeLyricSource) {
+        "superlyric" -> stringResource(R.string.lyric_source_superlyric)
+        "lyricinfo" -> stringResource(R.string.lyric_source_lyricinfo)
+        else -> stringResource(R.string.lyric_source_lyricon)
+    }
     val blurActive = backdrop != null
     val barColor = if (blurActive) Color.Transparent else MiuixTheme.colorScheme.surface
     val topAppBarScrollBehavior = MiuixScrollBehavior()
@@ -96,7 +129,7 @@ fun HomePage(
     val bottomPaddingPx = with(density) { HomeSearchBarBottomPadding.toPx() }
     val verticalPaddingTotalPx = topPaddingPx + bottomPaddingPx
     val maxCollapsePx = fullBarHeightPx + verticalPaddingTotalPx
-    var searchCollapsePx by remember { mutableFloatStateOf(0f) }
+    var searchCollapsePx by rememberSaveable { mutableFloatStateOf(0f) }
     val snapJobHolder = remember { arrayOfNulls<Job>(1) }
 
     val searchNestedScrollConnection = remember(onSearchClick, maxCollapsePx, scope, lazyListState, topAppBarScrollBehavior) {
@@ -346,6 +379,8 @@ fun HomePage(
                     hidePoetryCard = hidePoetryCard,
                     onQuoteClick = onQuoteClick,
                     onQuoteLongPress = onQuoteLongPress,
+                    lyricSourceLabel = homeLyricSourceLabel,
+                    onLyricSourceClick = onLyricSourceClick,
                     onSuperIslandConfigClick = onSuperIslandConfigClick,
                     onMediaCardConfigClick = onMediaCardConfigClick,
                     onSpecialFeaturesClick = onSpecialFeaturesClick,

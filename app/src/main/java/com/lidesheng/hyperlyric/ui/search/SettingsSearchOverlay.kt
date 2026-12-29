@@ -39,6 +39,7 @@ import com.lidesheng.hyperlyric.ui.component.AppSearchOverlayDefaults
 import com.lidesheng.hyperlyric.ui.component.SearchEmptyState
 import com.lidesheng.hyperlyric.ui.component.buildSearchHighlightedText
 import com.lidesheng.hyperlyric.ui.component.HomeEntryIconLyricColor
+import com.lidesheng.hyperlyric.ui.component.HomeEntryIconLyricSourceColor
 import com.lidesheng.hyperlyric.ui.component.HomeEntryIconMediaCardColor
 import com.lidesheng.hyperlyric.ui.component.HomeEntryIconSettingsColor
 import com.lidesheng.hyperlyric.ui.component.InfoFill
@@ -358,7 +359,6 @@ private fun searchDisplayCategory(group: SearchPageGroup): SearchDisplayCategory
     SearchPageGroup.SPECIAL_FEATURES,
     SearchPageGroup.DYNAMIC_ISLAND_NOTIFICATION,
     SearchPageGroup.DYNAMIC_ISLAND_NOTIFICATION_SETTINGS,
-    SearchPageGroup.DYNAMIC_ISLAND_NOTIFICATION_WHITELIST,
     -> SearchDisplayCategory.SPECIAL_FEATURES
 
     SearchPageGroup.APP_SETTINGS,
@@ -384,7 +384,7 @@ private fun SearchDisplayCategory.badgeSpec(): SearchGroupBadgeSpec = when (this
         SearchGroupBadgeSpec(symbol = MiuixIcons.Symbol.Edit, containerColor = HomeEntryIconLyricColor)
 
     SearchDisplayCategory.LYRIC_SOURCE ->
-        SearchGroupBadgeSpec(symbol = MiuixIcons.Symbol.CloudFill, containerColor = HomeEntryIconLyricColor)
+        SearchGroupBadgeSpec(symbol = MiuixIcons.Symbol.CloudFill, containerColor = HomeEntryIconLyricSourceColor)
 
     SearchDisplayCategory.SUPER_ISLAND ->
         SearchGroupBadgeSpec(drawableRes = R.drawable.ic_super_island_24, containerColor = HomeEntryIconLyricColor)

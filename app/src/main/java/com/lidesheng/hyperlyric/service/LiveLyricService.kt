@@ -7,20 +7,23 @@ import android.graphics.Color
 import android.graphics.Paint
 import android.graphics.Typeface
 import android.service.notification.NotificationListenerService
+import androidx.core.graphics.toColorInt
+import com.lidesheng.hyperlyric.common.RootConstants
 import com.lidesheng.hyperlyric.common.ServiceConstants
 import com.lidesheng.hyperlyric.common.UIConstants
+import com.lidesheng.hyperlyric.common.source.ConfigRepository
 import com.lidesheng.hyperlyric.common.source.LyriconSource
+import com.lidesheng.hyperlyric.common.source.MetadataSource
+import com.lidesheng.hyperlyric.common.source.OnlineSource
 import com.lidesheng.hyperlyric.common.source.SuperLyricSource
-import com.lidesheng.hyperlyric.feature.lyric.ConfigRepository
 import com.lidesheng.hyperlyric.feature.lyric.DynamicLyricData
 import com.lidesheng.hyperlyric.feature.media.MediaSessionTracker
 import com.lidesheng.hyperlyric.feature.notification.AppLyricSink
 import com.lidesheng.hyperlyric.feature.notification.LyricSplitter
-import com.lidesheng.hyperlyric.feature.notification.NotificationLyricSink
 import com.lidesheng.hyperlyric.feature.notification.NotificationPresenter
 import com.lidesheng.hyperlyric.feature.utils.AlbumImageHelper
+import com.lidesheng.hyperlyric.lyric.source.LyricSource
 import com.lidesheng.hyperlyric.utils.LogManager
-import androidx.core.graphics.toColorInt
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -33,19 +36,26 @@ import kotlinx.coroutines.launch
 class LiveLyricService : NotificationListenerService() {
     private val serviceScope = CoroutineScope(Dispatchers.Main + SupervisorJob())
     private lateinit var prefs: SharedPreferences
-    private lateinit var metadataSource: MediaSessionTracker
+    private lateinit var coverTracker: MediaSessionTracker
     private lateinit var appLyricSink: AppLyricSink
-    private lateinit var notificationLyricSink: NotificationLyricSink
     private lateinit var notificationPresenter: NotificationPresenter
 
     private val lyriconSource = LyriconSource()
     private val superLyricSource = SuperLyricSource()
+    private lateinit var metadataSource: MetadataSource
+    private lateinit var onlineSource: OnlineSource
+
+    private var activeSource: LyricSource? = null
     private var activeSourceMode = -1
     private var lastCoverSongIdentifier = ""
 
     private val prefListener = SharedPreferences.OnSharedPreferenceChangeListener { _, key ->
-        if (key == ServiceConstants.KEY_SERVICE_LYRIC_SOURCE) {
-            applyActiveLyricSource()
+        when (key) {
+            RootConstants.KEY_HOOK_ENABLE_DYNAMIC_ISLAND,
+            RootConstants.KEY_HOOK_LYRIC_SOURCE,
+            ServiceConstants.KEY_NOTIFICATION_ONLINE_LYRIC -> {
+                applyActiveLyricSource()
+            }
         }
     }
 
@@ -59,12 +69,11 @@ class LiveLyricService : NotificationListenerService() {
         notificationPresenter = NotificationPresenter(this, serviceScope, lyricSplitter)
         notificationPresenter.register()
 
-        ConfigRepository.initWhitelist(this)
+        ConfigRepository.init(this)
 
         val componentName = ComponentName(this, LiveLyricService::class.java)
-        metadataSource = MediaSessionTracker(this, serviceScope, componentName)
+        coverTracker = MediaSessionTracker(this, serviceScope, componentName)
         appLyricSink = AppLyricSink(this, serviceScope, notificationPresenter)
-        notificationLyricSink = NotificationLyricSink(this, serviceScope, notificationPresenter)
 
         lyriconSource.initialize(
             app = application,
@@ -78,35 +87,58 @@ class LiveLyricService : NotificationListenerService() {
             listenerComponent = componentName,
             logger = LogManager
         )
+        metadataSource = MetadataSource(
+            context = this,
+            listenerComponent = componentName,
+            logger = LogManager,
+            onDetectedPackage = { pkg, tier ->
+                ConfigRepository.recordDetectedMetadataPackage(this, pkg, tier)
+            },
+            onActivePackageChanged = { pkg ->
+                ConfigRepository.recordActivePackage(this, pkg)
+            },
+            titleWhitelistProvider = {
+                if (prefs.getBoolean(UIConstants.KEY_GEEK_MODE, UIConstants.DEFAULT_GEEK_MODE)) {
+                    ConfigRepository.whitelistState.value
+                } else {
+                    emptySet()
+                }
+            },
+            knownDetectedPackagesProvider = {
+                ConfigRepository.detectedMetadataTiersState.value.keys
+            }
+        )
+        onlineSource = OnlineSource(
+            context = this,
+            listenerComponent = componentName,
+            logger = LogManager,
+            titleWhitelistProvider = { ConfigRepository.whitelistState.value }
+        )
 
-        // 在 Lyricon / SuperLyric 模式下继续监听封面快照与主题取色
+        // 统一维护封面快照与主题取色，供所有 LyricSource 共享
         serviceScope.launch(Dispatchers.Default) {
-            metadataSource.lyricUpdateFlow.conflate().collect { data ->
-                notificationLyricSink.updateCoverSnapshot(data)
-                if (activeSourceMode == ServiceConstants.LYRIC_SOURCE_LYRICON ||
-                    activeSourceMode == ServiceConstants.LYRIC_SOURCE_SUPERLYRIC
+            coverTracker.lyricUpdateFlow.conflate().collect { data ->
+                appLyricSink.updateCoverSnapshot(data)
+                if (data.currentPackageName.isNotEmpty() &&
+                    (data.isNewSong || lastCoverSongIdentifier != data.identifier)
                 ) {
-                    if (data.currentPackageName.isNotEmpty() &&
-                        (data.isNewSong || lastCoverSongIdentifier != data.identifier)
-                    ) {
-                        lastCoverSongIdentifier = data.identifier
-                        val shouldExtract =
-                            prefs.getBoolean(ServiceConstants.KEY_NOTIFICATION_PROGRESS_COLOR, ServiceConstants.DEFAULT_NOTIFICATION_PROGRESS_COLOR) ||
-                                prefs.getBoolean(ServiceConstants.KEY_NOTIFICATION_HIGHLIGHT_COLOR, ServiceConstants.DEFAULT_NOTIFICATION_HIGHLIGHT_COLOR) ||
-                                prefs.getBoolean(ServiceConstants.KEY_NOTIFICATION_SONG_INFO_HIGHLIGHT_COLOR, ServiceConstants.DEFAULT_NOTIFICATION_SONG_INFO_HIGHLIGHT_COLOR)
-                        val colors = if (shouldExtract) {
-                            AlbumImageHelper.extractColors(data.albumBitmap)
-                        } else {
-                            val defaultColor = "#E0E0E0".toColorInt()
-                            AlbumImageHelper.ExtractedColors(defaultColor, defaultColor)
-                        }
-                        DynamicLyricData.updateColor(colors.main, colors.secondary)
-                        DynamicLyricData.updateBitmaps(
-                            data.albumBitmap,
-                            data.notificationAlbumBitmap,
-                            data.notificationAlbumBitmapCircular
-                        )
+                    lastCoverSongIdentifier = data.identifier
+                    val shouldExtract =
+                        prefs.getBoolean(ServiceConstants.KEY_NOTIFICATION_PROGRESS_COLOR, ServiceConstants.DEFAULT_NOTIFICATION_PROGRESS_COLOR) ||
+                            prefs.getBoolean(ServiceConstants.KEY_NOTIFICATION_HIGHLIGHT_COLOR, ServiceConstants.DEFAULT_NOTIFICATION_HIGHLIGHT_COLOR) ||
+                            prefs.getBoolean(ServiceConstants.KEY_NOTIFICATION_SONG_INFO_HIGHLIGHT_COLOR, ServiceConstants.DEFAULT_NOTIFICATION_SONG_INFO_HIGHLIGHT_COLOR)
+                    val colors = if (shouldExtract) {
+                        AlbumImageHelper.extractColors(data.albumBitmap)
+                    } else {
+                        val defaultColor = "#E0E0E0".toColorInt()
+                        AlbumImageHelper.ExtractedColors(defaultColor, defaultColor)
                     }
+                    DynamicLyricData.updateColor(colors.main, colors.secondary)
+                    DynamicLyricData.updateBitmaps(
+                        data.albumBitmap,
+                        data.notificationAlbumBitmap,
+                        data.notificationAlbumBitmapCircular
+                    )
                 }
             }
         }
@@ -126,60 +158,72 @@ class LiveLyricService : NotificationListenerService() {
     }
 
     private fun applyActiveLyricSource() {
-        val nextMode = ServiceConstants.normalizeLyricSource(
-            prefs.getInt(
-                ServiceConstants.KEY_SERVICE_LYRIC_SOURCE,
-                ServiceConstants.DEFAULT_SERVICE_LYRIC_SOURCE
-            )
+        val enabled = prefs.getBoolean(
+            RootConstants.KEY_HOOK_ENABLE_DYNAMIC_ISLAND,
+            RootConstants.DEFAULT_HOOK_ENABLE_DYNAMIC_ISLAND
         )
-        if (nextMode == activeSourceMode) return
+        appLyricSink.setFeatureEnabled(enabled)
+        if (!enabled) {
+            stopActiveSourceAndClear()
+            return
+        }
 
-        // 停止旧源
-        when (activeSourceMode) {
-            ServiceConstants.LYRIC_SOURCE_METADATA,
-            ServiceConstants.LYRIC_SOURCE_ONLINE -> appLyricSink.stop()
-            ServiceConstants.LYRIC_SOURCE_LYRICON -> {
-                notificationLyricSink.setActive(false)
-                lyriconSource.stop()
-            }
-            ServiceConstants.LYRIC_SOURCE_SUPERLYRIC -> {
-                notificationLyricSink.setActive(false)
-                superLyricSource.stop()
+        val useOnline = prefs.getBoolean(
+            ServiceConstants.KEY_NOTIFICATION_ONLINE_LYRIC,
+            ServiceConstants.DEFAULT_NOTIFICATION_ONLINE_LYRIC
+        )
+        val nextMode = if (useOnline) {
+            ServiceConstants.LYRIC_SOURCE_ONLINE
+        } else {
+            when (prefs.getString(RootConstants.KEY_HOOK_LYRIC_SOURCE, RootConstants.DEFAULT_HOOK_LYRIC_SOURCE)) {
+                "lyricon" -> ServiceConstants.LYRIC_SOURCE_LYRICON
+                "superlyric" -> ServiceConstants.LYRIC_SOURCE_SUPERLYRIC
+                else -> ServiceConstants.LYRIC_SOURCE_METADATA
             }
         }
+        if (nextMode == activeSourceMode && activeSource != null) return
+
+        // 切源前先失效旧会话代次并立即关闭旧通知，防止新源无歌词/不可用时残留
+        stopActiveSourceAndClear()
 
         activeSourceMode = nextMode
-        LogManager.i("LiveLyricService", "切换通知型歌词源: mode=$nextMode")
-
-        // 启动新源
-        when (nextMode) {
-            ServiceConstants.LYRIC_SOURCE_LYRICON -> {
-                notificationLyricSink.setActive(true)
-                lyriconSource.start(notificationLyricSink)
-            }
-            ServiceConstants.LYRIC_SOURCE_SUPERLYRIC -> {
-                notificationLyricSink.setActive(true)
-                superLyricSource.start(notificationLyricSink)
-            }
-            else -> {
-                appLyricSink.startCollecting(metadataSource.lyricUpdateFlow, metadataSource.newSongFlow)
-            }
+        val nextSource = when (nextMode) {
+            ServiceConstants.LYRIC_SOURCE_ONLINE -> onlineSource
+            ServiceConstants.LYRIC_SOURCE_LYRICON -> lyriconSource
+            ServiceConstants.LYRIC_SOURCE_SUPERLYRIC -> superLyricSource
+            else -> metadataSource
         }
+        if (!nextSource.isAvailable()) {
+            LogManager.w("LiveLyricService", "目标歌词源不可用，保持通知关闭: source=${nextSource.id}")
+            return
+        }
+        LogManager.i("LiveLyricService", "切换通知型歌词源: source=${nextSource.id}, mode=$nextMode")
+
+        activeSource = nextSource
+        appLyricSink.setActive(true)
+        nextSource.start(appLyricSink)
+    }
+
+    private fun stopActiveSourceAndClear() {
+        appLyricSink.setActive(false)
+        activeSource?.stop()
+        activeSource = null
+        activeSourceMode = -1
+        notificationPresenter.clearNotifications()
     }
 
     override fun onListenerConnected() {
         super.onListenerConnected()
-        metadataSource.connect()
+        coverTracker.connect()
     }
 
     override fun onDestroy() {
         super.onDestroy()
         prefs.unregisterOnSharedPreferenceChangeListener(prefListener)
-        appLyricSink.stop()
-        notificationLyricSink.setActive(false)
-        lyriconSource.stop()
-        superLyricSource.stop()
-        metadataSource.disconnect()
+        appLyricSink.setActive(false)
+        activeSource?.stop()
+        activeSource = null
+        coverTracker.disconnect()
         notificationPresenter.unregister()
         notificationPresenter.clearNotifications()
         serviceScope.cancel()

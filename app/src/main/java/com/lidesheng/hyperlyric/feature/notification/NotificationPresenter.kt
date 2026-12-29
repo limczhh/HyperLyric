@@ -7,6 +7,7 @@ import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
+import android.content.SharedPreferences
 import android.media.AudioManager
 import android.os.PowerManager
 import android.view.KeyEvent
@@ -14,7 +15,7 @@ import com.lidesheng.hyperlyric.common.RootConstants
 import com.lidesheng.hyperlyric.common.ServiceConstants
 import com.lidesheng.hyperlyric.common.UIConstants
 import com.lidesheng.hyperlyric.feature.notification.LyricSplitter
-import com.lidesheng.hyperlyric.feature.lyric.ConfigRepository
+import com.lidesheng.hyperlyric.common.source.ConfigRepository
 import com.lidesheng.hyperlyric.feature.lyric.DynamicLyricData
 import com.lidesheng.hyperlyric.feature.media.SyncData
 import kotlinx.coroutines.CoroutineScope
@@ -38,6 +39,8 @@ class NotificationPresenter(
     private val lyricSplitter: LyricSplitter
 ) {
     private val notificationManager by lazy { context.getSystemService(NotificationManager::class.java) }
+    private val prefs by lazy { context.getSharedPreferences(UIConstants.PREF_NAME, Context.MODE_PRIVATE) }
+    private val powerManager by lazy { context.getSystemService(Context.POWER_SERVICE) as? PowerManager }
     private var lastUiState: NotificationBuilder.UiState? = null
     private var pauseDebounceJob: Job? = null
     private val pauseDebounceMs = 150L
@@ -47,17 +50,57 @@ class NotificationPresenter(
     private val networkCutDurationMs = 100L
     private var networkCutSeq = 0L
 
+    @Volatile
+    private var prefSnapshot = readPrefSnapshot()
+
+    private val prefListener = SharedPreferences.OnSharedPreferenceChangeListener { _, _ ->
+        prefSnapshot = readPrefSnapshot()
+    }
+
+    private data class PrefSnapshot(
+        val dynamicIslandEnabled: Boolean,
+        val bypassFocusLimitEnabled: Boolean,
+        val disableLyricSplit: Boolean,
+        val notificationType: Int,
+        val islandLeftIconStyle: Int,
+        val focusNotificationType: Int,
+        val showAlbumArt: Boolean,
+        val highlightColorEnabled: Boolean,
+        val songInfoHighlightColorEnabled: Boolean,
+        val progressColorEnabled: Boolean,
+        val focusShowNotification: Boolean,
+        val showProgress: Boolean,
+        val limitMaxWidth: Boolean,
+        val maxWidth: Int,
+        val titleStyle: Int
+    )
+
+    private fun readPrefSnapshot(): PrefSnapshot = PrefSnapshot(
+        dynamicIslandEnabled = prefs.getBoolean(RootConstants.KEY_HOOK_ENABLE_DYNAMIC_ISLAND, RootConstants.DEFAULT_HOOK_ENABLE_DYNAMIC_ISLAND),
+        bypassFocusLimitEnabled = prefs.getBoolean(ServiceConstants.KEY_BYPASS_FOCUS_NOTIFICATION_LIMIT, ServiceConstants.DEFAULT_BYPASS_FOCUS_NOTIFICATION_LIMIT),
+        disableLyricSplit = prefs.getBoolean(ServiceConstants.KEY_NOTIFICATION_ISLAND_DISABLE_LYRIC_SPLIT, ServiceConstants.DEFAULT_NOTIFICATION_ISLAND_DISABLE_LYRIC_SPLIT),
+        notificationType = prefs.getInt(ServiceConstants.KEY_NOTIFICATION_TYPE, ServiceConstants.DEFAULT_NOTIFICATION_TYPE),
+        islandLeftIconStyle = prefs.getInt(ServiceConstants.KEY_ISLAND_LEFT_ICON, ServiceConstants.DEFAULT_ISLAND_LEFT_ICON),
+        focusNotificationType = prefs.getInt(ServiceConstants.KEY_NOTIFICATION_FOCUS_STYLE, ServiceConstants.DEFAULT_NOTIFICATION_FOCUS_STYLE),
+        showAlbumArt = prefs.getBoolean(ServiceConstants.KEY_NOTIFICATION_ALBUM, ServiceConstants.DEFAULT_NOTIFICATION_ALBUM),
+        highlightColorEnabled = prefs.getBoolean(ServiceConstants.KEY_NOTIFICATION_HIGHLIGHT_COLOR, ServiceConstants.DEFAULT_NOTIFICATION_HIGHLIGHT_COLOR),
+        songInfoHighlightColorEnabled = prefs.getBoolean(ServiceConstants.KEY_NOTIFICATION_SONG_INFO_HIGHLIGHT_COLOR, ServiceConstants.DEFAULT_NOTIFICATION_SONG_INFO_HIGHLIGHT_COLOR),
+        progressColorEnabled = prefs.getBoolean(ServiceConstants.KEY_NOTIFICATION_PROGRESS_COLOR, ServiceConstants.DEFAULT_NOTIFICATION_PROGRESS_COLOR),
+        focusShowNotification = prefs.getBoolean(ServiceConstants.KEY_NOTIFICATION_FOCUS_SHOW, ServiceConstants.DEFAULT_NOTIFICATION_FOCUS_SHOW),
+        showProgress = prefs.getBoolean(ServiceConstants.KEY_NOTIFICATION_SHOW_PROGRESS, ServiceConstants.DEFAULT_NOTIFICATION_SHOW_PROGRESS),
+        limitMaxWidth = prefs.getBoolean(ServiceConstants.KEY_NOTIFICATION_ISLAND_LIMIT_WIDTH, ServiceConstants.DEFAULT_NOTIFICATION_ISLAND_LIMIT_WIDTH),
+        maxWidth = prefs.getInt(ServiceConstants.KEY_NOTIFICATION_ISLAND_MAX_WIDTH, ServiceConstants.DEFAULT_NOTIFICATION_ISLAND_MAX_WIDTH),
+        titleStyle = prefs.getInt(ServiceConstants.KEY_NOTIFICATION_TITLE_STYLE, ServiceConstants.DEFAULT_NOTIFICATION_TITLE_STYLE)
+    )
+
     private val isBypassFocusLimitEnabled: Boolean
-        get() = context.getSharedPreferences(UIConstants.PREF_NAME, Context.MODE_PRIVATE)
-            .getBoolean(ServiceConstants.KEY_BYPASS_FOCUS_NOTIFICATION_LIMIT, ServiceConstants.DEFAULT_BYPASS_FOCUS_NOTIFICATION_LIMIT)
+        get() = prefSnapshot.bypassFocusLimitEnabled
 
     private val isDisableLyricSplit: Boolean
-        get() = context.getSharedPreferences(UIConstants.PREF_NAME, Context.MODE_PRIVATE)
-            .getBoolean(ServiceConstants.KEY_NOTIFICATION_ISLAND_DISABLE_LYRIC_SPLIT, ServiceConstants.DEFAULT_NOTIFICATION_ISLAND_DISABLE_LYRIC_SPLIT)
+        get() = prefSnapshot.disableLyricSplit
 
     private val notificationType: Int
-        get() = context.getSharedPreferences(UIConstants.PREF_NAME, Context.MODE_PRIVATE)
-            .getInt(ServiceConstants.KEY_NOTIFICATION_TYPE, ServiceConstants.DEFAULT_NOTIFICATION_TYPE)
+        get() = prefSnapshot.notificationType
 
     // ─── 播控广播接收器 ───────────────────────────────────
     private val playbackToggleReceiver = object : BroadcastReceiver() {
@@ -78,16 +121,23 @@ class NotificationPresenter(
     fun register() {
         val filter = IntentFilter("com.lidesheng.hyperlyric.ACTION_TOGGLE_PLAYBACK")
         context.registerReceiver(playbackToggleReceiver, filter, Context.RECEIVER_NOT_EXPORTED)
+        prefSnapshot = readPrefSnapshot()
+        prefs.registerOnSharedPreferenceChangeListener(prefListener)
         NotificationBuilder.createNotificationChannel(context, notificationManager)
     }
 
     fun unregister() {
+        try {
+            prefs.unregisterOnSharedPreferenceChangeListener(prefListener)
+        } catch (_: Exception) {
+        }
         try {
             context.unregisterReceiver(playbackToggleReceiver)
         } catch (e: Exception) {
             LogManager.w("NotificationPresenter", "注销播放控制接收器失败", e)
         }
         pauseDebounceJob?.cancel()
+        pauseDebounceJob = null
     }
 
     // ─── 核心入口：接收数据并决定是否发射通知 ──────────────
@@ -97,14 +147,13 @@ class NotificationPresenter(
      * 内部完成：开关检查、白名单过滤、状态去重、息屏降频、防抖，最终发射通知。
      */
     fun updateState(globalState: com.lidesheng.hyperlyric.feature.lyric.LyricState, force: Boolean) {
-        val isWhitelisted = ConfigRepository.whitelistState.value.contains(globalState.targetPackageName)
-        if (!isWhitelisted) {
+        if (globalState.targetPackageName.isEmpty()) {
             clearNotifications()
             return
         }
 
-        val sp = context.getSharedPreferences(UIConstants.PREF_NAME, Context.MODE_PRIVATE)
-        if (!sp.getBoolean(RootConstants.KEY_HOOK_ENABLE_DYNAMIC_ISLAND, RootConstants.DEFAULT_HOOK_ENABLE_DYNAMIC_ISLAND)) {
+        val snap = prefSnapshot
+        if (!snap.dynamicIslandEnabled) {
             clearNotifications()
             return
         }
@@ -128,20 +177,20 @@ class NotificationPresenter(
             isPlaying = globalState.isPlaying,
             targetPackageName = globalState.targetPackageName,
             showIslandLeftAlbum = globalState.showIslandLeftAlbum,
-            disableLyricSplit = isDisableLyricSplit,
+            disableLyricSplit = snap.disableLyricSplit,
             notificationAlbumBitmap = globalState.notificationAlbumBitmap?.takeIf { !it.isRecycled },
             notificationAlbumBitmapCircular = globalState.notificationAlbumBitmapCircular?.takeIf { !it.isRecycled },
-            islandLeftIconStyle = sp.getInt(ServiceConstants.KEY_ISLAND_LEFT_ICON, ServiceConstants.DEFAULT_ISLAND_LEFT_ICON),
-            focusNotificationType = sp.getInt(ServiceConstants.KEY_NOTIFICATION_FOCUS_STYLE, ServiceConstants.DEFAULT_NOTIFICATION_FOCUS_STYLE),
-            showAlbumArt = sp.getBoolean(ServiceConstants.KEY_NOTIFICATION_ALBUM, ServiceConstants.DEFAULT_NOTIFICATION_ALBUM),
-            highlightColorEnabled = sp.getBoolean(ServiceConstants.KEY_NOTIFICATION_HIGHLIGHT_COLOR, ServiceConstants.DEFAULT_NOTIFICATION_HIGHLIGHT_COLOR),
-            songInfoHighlightColorEnabled = sp.getBoolean(ServiceConstants.KEY_NOTIFICATION_SONG_INFO_HIGHLIGHT_COLOR, ServiceConstants.DEFAULT_NOTIFICATION_SONG_INFO_HIGHLIGHT_COLOR),
-            progressColorEnabled = sp.getBoolean(ServiceConstants.KEY_NOTIFICATION_PROGRESS_COLOR, ServiceConstants.DEFAULT_NOTIFICATION_PROGRESS_COLOR),
-            focusShowNotification = sp.getBoolean(ServiceConstants.KEY_NOTIFICATION_FOCUS_SHOW, ServiceConstants.DEFAULT_NOTIFICATION_FOCUS_SHOW)
+            islandLeftIconStyle = snap.islandLeftIconStyle,
+            focusNotificationType = snap.focusNotificationType,
+            showAlbumArt = snap.showAlbumArt,
+            highlightColorEnabled = snap.highlightColorEnabled,
+            songInfoHighlightColorEnabled = snap.songInfoHighlightColorEnabled,
+            progressColorEnabled = snap.progressColorEnabled,
+            focusShowNotification = snap.focusShowNotification
         )
 
-        val isScreenOn = (context.getSystemService(Context.POWER_SERVICE) as? PowerManager)?.isInteractive == true
-        val showProgressSetting = sp.getBoolean(ServiceConstants.KEY_NOTIFICATION_SHOW_PROGRESS, ServiceConstants.DEFAULT_NOTIFICATION_SHOW_PROGRESS)
+        val isScreenOn = powerManager?.isInteractive == true
+        val showProgressSetting = snap.showProgress
 
         if (!force && lastUiState != null) {
             if (currentUiState == lastUiState) {
@@ -194,12 +243,11 @@ class NotificationPresenter(
     }
 
     private fun dispatchNotifications(uiState: NotificationBuilder.UiState, duration: Long, isScreenOn: Boolean) {
-        val sp = context.getSharedPreferences(UIConstants.PREF_NAME, Context.MODE_PRIVATE)
-        val showProgressSetting = sp.getBoolean(ServiceConstants.KEY_NOTIFICATION_SHOW_PROGRESS, ServiceConstants.DEFAULT_NOTIFICATION_SHOW_PROGRESS)
-        val actualShowProgress = isScreenOn && showProgressSetting
-        LogManager.d("NotificationPresenter", "正在发送通知: 类型=${if (notificationType == 1) "焦点" else "普通"}, bypass=$isBypassFocusLimitEnabled, 进度=$actualShowProgress")
+        val snap = prefSnapshot
+        val actualShowProgress = isScreenOn && snap.showProgress
+        LogManager.d("NotificationPresenter", "正在发送通知: 类型=${if (snap.notificationType == 1) "焦点" else "普通"}, bypass=${snap.bypassFocusLimitEnabled}, 进度=$actualShowProgress")
 
-        when (notificationType) {
+        when (snap.notificationType) {
             0 -> {
                 // 实时通知
                 val notification = NotificationBuilder.buildNormalNotification(context, uiState, duration, actualShowProgress)
@@ -255,9 +303,14 @@ class NotificationPresenter(
     }
 
     fun clearNotifications() {
+        pauseDebounceJob?.cancel()
+        pauseDebounceJob = null
         NotificationBuilder.cancelFocusNotification(notificationManager)
         NotificationBuilder.cancelNormalNotification(notificationManager)
         lastUiState = null
+        lastDispatchedIslandLeft = ""
+        lastDispatchedIsPlaying = false
+        lastDispatchedShowAlbum = false
 
         if (isBypassFocusLimitEnabled) {
             networkCutJob?.cancel()
@@ -273,14 +326,14 @@ class NotificationPresenter(
 
     fun dispatchLyricContent(targetText: String, data: SyncData, hasScrollLyrics: Boolean) {
         val songLyric = if (hasScrollLyrics) targetText else data.dynamicTitle
-        val pref = context.getSharedPreferences(UIConstants.PREF_NAME, Context.MODE_PRIVATE)
+        val snap = prefSnapshot
 
-        val islandLeftIconStyle = pref.getInt(ServiceConstants.KEY_ISLAND_LEFT_ICON, ServiceConstants.DEFAULT_ISLAND_LEFT_ICON)
+        val islandLeftIconStyle = snap.islandLeftIconStyle
         val showIslandLeftAlbum = islandLeftIconStyle in 0..2
-        val showAlbumArt = pref.getBoolean(ServiceConstants.KEY_NOTIFICATION_ALBUM, ServiceConstants.DEFAULT_NOTIFICATION_ALBUM)
-        val disableLyricSplit = pref.getBoolean(ServiceConstants.KEY_NOTIFICATION_ISLAND_DISABLE_LYRIC_SPLIT, ServiceConstants.DEFAULT_NOTIFICATION_ISLAND_DISABLE_LYRIC_SPLIT) || notificationType == 0
-        val limitMaxWidth = pref.getBoolean(ServiceConstants.KEY_NOTIFICATION_ISLAND_LIMIT_WIDTH, ServiceConstants.DEFAULT_NOTIFICATION_ISLAND_LIMIT_WIDTH)
-        val maxWidth = pref.getInt(ServiceConstants.KEY_NOTIFICATION_ISLAND_MAX_WIDTH, ServiceConstants.DEFAULT_NOTIFICATION_ISLAND_MAX_WIDTH)
+        val showAlbumArt = snap.showAlbumArt
+        val disableLyricSplit = snap.disableLyricSplit || snap.notificationType == 0
+        val limitMaxWidth = snap.limitMaxWidth
+        val maxWidth = snap.maxWidth
 
         val splitResult = lyricSplitter.split(
             songLyric,
@@ -298,7 +351,7 @@ class NotificationPresenter(
         val finalNotificationLeft = splitResult.notificationLeft
         val finalNotificationRight = splitResult.notificationRight
 
-        val titleStyle = pref.getInt(ServiceConstants.KEY_NOTIFICATION_TITLE_STYLE, ServiceConstants.DEFAULT_NOTIFICATION_TITLE_STYLE)
+        val titleStyle = snap.titleStyle
         val songInfo = when (titleStyle) {
             0 -> ""
             1 -> data.identityTitle

@@ -1,14 +1,13 @@
-package com.lidesheng.hyperlyric.online.source.qm
+package com.lidesheng.hyperlyric.feature.online.source.qm
 
 
 import android.util.Base64
-import com.lidesheng.hyperlyric.online.model.LyricsData
-import com.lidesheng.hyperlyric.online.model.LyricsResult
-import com.lidesheng.hyperlyric.online.model.SearchSource
-import com.lidesheng.hyperlyric.online.model.SongSearchResult
-import com.lidesheng.hyperlyric.online.model.Source
-import com.lidesheng.hyperlyric.online.utils.QmCryptoUtils
-import com.lidesheng.hyperlyric.online.utils.QrcParser
+import com.lidesheng.hyperlyric.lyric.model.RichLyricLine
+import com.lidesheng.hyperlyric.feature.online.model.SearchSource
+import com.lidesheng.hyperlyric.feature.online.model.SongSearchResult
+import com.lidesheng.hyperlyric.feature.online.model.Source
+import com.lidesheng.hyperlyric.feature.online.utils.QmCryptoUtils
+import com.lidesheng.hyperlyric.lyric.parser.QrcParser
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.json.buildJsonObject
@@ -86,7 +85,7 @@ class QmSource(
         }
     }
 
-    override suspend fun getLyrics(song: SongSearchResult): LyricsResult? =
+    override suspend fun getLyrics(song: SongSearchResult): List<RichLyricLine>? =
         withContext(Dispatchers.IO) {
             if (song.id == "0") return@withContext null
 
@@ -122,23 +121,19 @@ class QmSource(
                 val resp = api.getLyrics(reqBody)
                 val data = resp.req0.data ?: return@withContext null
 
-                val lyricsData = withContext(Dispatchers.Default) {
-                    val qrcText =
-                        if (data.lyric.isNotEmpty()) QmCryptoUtils.decryptQrc(data.lyric) else ""
-                    val transText =
-                        if (data.trans.isNotEmpty()) QmCryptoUtils.decryptQrc(data.trans) else null
-                    val romaText =
-                        if (data.roma.isNotEmpty()) QmCryptoUtils.decryptQrc(data.roma) else null
-
-                    LyricsData(
-                        original = qrcText.ifEmpty { null },
-                        translated = transText,
-                        type = if (qrcText.isNotEmpty()) "qrc" else "lrc",
-                        romanization = romaText
-                    )
+                val (qrcText, transText, romaText) = withContext(Dispatchers.Default) {
+                    val qrc = if (data.lyric.isNotEmpty()) QmCryptoUtils.decryptQrc(data.lyric) else ""
+                    val trans = if (data.trans.isNotEmpty()) QmCryptoUtils.decryptQrc(data.trans) else null
+                    val roma = if (data.roma.isNotEmpty()) QmCryptoUtils.decryptQrc(data.roma) else null
+                    Triple(qrc, trans, roma)
                 }
 
-                QrcParser.parse(lyricsData)
+                QrcParser.parse(
+                    original = qrcText.ifEmpty { null },
+                    type = if (qrcText.isNotEmpty()) "qrc" else "lrc",
+                    translated = transText,
+                    romanization = romaText
+                ).takeIf { it.isNotEmpty() }
 
             } catch (_: Exception) {
                 null

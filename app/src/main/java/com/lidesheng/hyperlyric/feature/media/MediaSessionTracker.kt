@@ -4,9 +4,13 @@ import android.content.ComponentName
 import android.content.Context
 import android.media.MediaMetadata
 import android.media.session.MediaController
+import android.media.session.MediaSession
 import android.media.session.MediaSessionManager
 import android.media.session.PlaybackState
+import com.lidesheng.hyperlyric.common.source.LyricPlaybackOrder
+import com.lidesheng.hyperlyric.common.source.LyricPlaybackState
 import com.lidesheng.hyperlyric.common.source.MetadataSource
+import com.lidesheng.hyperlyric.common.source.ConfigRepository
 import com.lidesheng.hyperlyric.feature.utils.AlbumImageHelper
 import com.lidesheng.hyperlyric.feature.lyric.DynamicLyricData
 import com.lidesheng.hyperlyric.utils.LogManager
@@ -26,6 +30,7 @@ class MediaSessionTracker(
     private var mediaSessionManager: MediaSessionManager? = null
     private var activeSessionsListener: MediaSessionManager.OnActiveSessionsChangedListener? = null
     private val currentControllers = mutableListOf<MediaController>()
+    private val playbackOrder = LyricPlaybackOrder<MediaSession.Token>()
     private var bitmapRetryJob: Job? = null
     private var bitmapRetryCount = 0
     private val maxBitmapRetries = 5
@@ -40,17 +45,13 @@ class MediaSessionTracker(
 
     private val mediaCallback = object : MediaController.Callback() {
         override fun onMetadataChanged(metadata: MediaMetadata?) {
-            val playingController = currentControllers.find {
-                it.playbackState?.state == PlaybackState.STATE_PLAYING
-            } ?: currentControllers.firstOrNull()
-            syncToGlobalData(playingController)
+            val activeController = selectLatestActiveController()
+            syncToGlobalData(activeController)
         }
 
         override fun onPlaybackStateChanged(state: PlaybackState?) {
-            val playingController = currentControllers.find {
-                it.playbackState?.state == PlaybackState.STATE_PLAYING
-            } ?: currentControllers.firstOrNull()
-            syncToGlobalData(playingController)
+            val activeController = selectLatestActiveController()
+            syncToGlobalData(activeController)
         }
 
         override fun onSessionDestroyed() {
@@ -60,6 +61,25 @@ class MediaSessionTracker(
                 LogManager.w(TAG, "会话销毁处理失败", e)
             }
         }
+    }
+
+    private fun selectLatestActiveController(): MediaController? =
+        pickLatestController(currentControllers)
+
+    private fun pickLatestController(controllers: List<MediaController>): MediaController? {
+        if (controllers.isEmpty()) return null
+        val aliveTokens = controllers.map { it.sessionToken }.toSet()
+        playbackOrder.seed(controllers.map { it.sessionToken to LyricPlaybackState.isActive(it.playbackState) })
+        controllers.forEach { controller ->
+            playbackOrder.update(controller.sessionToken, LyricPlaybackState.isActive(controller.playbackState))
+        }
+        return controllers
+            .filter { it.sessionToken in aliveTokens }
+            .maxWithOrNull(
+                compareBy<MediaController> { LyricPlaybackState.isActive(it.playbackState) }
+                    .thenBy { playbackOrder.rank(it.sessionToken) }
+            )
+            ?: controllers.firstOrNull()
     }
 
     fun connect() {
@@ -131,32 +151,19 @@ class MediaSessionTracker(
             return
         }
 
-        val playingController = controllers.find {
-            it.playbackState?.state == PlaybackState.STATE_PLAYING
-        }
-        LogManager.d(TAG, "控制器更新: 数量=${controllers.size}, 播放中=${playingController?.packageName}")
+        val aliveTokens = controllers.map { it.sessionToken }.toSet()
+        val activeController = pickLatestController(controllers) ?: return
+        LogManager.d(TAG, "控制器更新: 数量=${controllers.size}, 选中=${activeController.packageName}")
 
-        if (playingController != null) {
-            val alreadyTracking =
-                currentControllers.singleOrNull()?.sessionToken == playingController.sessionToken
-            if (!alreadyTracking) {
-                unregisterAllControllers()
-                currentControllers.add(playingController)
-                playingController.registerCallback(mediaCallback)
-                syncToGlobalData(playingController)
-            }
-        } else {
-            val currentTokens = currentControllers.map { it.sessionToken }.toSet()
-            val newTokens = controllers.map { it.sessionToken }.toSet()
-            if (currentTokens != newTokens) {
-                unregisterAllControllers()
-                for (controller in controllers) {
-                    currentControllers.add(controller)
-                    controller.registerCallback(mediaCallback)
-                }
-                syncToGlobalData(controllers.first())
+        val currentTokens = currentControllers.map { it.sessionToken }.toSet()
+        if (currentTokens != aliveTokens) {
+            unregisterAllControllers()
+            for (controller in controllers) {
+                currentControllers.add(controller)
+                controller.registerCallback(mediaCallback)
             }
         }
+        syncToGlobalData(activeController)
     }
 
     private fun unregisterAllControllers() {
@@ -185,6 +192,9 @@ class MediaSessionTracker(
             return
         }
         val currentPackageName = controller.packageName ?: ""
+        if (currentPackageName.isNotBlank() && LyricPlaybackState.isActive(playbackState)) {
+            ConfigRepository.recordActivePackage(context, currentPackageName)
+        }
 
         val rawTitle = (metadata.getString(MediaMetadata.METADATA_KEY_TITLE)
             ?.lines()

@@ -1,4 +1,4 @@
-package com.lidesheng.hyperlyric.online
+package com.lidesheng.hyperlyric.feature.online
 
 import android.content.Context
 import com.lidesheng.hyperlyric.utils.LogManager

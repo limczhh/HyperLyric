@@ -4,8 +4,8 @@ import android.content.Context
 import com.lidesheng.hyperlyric.common.ServiceConstants
 import com.lidesheng.hyperlyric.common.UIConstants
 import com.lidesheng.hyperlyric.feature.lyric.DynamicLyricData
-import com.lidesheng.hyperlyric.feature.lyric.LrcLine
 import com.lidesheng.hyperlyric.feature.media.SyncData
+import com.lidesheng.hyperlyric.lyric.model.RichLyricLine
 import com.lidesheng.hyperlyric.utils.LogManager
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
@@ -27,7 +27,7 @@ class LyricScheduler(
     private var progressJob: Job? = null
 
     @Volatile
-    private var currentLyricLines: List<LrcLine>? = null
+    private var currentLyricLines: List<RichLyricLine>? = null
     @Volatile
     private var currentSyncData: SyncData? = null
     @Volatile
@@ -36,7 +36,7 @@ class LyricScheduler(
     /**
      * 更新当前歌曲的歌词行列表，并标记是否是新歌
      */
-    fun updateLyrics(lines: List<LrcLine>?, isNewSong: Boolean) {
+    fun updateLyrics(lines: List<RichLyricLine>?, isNewSong: Boolean) {
         currentLyricLines = lines
         if (isNewSong) {
             lastDispatchedLrc = ""
@@ -86,7 +86,7 @@ class LyricScheduler(
         lastDispatchedLrc = ""
     }
 
-    private fun launchLyricScheduler(lines: List<LrcLine>) {
+    private fun launchLyricScheduler(lines: List<RichLyricLine>) {
         tickerJob?.cancel()
         LogManager.d("LyricScheduler", "启动歌词滚动调度器: 行数=${lines.size}")
 
@@ -95,8 +95,12 @@ class LyricScheduler(
                 val data = currentSyncData ?: break
                 val currentPos = with(DynamicLyricData) { musicState.value.getCurrentPosition() }
 
-                val currentLineIndex = lines.indexOfLast { it.startTimeMs <= currentPos }
-                val targetLine = if (currentLineIndex != -1) lines[currentLineIndex].content else data.dynamicTitle
+                val currentLineIndex = lines.indexOfLast { it.begin <= currentPos }
+                val targetLine = if (currentLineIndex != -1) {
+                    lines[currentLineIndex].text.orEmpty().ifBlank { data.dynamicTitle }
+                } else {
+                    data.dynamicTitle
+                }
 
                 if (targetLine != lastDispatchedLrc) {
                     lastDispatchedLrc = targetLine

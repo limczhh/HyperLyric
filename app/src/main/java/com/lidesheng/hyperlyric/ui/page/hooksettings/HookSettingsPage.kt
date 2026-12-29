@@ -226,7 +226,6 @@ fun HookSettingsPage() {
                         outputTarget = target
                         PrefsBridge.putInt(RootConstants.KEY_HOOK_LYRIC_TYPE, target)
                     },
-                    lyricSourceLabel = lyricSourceLabel,
                     widthModeLabel = widthModeLabel,
                     highlight = highlight,
                 )
@@ -241,7 +240,6 @@ private fun LazyListScope.hookSettingsSections(
     lyricType: Int,
     onHookEnabledChange: (Boolean) -> Unit,
     onOutputTargetChange: (Int) -> Unit,
-    lyricSourceLabel: String,
     widthModeLabel: String,
     highlight: SearchHighlightController? = null,
 ) {
@@ -290,18 +288,6 @@ private fun LazyListScope.hookSettingsSections(
                 .fillMaxWidth()
         ) {
             Column {
-                ArrowPreference(
-                    title = stringResource(R.string.title_lyric_source),
-                    startAction = { PreferenceStartIcon(MiuixIcons.Symbol.CloudFill) },
-                    endActions = {
-                        Text(
-                            text = lyricSourceLabel,
-                            fontSize = MiuixTheme.textStyles.body2.fontSize,
-                            color = MiuixTheme.colorScheme.onSurfaceVariantActions
-                        )
-                    },
-                    onClick = { navigator.navigate(Route.LyricSource) }
-                )
                 ArrowPreference(
                     title = stringResource(R.string.title_super_island),
                     startAction = {

@@ -24,6 +24,7 @@ import top.yukonga.miuix.kmp.theme.MiuixTheme
 // - WiFi (ic_wifi_settings.xml): #FF3482FF
 // - Notification & Status Bar (ic_notification_center.xml): #FFFA382E
 // - More Connectivity (ic_device_connection.xml): #FF8C9DB0
+val HomeEntryIconLyricSourceColor = Color(0xFF00B4D8)
 val HomeEntryIconLyricColor = Color(0xFF3482FF)
 val HomeEntryIconMediaCardColor = Color(0xFFFA382E)
 val HomeEntryIconSettingsColor = Color(0xFF8C9DB0)

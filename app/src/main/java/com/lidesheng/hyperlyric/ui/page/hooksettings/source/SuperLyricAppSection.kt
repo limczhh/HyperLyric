@@ -352,6 +352,7 @@ private fun SuperLyricAppIcon(app: SuperLyricApp) {
     }
 
     val iconModifier = Modifier
+        .padding(end = 8.dp)
         .size(APP_ICON_SIZE)
         .clip(APP_ICON_SHAPE)
     val loadedIcon = icon
