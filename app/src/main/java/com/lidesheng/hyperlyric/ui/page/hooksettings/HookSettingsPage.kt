@@ -22,7 +22,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.lidesheng.hyperlyric.R
@@ -33,12 +32,6 @@ import com.lidesheng.hyperlyric.common.UIConstants
 import com.lidesheng.hyperlyric.root.RootApplication
 import com.lidesheng.hyperlyric.ui.navigation.LocalNavigator
 import com.lidesheng.hyperlyric.ui.navigation.Route
-import com.lidesheng.hyperlyric.ui.component.Font
-import com.lidesheng.hyperlyric.ui.component.PreferenceStartIcon
-import top.yukonga.miuix.kmp.icon.symbol.CloudFill
-import top.yukonga.miuix.kmp.icon.symbol.EditSubtitle
-import top.yukonga.miuix.kmp.icon.symbol.Music2
-import top.yukonga.miuix.kmp.icon.symbol.Rocket
 import com.lidesheng.hyperlyric.ui.search.SearchHighlightController
 import com.lidesheng.hyperlyric.ui.search.rememberSearchHighlightController
 import com.lidesheng.hyperlyric.ui.search.ProvideSearchHighlight
@@ -59,7 +52,6 @@ import top.yukonga.miuix.kmp.basic.SnackbarHostState
 import top.yukonga.miuix.kmp.basic.Text
 import com.lidesheng.hyperlyric.ui.component.AdaptiveTopAppBar
 import top.yukonga.miuix.kmp.blur.layerBackdrop
-import top.yukonga.miuix.kmp.icon.MiuixIcons
 import top.yukonga.miuix.kmp.preference.ArrowPreference
 import com.lidesheng.hyperlyric.ui.component.AdaptiveOverlayDropdownPreference
 import top.yukonga.miuix.kmp.preference.SwitchPreference
@@ -290,11 +282,6 @@ private fun LazyListScope.hookSettingsSections(
             Column {
                 ArrowPreference(
                     title = stringResource(R.string.title_super_island),
-                    startAction = {
-                        PreferenceStartIcon(
-                            painter = painterResource(R.drawable.ic_super_island_24),
-                        )
-                    },
                     endActions = {
                         Text(
                             text = widthModeLabel,
@@ -306,16 +293,10 @@ private fun LazyListScope.hookSettingsSections(
                 )
                 ArrowPreference(
                     title = stringResource(R.string.title_status_bar),
-                    startAction = {
-                        PreferenceStartIcon(
-                            painter = painterResource(R.drawable.ic_status_bar_24),
-                        )
-                    },
                     onClick = { navigator.navigate(Route.StatusBarLyricSettings) },
                 )
                 ArrowPreference(
                     title = stringResource(R.string.title_text),
-                    startAction = { PreferenceStartIcon(Font) },
                     onClick = {
                         navigator.navigate(
                             if (lyricType == RootConstants.LYRIC_TYPE_STATUS_BAR) {
@@ -327,15 +308,12 @@ private fun LazyListScope.hookSettingsSections(
                     })
                 ArrowPreference(
                     title = stringResource(R.string.title_content_layout_lyric),
-                    startAction = { PreferenceStartIcon(MiuixIcons.Symbol.EditSubtitle) },
                     onClick = { navigator.navigate(Route.LyricContentSettings) })
                 ArrowPreference(
                     title = stringResource(R.string.title_content_layout_music_info),
-                    startAction = { PreferenceStartIcon(MiuixIcons.Symbol.Music2) },
                     onClick = { navigator.navigate(Route.MusicInfoSettings) })
                 ArrowPreference(
                     title = stringResource(R.string.title_lyric_enhancement),
-                    startAction = { PreferenceStartIcon(MiuixIcons.Symbol.Rocket) },
                     onClick = { navigator.navigate(Route.LyricEnhancement) })
             }
         }

@@ -96,10 +96,12 @@ fun LazyListScope.notificationOverviewSections(
                     onCheckedChange = actions::onOnlineLyricToggle
                 )
                 ArrowPreference(
+                    modifier = Modifier.searchHighlightTarget("dyn_autostart"),
                     title = stringResource(R.string.title_autostart),
                     onClick = actions::onAutostartClick
                 )
                 ArrowPreference(
+                    modifier = Modifier.searchHighlightTarget("dyn_battery_opt"),
                     title = stringResource(R.string.title_battery_optimization),
                     onClick = actions::onBatteryOptimizationClick
                 )
@@ -323,6 +325,7 @@ private fun NotificationSettingsCard(
 
             AnimatedVisibility(visible = state.notificationType == 1) {
                 SwitchPreference(
+                    modifier = Modifier.searchHighlightTarget("dyn_song_info_highlight_color"),
                     title = stringResource(R.string.title_song_info_highlight_color),
                     checked = state.songInfoHighlightColorEnabled,
                     onCheckedChange = actions::onSongInfoHighlightColorToggle

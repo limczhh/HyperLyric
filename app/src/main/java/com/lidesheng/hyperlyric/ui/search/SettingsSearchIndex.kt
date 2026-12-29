@@ -157,6 +157,7 @@ object SettingsSearchIndex {
         pageEntry("lyric_source_page", SearchPageGroup.LYRIC_SOURCE, pathResIds = listOf(source))
         entry("lyric_source_select", SearchPageGroup.LYRIC_SOURCE, R.string.title_lyric_source, listOf(source, R.string.title_lyric_source), extraKeywords = listOf("Lyricon", "SuperLyric", "Metadata"))
         entry("lyric_source_delay", SearchPageGroup.LYRIC_SOURCE, R.string.title_lyric_delay, listOf(source, R.string.title_lyric_delay), requiresGeekMode = true, extraKeywords = listOf("Lyricon", "offset", "偏移"))
+        entry("dyn_whitelist", SearchPageGroup.LYRIC_SOURCE, R.string.title_metadata_title_apps, listOf(source, R.string.title_metadata_title_apps), requiresGeekMode = true, extraKeywords = listOf("TITLE", "白名单", "Metadata"))
 
         // ==================== 超级岛（系统歌词/超级岛） ====================
         val island = R.string.title_super_island
@@ -189,7 +190,6 @@ object SettingsSearchIndex {
         entry("sb_icon_spacing", SearchPageGroup.STATUS_BAR, R.string.title_status_bar_lyric_icon_spacing, listOf(sys, statusBar, R.string.title_status_bar_lyric_icon_spacing), requiresGeekMode = true)
         entry("sb_interaction", SearchPageGroup.STATUS_BAR, R.string.title_interaction, listOf(sys, statusBar, R.string.title_interaction))
         entry("sb_gesture_custom", SearchPageGroup.STATUS_BAR, R.string.title_status_bar_lyric_gesture_custom, listOf(sys, statusBar, R.string.title_status_bar_lyric_gesture_custom))
-        entry("sb_haptic", SearchPageGroup.STATUS_BAR, R.string.title_status_bar_lyric_haptic_feedback, listOf(sys, statusBar, R.string.title_status_bar_lyric_haptic_feedback))
         entry("sb_avoid_island", SearchPageGroup.STATUS_BAR, R.string.title_status_bar_lyric_adjust_width_for_super_island, listOf(sys, statusBar, R.string.title_status_bar_lyric_adjust_width_for_super_island))
         entry("sb_layout_insert_order", SearchPageGroup.STATUS_BAR, R.string.title_status_bar_lyric_insertion_order, listOf(sys, statusBar, R.string.title_status_bar_lyric_layout, R.string.title_status_bar_lyric_insertion_order), requiresGeekMode = true, extraKeywords = listOf("布局", "layout"))
         entry("sb_portrait_width", SearchPageGroup.STATUS_BAR, R.string.title_status_bar_lyric_portrait_width, listOf(sys, statusBar, R.string.title_status_bar_lyric_portrait_width))
@@ -381,15 +381,17 @@ object SettingsSearchIndex {
         pageEntry("mc_aod_page", SearchPageGroup.ALWAYS_ON_DISPLAY, pathResIds = listOf(media, aod))
         entry("aod_disable_collapse", SearchPageGroup.ALWAYS_ON_DISPLAY, R.string.title_disable_media_card_collapsing, listOf(media, aod, R.string.title_disable_media_card_collapsing))
 
-        // ==================== 通知型歌词 ====================
         // ==================== 特殊功能 ====================
         val special = R.string.title_special_features
         val dyn = R.string.title_dynamic_island_lyrics
         pageEntry("special_features_page", SearchPageGroup.SPECIAL_FEATURES, pathResIds = listOf(special))
         entry("special_remove_focus_whitelist", SearchPageGroup.SPECIAL_FEATURES, R.string.title_remove_focus_whitelist, listOf(special, R.string.title_remove_focus_whitelist))
         entry("app_disable_lyricon_central", SearchPageGroup.SPECIAL_FEATURES, R.string.disable_builtin_lyricon_central_title, listOf(special, R.string.disable_builtin_lyricon_central_title))
+        entry("app_geek_mode", SearchPageGroup.SPECIAL_FEATURES, R.string.title_geek_mode, listOf(special, R.string.title_geek_mode))
         pageEntry("dyn_notif_page", SearchPageGroup.DYNAMIC_ISLAND_NOTIFICATION, pathResIds = listOf(special, dyn))
         entry("dyn_source", SearchPageGroup.DYNAMIC_ISLAND_NOTIFICATION, R.string.option_service_lyric_source_online, listOf(special, dyn, R.string.option_service_lyric_source_online))
+        entry("dyn_autostart", SearchPageGroup.DYNAMIC_ISLAND_NOTIFICATION, R.string.title_autostart, listOf(special, dyn, R.string.title_autostart))
+        entry("dyn_battery_opt", SearchPageGroup.DYNAMIC_ISLAND_NOTIFICATION, R.string.title_battery_optimization, listOf(special, dyn, R.string.title_battery_optimization))
         entry("dyn_type", SearchPageGroup.DYNAMIC_ISLAND_NOTIFICATION, R.string.title_notification_type, listOf(special, dyn, R.string.title_notification_type))
         entry("dyn_left_icon", SearchPageGroup.DYNAMIC_ISLAND_NOTIFICATION_SETTINGS, R.string.title_island_left_icon, listOf(special, dyn, R.string.title_notification_settings, R.string.title_island_left_icon))
         entry("dyn_disable_split", SearchPageGroup.DYNAMIC_ISLAND_NOTIFICATION_SETTINGS, R.string.title_disable_lyric_split, listOf(special, dyn, R.string.title_notification_settings, R.string.title_disable_lyric_split))
@@ -402,14 +404,13 @@ object SettingsSearchIndex {
         entry("dyn_show_album_art", SearchPageGroup.DYNAMIC_ISLAND_NOTIFICATION_SETTINGS, R.string.title_show_album_art, listOf(special, dyn, R.string.title_notification_settings, R.string.title_show_album_art))
         entry("dyn_focus_style", SearchPageGroup.DYNAMIC_ISLAND_NOTIFICATION_SETTINGS, R.string.title_focus_style, listOf(special, dyn, R.string.title_notification_settings, R.string.title_focus_style))
         entry("dyn_song_info", SearchPageGroup.DYNAMIC_ISLAND_NOTIFICATION_SETTINGS, R.string.title_song_info, listOf(special, dyn, R.string.title_notification_settings, R.string.title_song_info))
+        entry("dyn_song_info_highlight_color", SearchPageGroup.DYNAMIC_ISLAND_NOTIFICATION_SETTINGS, R.string.title_song_info_highlight_color, listOf(special, dyn, R.string.title_notification_settings, R.string.title_song_info_highlight_color))
         entry("dyn_bypass_limit", SearchPageGroup.DYNAMIC_ISLAND_NOTIFICATION, R.string.title_bypass_focus_limit, listOf(special, dyn, R.string.title_bypass_focus_limit))
-        entry("dyn_whitelist", SearchPageGroup.LYRIC_SOURCE, R.string.title_metadata_title_apps, listOf(source, R.string.title_metadata_title_apps), requiresGeekMode = true, extraKeywords = listOf("TITLE", "白名单", "Metadata"))
 
         // ==================== 应用设置 ====================
         pageEntry("app_settings_page", SearchPageGroup.APP_SETTINGS, pathResIds = listOf(app))
         entry("app_exclude_recents", SearchPageGroup.APP_SETTINGS, R.string.title_exclude_from_recents, listOf(app, R.string.title_exclude_from_recents))
         entry("app_hide_icon", SearchPageGroup.APP_SETTINGS, R.string.title_hide_launcher_icon, listOf(app, R.string.title_hide_launcher_icon))
-        entry("app_geek_mode", SearchPageGroup.APP_SETTINGS, R.string.title_geek_mode, listOf(app, R.string.title_geek_mode))
         entry("app_backup", SearchPageGroup.APP_SETTINGS, R.string.title_backup, listOf(app, R.string.title_backup))
         entry("app_restore", SearchPageGroup.APP_SETTINGS, R.string.title_restore, listOf(app, R.string.title_restore))
         entry("app_log_level", SearchPageGroup.APP_SETTINGS, R.string.title_log_level, listOf(app, R.string.title_log_level))
@@ -428,7 +429,6 @@ object SettingsSearchIndex {
         entry("theme_blur", SearchPageGroup.THEME_SETTINGS, R.string.title_enable_blur, listOf(app, theme, R.string.title_enable_blur))
         entry("theme_predictive_back", SearchPageGroup.THEME_SETTINGS, R.string.title_predictive_back, listOf(app, theme, R.string.title_predictive_back))
         entry("theme_hide_poetry", SearchPageGroup.THEME_SETTINGS, R.string.title_hide_home_poetry_card, listOf(app, theme, R.string.title_hide_home_poetry_card))
-        entry("theme_app_icon_monet", SearchPageGroup.THEME_SETTINGS, R.string.title_app_icon_monet, listOf(app, theme, R.string.title_app_icon_monet))
 
         // ==================== 关于 ====================
         pageEntry("about_help", SearchPageGroup.ABOUT_HELP, pathResIds = listOf(about, R.string.title_help))
@@ -466,7 +466,8 @@ object SettingsSearchIndex {
                 type == 1 && icon in 0..2
             }
 
-            "dyn_highlight_color", "dyn_focus_show", "dyn_focus_style", "dyn_bypass_limit" ->
+            "dyn_highlight_color", "dyn_focus_show", "dyn_focus_style",
+            "dyn_song_info_highlight_color", "dyn_bypass_limit" ->
                 prefs.getInt(
                     ServiceConstants.KEY_NOTIFICATION_TYPE,
                     ServiceConstants.DEFAULT_NOTIFICATION_TYPE,

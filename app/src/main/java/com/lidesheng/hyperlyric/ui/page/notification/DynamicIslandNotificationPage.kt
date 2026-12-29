@@ -85,7 +85,7 @@ fun DynamicIslandNotificationPage() {
         itemIndexForSetting = { id ->
             when (id) {
                 "dyn_type" -> 0
-                "dyn_source", "dyn_bypass_limit" -> 3
+                "dyn_source", "dyn_autostart", "dyn_battery_opt", "dyn_bypass_limit" -> 3
                 else -> null
             }
         },

@@ -386,7 +386,7 @@ fun StatusBarLyricSettingsPage() {
                 "sb_hide_lock" -> 1
                 "sb_icon", "sb_icon_style", "sb_icon_insert_order", "sb_icon_size",
                 "sb_icon_spacing" -> 2
-                "sb_interaction", "sb_gesture_custom", "sb_haptic" -> 3
+                "sb_interaction", "sb_gesture_custom" -> 3
                 else -> null
             }
         }
