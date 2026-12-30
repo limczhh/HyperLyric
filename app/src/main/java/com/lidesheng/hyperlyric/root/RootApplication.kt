@@ -14,6 +14,9 @@ import com.lidesheng.hyperlyric.utils.LogManager
 import io.github.libxposed.service.XposedService
 import io.github.libxposed.service.XposedServiceHelper
 import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.withTimeoutOrNull
 import java.io.File
 
@@ -33,6 +36,7 @@ class RootApplication : Application() {
         XposedServiceHelper.registerListener(object : XposedServiceHelper.OnServiceListener {
             override fun onServiceBind(service: XposedService) {
                 xposedService = service
+                mutableXposedConnected.value = true
                 reconcileRemotePreferences(this@RootApplication, service)
                 completeXposedServiceReady(service)
             }
@@ -40,6 +44,7 @@ class RootApplication : Application() {
             override fun onServiceDied(service: XposedService) {
                 if (xposedService === service) {
                     xposedService = null
+                    mutableXposedConnected.value = false
                     resetXposedServiceReady()
                 }
             }
@@ -52,6 +57,9 @@ class RootApplication : Application() {
 
         private val xposedServiceLock = Any()
         private var xposedServiceReady = CompletableDeferred<XposedService>()
+
+        private val mutableXposedConnected = MutableStateFlow(false)
+        val xposedConnected: StateFlow<Boolean> = mutableXposedConnected.asStateFlow()
 
         @JvmStatic
         var xposedService: XposedService? = null

@@ -20,6 +20,7 @@ object UIConstants {
     const val KEY_APP_ICON_MONET = "key_app_icon_monet"
     const val KEY_LOG_LEVEL = "key_log_level"
     const val KEY_LAST_SEEN_VERSION = "key_last_seen_version"
+    const val KEY_UPDATE_RESTART_PROMPT = "key_update_restart_prompt"
 
     // ================= DEFAULTS =================
     const val DEFAULT_WORK_MODE = 0
@@ -40,4 +41,5 @@ object UIConstants {
     const val DEFAULT_APP_ICON = 1
     const val DEFAULT_APP_ICON_MONET = false
     const val DEFAULT_LOG_LEVEL = 0 // 0=一般日志(I+W+E), 1=调试日志(D+I+W+E)
+    const val DEFAULT_UPDATE_RESTART_PROMPT = true
 }

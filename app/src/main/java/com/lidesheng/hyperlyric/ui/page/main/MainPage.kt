@@ -47,6 +47,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.collectAsState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalDensity
@@ -121,6 +122,7 @@ import top.yukonga.miuix.kmp.theme.MiuixTheme
 import com.lidesheng.hyperlyric.ui.component.dialog.AdaptiveDialog
 import com.lidesheng.hyperlyric.ui.component.dialog.AdaptiveDialogButton
 import com.lidesheng.hyperlyric.ui.component.dialog.AdaptiveDialogButtonRole
+import com.lidesheng.hyperlyric.ui.component.dialog.dialogButtonSpacing
 
 @Composable
 fun MainPage() {
@@ -170,6 +172,14 @@ fun MainPage() {
             )
         )
     }
+    var updateRestartPromptEnabled by remember {
+        mutableStateOf(
+            prefs.getBoolean(
+                UIConstants.KEY_UPDATE_RESTART_PROMPT,
+                UIConstants.DEFAULT_UPDATE_RESTART_PROMPT
+            )
+        )
+    }
     // --- dialogs ---
     var showRestartDialog by remember { mutableStateOf(false) }
 
@@ -187,13 +197,21 @@ fun MainPage() {
                         UIConstants.KEY_HIDE_HOME_POETRY_CARD,
                         UIConstants.DEFAULT_HIDE_HOME_POETRY_CARD
                     )
-
+                UIConstants.KEY_UPDATE_RESTART_PROMPT ->
+                    updateRestartPromptEnabled = p.getBoolean(
+                        UIConstants.KEY_UPDATE_RESTART_PROMPT,
+                        UIConstants.DEFAULT_UPDATE_RESTART_PROMPT
+                    )
             }
         }
     }
 
     DisposableEffect(prefs) {
         prefs.registerOnSharedPreferenceChangeListener(listener)
+        updateRestartPromptEnabled = prefs.getBoolean(
+            UIConstants.KEY_UPDATE_RESTART_PROMPT,
+            UIConstants.DEFAULT_UPDATE_RESTART_PROMPT
+        )
         onDispose {
             prefs.unregisterOnSharedPreferenceChangeListener(listener)
         }
@@ -247,12 +265,15 @@ fun MainPage() {
         )
     }
     var showMigrationDialog by remember { mutableStateOf(false) }
+    var pendingUpdateRestart by rememberSaveable { mutableStateOf(false) }
+    var handledUpdateRestart by rememberSaveable { mutableStateOf(false) }
+    val xposedConnected by RootApplication.xposedConnected.collectAsState()
     val migrationTitle = stringResource(R.string.migration_dialog_title)
     LaunchedEffect(Unit) {
         try {
             val pInfo = context.packageManager.getPackageInfo(context.packageName, 0)
             val currentVersion = PackageInfoCompat.getLongVersionCode(pInfo)
-            val lastSeen = prefs.getLong(UIConstants.KEY_LAST_SEEN_VERSION, 0)
+            val lastSeen = prefs.getLong(UIConstants.KEY_LAST_SEEN_VERSION, 0L)
             if (currentVersion != lastSeen) {
                 val matched =
                     MigrationData.notes.filter { it.versionCode.toLong() == currentVersion }
@@ -261,7 +282,37 @@ fun MainPage() {
                     showMigrationDialog = true
                 }
             }
+            if (lastSeen == 0L) {
+                prefs.edit { putLong(UIConstants.KEY_LAST_SEEN_VERSION, currentVersion) }
+            } else if (
+                lastSeen != currentVersion &&
+                prefs.getBoolean(
+                    UIConstants.KEY_SETUP_COMPLETED,
+                    UIConstants.DEFAULT_SETUP_COMPLETED
+                )
+            ) {
+                pendingUpdateRestart = true
+            }
         } catch (_: Exception) {
+        }
+    }
+
+    val showUpdateRestartDialog = pendingUpdateRestart &&
+            updateRestartPromptEnabled &&
+            xposedConnected &&
+            !showMigrationDialog &&
+            !handledUpdateRestart
+    val currentVersionForRestart = remember {
+        runCatching {
+            PackageInfoCompat.getLongVersionCode(
+                context.packageManager.getPackageInfo(context.packageName, 0)
+            )
+        }.getOrDefault(0L)
+    }
+    val ignoreUpdateRestart: () -> Unit = {
+        handledUpdateRestart = true
+        if (currentVersionForRestart != 0L) {
+            prefs.edit { putLong(UIConstants.KEY_LAST_SEEN_VERSION, currentVersionForRestart) }
         }
     }
 
@@ -318,6 +369,50 @@ fun MainPage() {
             }
         }
     )
+
+    AdaptiveDialog(
+        show = showUpdateRestartDialog,
+        title = stringResource(R.string.dialog_restart_title),
+        summary = stringResource(R.string.dialog_update_restart_summary),
+        onDismissRequest = ignoreUpdateRestart,
+    ) {
+        Column(
+            verticalArrangement = Arrangement.spacedBy(dialogButtonSpacing()),
+            modifier = Modifier.fillMaxWidth(),
+        ) {
+            AdaptiveDialogButton(
+                text = stringResource(R.string.action_restart_system_ui),
+                role = AdaptiveDialogButtonRole.Primary,
+                modifier = Modifier.fillMaxWidth(),
+                onClick = {
+                    ignoreUpdateRestart()
+                    scope.launch {
+                        val success = ShellUtils.restartSystemUI()
+                        if (!success) {
+                            snackbarHostState.showSnackbar(
+                                message = msgNoRoot,
+                                duration = SnackbarDuration.Custom(2000L)
+                            )
+                        }
+                    }
+                },
+            )
+            AdaptiveDialogButton(
+                text = stringResource(R.string.action_ignore_update_restart),
+                modifier = Modifier.fillMaxWidth(),
+                onClick = ignoreUpdateRestart,
+            )
+            AdaptiveDialogButton(
+                text = stringResource(R.string.action_never_restart_prompt),
+                modifier = Modifier.fillMaxWidth(),
+                onClick = {
+                    handledUpdateRestart = true
+                    updateRestartPromptEnabled = false
+                    prefs.edit { putBoolean(UIConstants.KEY_UPDATE_RESTART_PROMPT, false) }
+                },
+            )
+        }
+    }
 
     // --- migration dialog ---
     val migrationSnackbarHostState = remember { SnackbarHostState() }

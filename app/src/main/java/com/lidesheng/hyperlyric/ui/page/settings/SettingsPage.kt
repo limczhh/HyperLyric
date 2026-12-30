@@ -381,6 +381,24 @@ private fun LazyListScope.settingsSections(
                         }
                     }
                 )
+                var updateRestartPrompt by remember {
+                    mutableStateOf(
+                        prefs.getBoolean(
+                            UIConstants.KEY_UPDATE_RESTART_PROMPT,
+                            UIConstants.DEFAULT_UPDATE_RESTART_PROMPT
+                        )
+                    )
+                }
+                SwitchPreference(
+                    title = stringResource(R.string.title_update_restart_prompt),
+                    checked = updateRestartPrompt,
+                    onCheckedChange = {
+                        updateRestartPrompt = it
+                        prefs.edit {
+                            putBoolean(UIConstants.KEY_UPDATE_RESTART_PROMPT, it)
+                        }
+                    }
+                )
             }
         }
     }

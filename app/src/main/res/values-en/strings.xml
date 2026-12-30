@@ -15,6 +15,11 @@
     <string name="toast_permission_denied">Notification permission denied</string>
     <string name="dialog_restart_title">Restart System UI?</string>
     <string name="dialog_restart_summary">Remember to restart your music app after restarting System UI</string>
+    <string name="dialog_update_restart_summary">The app has been updated. Restart System UI to ensure the module works properly. Remember to restart your music app after restarting System UI</string>
+    <string name="action_restart_system_ui">Restart System UI</string>
+    <string name="action_ignore_update_restart">Ignore This Update</string>
+    <string name="action_never_restart_prompt">Never Remind</string>
+    <string name="title_update_restart_prompt">Restart Prompt After Update</string>
     <string name="cancel">Cancel</string>
     <string name="confirm">Confirm</string>
     <string name="reset">Reset</string>

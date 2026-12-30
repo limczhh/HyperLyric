@@ -15,6 +15,11 @@
     <string name="toast_permission_denied">未获取通知权限</string>
     <string name="dialog_restart_title">是否重启系统界面？</string>
     <string name="dialog_restart_summary">重启后也要重启音乐软件哦</string>
+    <string name="dialog_update_restart_summary">应用已更新，重启系统界面可确保模块完全生效。重启后也要重启音乐软件哦</string>
+    <string name="action_restart_system_ui">重启系统界面</string>
+    <string name="action_ignore_update_restart">忽略本次更新</string>
+    <string name="action_never_restart_prompt">永久不弹</string>
+    <string name="title_update_restart_prompt">更新后重启提醒</string>
     <string name="cancel">取消</string>
     <string name="confirm">确认</string>
     <string name="reset">重置</string>
