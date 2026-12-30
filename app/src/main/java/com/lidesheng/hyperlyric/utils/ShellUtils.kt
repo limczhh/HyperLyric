@@ -1,10 +1,14 @@
 package com.lidesheng.hyperlyric.utils
 
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.runInterruptible
+import kotlinx.coroutines.withTimeoutOrNull
 import kotlinx.coroutines.withContext
 import java.io.DataOutputStream
 
 object ShellUtils {
+    private const val DEFAULT_COMMAND_TIMEOUT_MS = 30_000L
+
     private data class RootCommandResult(
         val exitCode: Int,
         val standardOutput: String,
@@ -12,14 +16,18 @@ object ShellUtils {
         val isSuccess: Boolean get() = exitCode == 0
     }
 
-    suspend fun restartSystemUI(): Boolean {
-        return killAppProcess("com.android.systemui")
+    suspend fun restartSystemUI(timeoutMs: Long = DEFAULT_COMMAND_TIMEOUT_MS): Boolean {
+        return killAppProcess("com.android.systemui", timeoutMs = timeoutMs)
     }
 
     /**
      * 移植HyperCeiler的功能
      */
-    suspend fun killAppProcess(packageName: String, signal: Int = 15): Boolean {
+    suspend fun killAppProcess(
+        packageName: String,
+        signal: Int = 15,
+        timeoutMs: Long = DEFAULT_COMMAND_TIMEOUT_MS,
+    ): Boolean {
         val script = $$"""
             pid=$(pgrep -f "$$packageName" | grep -v $$)
             if [ -z "$pid" ]; then
@@ -52,39 +60,63 @@ object ShellUtils {
             fi
         """.trimIndent()
 
-        return execRootScriptSilent("nsenter --mount=/proc/1/ns/mnt -- sh", script)
+        return execRootScriptSilent(
+            "nsenter --mount=/proc/1/ns/mnt -- sh",
+            script,
+            timeoutMs = timeoutMs,
+        )
     }
 
-    suspend fun execRootScriptSilent(cmd: String, inputScript: String? = null): Boolean {
-        return execRootScript(cmd, inputScript)?.isSuccess == true
+    suspend fun execRootScriptSilent(
+        cmd: String,
+        inputScript: String? = null,
+        timeoutMs: Long = DEFAULT_COMMAND_TIMEOUT_MS,
+    ): Boolean {
+        return execRootScript(cmd, inputScript, timeoutMs)?.isSuccess == true
     }
 
     private suspend fun execRootScript(
         cmd: String,
-        inputScript: String? = null
+        inputScript: String? = null,
+        timeoutMs: Long = DEFAULT_COMMAND_TIMEOUT_MS,
     ): RootCommandResult? {
         return withContext(Dispatchers.IO) {
-            var process: Process? = null
-            var os: DataOutputStream? = null
-            try {
-                process = Runtime.getRuntime().exec(arrayOf("su", "-c", cmd))
-                if (inputScript != null) {
-                    os = DataOutputStream(process.outputStream)
-                    os.write(inputScript.toByteArray(Charsets.UTF_8))
-                    os.writeBytes("\nexit\n")
-                    os.flush()
-                }
-                val standardOutput = process.inputStream.bufferedReader().use { it.readText() }
-                val exitCode = process.waitFor()
-                return@withContext RootCommandResult(exitCode, standardOutput)
+            val process = try {
+                Runtime.getRuntime().exec(arrayOf("su", "-c", cmd))
             } catch (_: Exception) {
                 return@withContext null
-            } finally {
-                try {
-                    os?.close()
-                } catch (_: Exception) {
+            }
+            try {
+                withTimeoutOrNull(timeoutMs) {
+                    runInterruptible {
+                        var os: DataOutputStream? = null
+                        try {
+                            if (inputScript != null) {
+                                os = DataOutputStream(process.outputStream)
+                                os.write(inputScript.toByteArray(Charsets.UTF_8))
+                                os.writeBytes("\nexit\n")
+                                os.flush()
+                            }
+                            val standardOutput =
+                                process.inputStream.bufferedReader().use { it.readText() }
+                            val exitCode = process.waitFor()
+                            RootCommandResult(exitCode, standardOutput)
+                        } catch (_: Exception) {
+                            null
+                        } finally {
+                            try {
+                                os?.close()
+                            } catch (_: Exception) {
+                            }
+                        }
+                    }
                 }
-                process?.destroy()
+            } finally {
+                process.destroy()
+                runCatching { process.outputStream.close() }
+                runCatching { process.inputStream.close() }
+                runCatching { process.errorStream.close() }
+                process.destroyForcibly()
             }
         }
     }
