@@ -738,22 +738,19 @@ abstract class HyperLyricAppFunctionService : AppFunctionService() {
     )
 
     /**
-     * 更新通知栏或超级岛展开态媒体卡片的进阶元素显隐、进度条、背景与多卡片切换器设置（不含 iOS 18 项像素坐标）。
+     * 更新通知栏或超级岛展开态媒体卡片的进阶元素显隐、进度条、背景与多卡片切换器设置。
      *
      * @param target 目标卡片：`"notification"` 或 `"island_expanded"`。
      * @param removeAmbientFlowOnPause 暂停时是否移除流光。
      * @param hideCoverSource 是否隐藏封面来源角标。
      * @param hideCoverShadow 是否隐藏封面阴影（仅通知栏卡片生效）。
-     * @param hideDeviceSwitch 是否隐藏设备切换按钮。
-     * @param hideTime 是否隐藏时间文本。
-     * @param hideCustomActions 是否隐藏自定义操作按钮。
      * @param disableCoverFlip 是否禁用封面翻转动画。
      * @param progressStyle 进度条样式：`"default"` 或 `"wave"`。
      * @param progressHeadGlow 是否启用进度条头部光晕。
      * @param thumbStyle 滑块样式：`"default"`、`"vertical"` 或 `"hidden"`。
      * @param actionAlignLeft 操作按钮是否左对齐。
      * @param actionOrder 操作按钮排序：`"default"`、`"custom_right"` 或 `"play_left"`。
-     * @param backgroundBlur 背景模糊度（0～100）。
+     * @param backgroundBlur 背景模糊度（1～20）。
      * @param backgroundColorAnimation 是否启用背景色动画。
      * @param backgroundAutoInvert 是否启用背景自动反色。
      * @param softCoverTone 柔和封面色调：`"light"`、`"dark"` 或 `"follow_system"`。
@@ -767,9 +764,6 @@ abstract class HyperLyricAppFunctionService : AppFunctionService() {
         removeAmbientFlowOnPause: Boolean? = null,
         hideCoverSource: Boolean? = null,
         hideCoverShadow: Boolean? = null,
-        hideDeviceSwitch: Boolean? = null,
-        hideTime: Boolean? = null,
-        hideCustomActions: Boolean? = null,
         disableCoverFlip: Boolean? = null,
         progressStyle: String? = null,
         progressHeadGlow: Boolean? = null,
@@ -788,9 +782,6 @@ abstract class HyperLyricAppFunctionService : AppFunctionService() {
         removeAmbientFlowOnPause = removeAmbientFlowOnPause,
         hideCoverSource = hideCoverSource,
         hideCoverShadow = hideCoverShadow,
-        hideDeviceSwitch = hideDeviceSwitch,
-        hideTime = hideTime,
-        hideCustomActions = hideCustomActions,
         disableCoverFlip = disableCoverFlip,
         progressStyle = progressStyle,
         progressHeadGlow = progressHeadGlow,

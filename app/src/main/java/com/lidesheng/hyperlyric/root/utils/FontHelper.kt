@@ -5,7 +5,9 @@ import android.graphics.Typeface
 import android.graphics.fonts.Font
 import android.graphics.fonts.FontFamily
 import android.graphics.fonts.FontStyle
+import com.lidesheng.hyperlyric.common.CustomFontStore
 import com.lidesheng.hyperlyric.common.RootConstants
+import com.lidesheng.hyperlyric.root.HookRuntimeContext
 import java.io.File
 import java.util.Collections
 
@@ -65,18 +67,29 @@ object FontHelper {
 
         config.customFontPath?.let { customFontPath ->
             try {
-                val file = File(customFontPath)
-                if (file.exists() && file.canRead()) {
-                    baseTf = Typeface.createFromFile(file)
-                    if (HookLogger.isDebugEnabled && loggedFontLoads.add(customFontPath)) {
-                        HookLogger.d(TAG, "自定义字体加载成功：$customFontPath")
+                if (CustomFontStore.isRemoteToken(customFontPath)) {
+                    baseTf = CustomFontStore.loadTypefaceRemote(HookRuntimeContext.module, customFontPath)
+                    if (baseTf != null) {
+                        if (HookLogger.isDebugEnabled && loggedFontLoads.add(customFontPath)) {
+                            HookLogger.d(TAG, "自定义导入字体加载成功：$customFontPath")
+                        }
+                    } else if (loggedFontFailures.add(customFontPath)) {
+                        HookLogger.w(TAG, "自定义导入字体加载失败：$customFontPath")
                     }
                 } else {
-                    if (loggedFontFailures.add(customFontPath)) {
-                        HookLogger.w(
-                            TAG,
-                            "自定义字体文件不存在或无法读取：$customFontPath (存在: ${file.exists()}, 可读: ${file.canRead()})"
-                        )
+                    val file = File(customFontPath)
+                    if (file.exists() && file.canRead()) {
+                        baseTf = Typeface.createFromFile(file)
+                        if (HookLogger.isDebugEnabled && loggedFontLoads.add(customFontPath)) {
+                            HookLogger.d(TAG, "自定义字体加载成功：$customFontPath")
+                        }
+                    } else {
+                        if (loggedFontFailures.add(customFontPath)) {
+                            HookLogger.w(
+                                TAG,
+                                "自定义字体文件不存在或无法读取：$customFontPath (存在: ${file.exists()}, 可读: ${file.canRead()})"
+                            )
+                        }
                     }
                 }
             } catch (e: Exception) {
@@ -90,18 +103,7 @@ object FontHelper {
         }
 
         val finalBaseTf = baseTf ?: Typeface.DEFAULT
-
-        return if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.P) {
-            Typeface.create(finalBaseTf, config.weight, config.italic)
-        } else {
-            val style = when {
-                config.weight >= 600 && config.italic -> Typeface.BOLD_ITALIC
-                config.weight >= 600 -> Typeface.BOLD
-                config.italic -> Typeface.ITALIC
-                else -> Typeface.NORMAL
-            }
-            Typeface.create(finalBaseTf, style)
-        }
+        return Typeface.create(finalBaseTf, config.weight, config.italic)
     }
 
     private fun loadNarrowTypeface(config: FontConfig): Typeface? {
@@ -118,13 +120,20 @@ object FontHelper {
             narrowTypefaceCache?.takeIf { it.key == key }?.let {
                 return@synchronized it.typeface
             }
-            buildNarrowTypeface(key).also {
-                narrowTypefaceCache = NarrowTypefaceCacheEntry(key, it)
+            val result = buildNarrowTypeface(key)
+            if (result.cacheable) {
+                narrowTypefaceCache = NarrowTypefaceCacheEntry(key, result.typeface)
             }
+            result.typeface
         }
     }
 
-    private fun buildNarrowTypeface(key: NarrowTypefaceCacheKey): Typeface? {
+    private data class NarrowBuildResult(
+        val typeface: Typeface?,
+        val cacheable: Boolean,
+    )
+
+    private fun buildNarrowTypeface(key: NarrowTypefaceCacheKey): NarrowBuildResult {
         val narrowFontState = key.narrowFont
         if (!narrowFontState.exists || !narrowFontState.readable) {
             if (loggedFontFailures.add(NARROW_FONT_PATH)) {
@@ -134,7 +143,7 @@ object FontHelper {
                             "(存在: ${narrowFontState.exists}, 可读: ${narrowFontState.readable})"
                 )
             }
-            return null
+            return NarrowBuildResult(null, cacheable = true)
         }
 
         return try {
@@ -152,29 +161,48 @@ object FontHelper {
                 FontFamily.Builder(narrowFont).build()
             )
 
+            var remoteCustomFontFailed = false
             key.customFont?.let { customFontState ->
-                buildCustomFallbackFamily(customFontState)?.let(builder::addCustomFallback)
+                val family = buildCustomFallbackFamily(customFontState)
+                if (family != null) {
+                    builder.addCustomFallback(family)
+                } else if (CustomFontStore.isRemoteToken(customFontState.path)) {
+                    remoteCustomFontFailed = true
+                }
             }
 
             // 保持 system fallback 未命名，使 Android 使用当前 Typeface.DEFAULT。
             // 这会保留小米主题商店或字体模块替换后的系统字体及其字重映射。
             val fallbackTypeface = builder.build()
 
-            Typeface.create(fallbackTypeface, key.weight, key.italic)
+            val built = Typeface.create(fallbackTypeface, key.weight, key.italic)
                 .also {
                     if (HookLogger.isDebugEnabled && loggedFontLoads.add(NARROW_FONT_PATH)) {
                         HookLogger.d(TAG, "小米窄字体回退链创建成功：$NARROW_FONT_PATH")
                     }
                 }
+            NarrowBuildResult(built, cacheable = !remoteCustomFontFailed)
         } catch (e: Exception) {
             if (loggedFontFailures.add(NARROW_FONT_PATH)) {
                 HookLogger.w(TAG, "无法创建小米窄字体：$NARROW_FONT_PATH，原因: ${e.message}")
             }
-            null
+            NarrowBuildResult(null, cacheable = false)
         }
     }
 
     private fun buildCustomFallbackFamily(state: FontFileState): FontFamily? {
+        if (CustomFontStore.isRemoteToken(state.path)) {
+            return CustomFontStore.loadFontFamilyRemote(HookRuntimeContext.module, state.path)?.also {
+                if (HookLogger.isDebugEnabled && loggedFontLoads.add(state.path)) {
+                    HookLogger.d(TAG, "自定义导入字体已加入窄字体回退链：${state.path}")
+                }
+            } ?: run {
+                if (loggedFontFailures.add(state.path)) {
+                    HookLogger.w(TAG, "无法从远程文件创建字体回退链：${state.path}")
+                }
+                null
+            }
+        }
         if (!state.exists || !state.readable) {
             if (loggedFontFailures.add(state.path)) {
                 HookLogger.w(
@@ -217,6 +245,15 @@ object FontHelper {
     ) {
         companion object {
             fun read(path: String): FontFileState {
+                if (CustomFontStore.isRemoteToken(path)) {
+                    return FontFileState(
+                        path = path,
+                        exists = true,
+                        readable = true,
+                        length = 0L,
+                        lastModified = 0L
+                    )
+                }
                 val file = File(path)
                 return FontFileState(
                     path = path,

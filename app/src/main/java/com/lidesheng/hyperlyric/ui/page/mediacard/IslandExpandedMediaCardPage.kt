@@ -1,7 +1,12 @@
 package com.lidesheng.hyperlyric.ui.page.mediacard
 
+import com.lidesheng.hyperlyric.ui.page.mediacard.editor.MediaCardLayoutPresetDialogs
+
+import com.lidesheng.hyperlyric.ui.page.mediacard.editor.rememberMediaCardLayoutPresetController
+
 import com.lidesheng.hyperlyric.ui.utils.pageContentPadding
 import android.content.Context
+import android.content.SharedPreferences
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -13,6 +18,7 @@ import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -33,6 +39,9 @@ import com.lidesheng.hyperlyric.R
 import com.lidesheng.hyperlyric.common.PrefsBridge
 import com.lidesheng.hyperlyric.common.RootConstants
 import com.lidesheng.hyperlyric.common.UIConstants
+import com.lidesheng.hyperlyric.common.media.layout.MediaCardLayoutSpec
+import com.lidesheng.hyperlyric.common.media.layout.MediaCardLayoutSpecCodec
+import com.lidesheng.hyperlyric.ui.page.mediacard.preview.MediaPreviewCard
 import com.lidesheng.hyperlyric.utils.ShellUtils
 import com.lidesheng.hyperlyric.ui.component.dialog.SimpleDialog
 import com.lidesheng.hyperlyric.ui.navigation.LocalNavigator
@@ -69,6 +78,9 @@ fun IslandExpandedMediaCardPage() {
     val prefs = remember {
         context.getSharedPreferences(UIConstants.PREF_NAME, Context.MODE_PRIVATE)
     }
+    val geekUi = remember {
+        prefs.getBoolean(UIConstants.KEY_GEEK_MODE, UIConstants.DEFAULT_GEEK_MODE)
+    }
 
     var islandExpandedLayoutStyle by remember {
         mutableIntStateOf(
@@ -77,6 +89,13 @@ fun IslandExpandedMediaCardPage() {
                 RootConstants.DEFAULT_HOOK_ISLAND_EXPANDED_MEDIA_LAYOUT_STYLE
             ).takeIf { it in islandExpandedMediaLayoutStyles }
                 ?: RootConstants.DEFAULT_HOOK_ISLAND_EXPANDED_MEDIA_LAYOUT_STYLE
+        )
+    }
+    var islandExpandedCustomLayoutSpec by remember {
+        mutableStateOf(
+            MediaCardLayoutSpecCodec.decode(
+                prefs.getString(RootConstants.KEY_HOOK_ISLAND_EXPANDED_MEDIA_LAYOUT_SPEC, null)
+            )
         )
     }
     var islandExpandedLayoutPromptDismissed by remember {
@@ -182,35 +201,11 @@ fun IslandExpandedMediaCardPage() {
             )
         )
     }
-    var hideIslandExpandedDeviceSwitch by remember {
-        mutableStateOf(
-            prefs.getBoolean(
-                RootConstants.KEY_HOOK_ISLAND_EXPANDED_MEDIA_HIDE_DEVICE_SWITCH,
-                RootConstants.DEFAULT_HOOK_ISLAND_EXPANDED_MEDIA_HIDE_DEVICE_SWITCH
-            )
-        )
-    }
     var disableIslandExpandedCoverFlip by remember {
         mutableStateOf(
             prefs.getBoolean(
                 RootConstants.KEY_HOOK_ISLAND_EXPANDED_MEDIA_DISABLE_COVER_FLIP,
                 RootConstants.DEFAULT_HOOK_ISLAND_EXPANDED_MEDIA_DISABLE_COVER_FLIP
-            )
-        )
-    }
-    var hideIslandExpandedCustomActions by remember {
-        mutableStateOf(
-            prefs.getBoolean(
-                RootConstants.KEY_HOOK_ISLAND_EXPANDED_MEDIA_HIDE_CUSTOM_ACTIONS,
-                RootConstants.DEFAULT_HOOK_ISLAND_EXPANDED_MEDIA_HIDE_CUSTOM_ACTIONS
-            )
-        )
-    }
-    var hideIslandExpandedTime by remember {
-        mutableStateOf(
-            prefs.getBoolean(
-                RootConstants.KEY_HOOK_ISLAND_EXPANDED_MEDIA_HIDE_TIME,
-                RootConstants.DEFAULT_HOOK_ISLAND_EXPANDED_MEDIA_HIDE_TIME
             )
         )
     }
@@ -282,6 +277,71 @@ fun IslandExpandedMediaCardPage() {
     val snackbarHostState = remember { SnackbarHostState() }
     var showRestartDialog by remember { mutableStateOf(false) }
 
+    DisposableEffect(prefs) {
+        val listener = SharedPreferences.OnSharedPreferenceChangeListener { _, key ->
+            if (key == RootConstants.KEY_HOOK_ISLAND_EXPANDED_MEDIA_LAYOUT_SPEC) {
+                islandExpandedCustomLayoutSpec = MediaCardLayoutSpecCodec.decode(
+                    prefs.getString(RootConstants.KEY_HOOK_ISLAND_EXPANDED_MEDIA_LAYOUT_SPEC, null)
+                )
+            }
+        }
+        prefs.registerOnSharedPreferenceChangeListener(listener)
+        onDispose {
+            prefs.unregisterOnSharedPreferenceChangeListener(listener)
+        }
+    }
+
+    val mappedAmbientFlowMode = when (islandExpandedAmbientFlowMode) {
+        RootConstants.ISLAND_EXPANDED_MEDIA_AMBIENT_FLOW_MODE_DEFAULT -> RootConstants.NOTIFICATION_MEDIA_AMBIENT_FLOW_MODE_DYNAMIC
+        RootConstants.ISLAND_EXPANDED_MEDIA_AMBIENT_FLOW_MODE_DISABLED -> RootConstants.NOTIFICATION_MEDIA_AMBIENT_FLOW_MODE_DISABLED
+        RootConstants.ISLAND_EXPANDED_MEDIA_AMBIENT_FLOW_MODE_COVER_COLOR -> RootConstants.NOTIFICATION_MEDIA_AMBIENT_FLOW_MODE_COVER_COLOR
+        RootConstants.ISLAND_EXPANDED_MEDIA_AMBIENT_FLOW_MODE_CUSTOM_FULL -> RootConstants.NOTIFICATION_MEDIA_AMBIENT_FLOW_MODE_CUSTOM_FULL
+        else -> RootConstants.NOTIFICATION_MEDIA_AMBIENT_FLOW_MODE_DISABLED
+    }
+
+    fun applyIslandCustomSpec(spec: MediaCardLayoutSpec) {
+        val clamped = spec.clamped()
+        islandExpandedCustomLayoutSpec = clamped
+        val encoded = MediaCardLayoutSpecCodec.encode(clamped)
+        prefs.edit {
+            putString(RootConstants.KEY_HOOK_ISLAND_EXPANDED_MEDIA_LAYOUT_SPEC, encoded)
+        }
+        PrefsBridge.putString(RootConstants.KEY_HOOK_ISLAND_EXPANDED_MEDIA_LAYOUT_SPEC, encoded)
+    }
+
+    fun clearIslandCustomSpec(showToast: Boolean = true) {
+        islandExpandedCustomLayoutSpec = null
+        prefs.edit {
+            putString(RootConstants.KEY_HOOK_ISLAND_EXPANDED_MEDIA_LAYOUT_SPEC, "")
+        }
+        PrefsBridge.putString(RootConstants.KEY_HOOK_ISLAND_EXPANDED_MEDIA_LAYOUT_SPEC, "")
+        if (showToast) {
+            coroutineScope.launch {
+                snackbarHostState.showSnackbar(
+                    message = context.getString(R.string.toast_media_layout_tuning_reset),
+                    duration = SnackbarDuration.Custom(1800L)
+                )
+            }
+        }
+    }
+
+    val layoutPresetController = rememberMediaCardLayoutPresetController(
+        prefs = prefs,
+        presetsPrefKey = UIConstants.KEY_ISLAND_EXPANDED_MEDIA_LAYOUT_PRESETS,
+        activePresetPrefKey = UIConstants.KEY_ISLAND_EXPANDED_MEDIA_LAYOUT_ACTIVE_PRESET_ID,
+        isIsland = true,
+        onApplyCustomSpec = ::applyIslandCustomSpec,
+        onClearCustomSpec = { clearIslandCustomSpec(showToast = true) },
+        onOpenEditorPage = { editPresetId ->
+            navigator.navigate(
+                Route.MediaCardLayoutEditor(
+                    isIsland = true,
+                    editPresetId = editPresetId,
+                )
+            )
+        },
+    )
+
     val backgroundListState = rememberLazyListState()
     val elementListState = rememberLazyListState()
     val layoutListState = rememberLazyListState()
@@ -292,9 +352,8 @@ fun IslandExpandedMediaCardPage() {
         "mci_bg_style", "mci_bg_theme", "mci_ambient_flow", "mci_remove_flow_pause",
         "mci_soft_tone", "mci_color_anim", "mci_bg_blur", "mci_auto_invert" -> 0
         "mci_cover_style", "mci_hide_source", "mci_disable_flip",
-        "mci_hide_device", "mci_hide_actions", "mci_hide_time", "mci_progress_style",
-        "mci_progress_glow", "mci_thumb_style" -> 1
-        "mci_layout_style", "mci_align_left", "mci_action_order" -> 2
+        "mci_progress_style", "mci_progress_glow", "mci_thumb_style" -> 1
+        "mci_layout_style", "mci_align_left", "mci_action_order", "mci_layout_custom" -> 2
         else -> pagerState.currentPage
     }
     val highlightTargetListState = when (highlightTargetPage) {
@@ -308,6 +367,7 @@ fun IslandExpandedMediaCardPage() {
         itemIndexForSetting = { id ->
             when (id) {
                 "mci_align_left", "mci_action_order" -> 2
+                "mci_layout_custom" -> 3
                 else -> 0
             }
         },
@@ -330,6 +390,7 @@ fun IslandExpandedMediaCardPage() {
                     islandExpandedBackgroundStyle != RootConstants.ISLAND_EXPANDED_MEDIA_BACKGROUND_STYLE_BLURRED_COVER
                 "mci_auto_invert" ->
                     islandExpandedBackgroundStyle != RootConstants.ISLAND_EXPANDED_MEDIA_BACKGROUND_STYLE_LINEAR_GRADIENT
+                "mci_layout_custom" -> !geekUi
                 else -> false
             }
         },
@@ -375,14 +436,6 @@ fun IslandExpandedMediaCardPage() {
                     },
                     bottomContent = {
                         Column {
-                            val mappedAmbientFlowMode = when (islandExpandedAmbientFlowMode) {
-                                RootConstants.ISLAND_EXPANDED_MEDIA_AMBIENT_FLOW_MODE_DEFAULT -> RootConstants.NOTIFICATION_MEDIA_AMBIENT_FLOW_MODE_DYNAMIC
-                                RootConstants.ISLAND_EXPANDED_MEDIA_AMBIENT_FLOW_MODE_DISABLED -> RootConstants.NOTIFICATION_MEDIA_AMBIENT_FLOW_MODE_DISABLED
-                                RootConstants.ISLAND_EXPANDED_MEDIA_AMBIENT_FLOW_MODE_COVER_COLOR -> RootConstants.NOTIFICATION_MEDIA_AMBIENT_FLOW_MODE_COVER_COLOR
-                                RootConstants.ISLAND_EXPANDED_MEDIA_AMBIENT_FLOW_MODE_CUSTOM_FULL -> RootConstants.NOTIFICATION_MEDIA_AMBIENT_FLOW_MODE_CUSTOM_FULL
-                                else -> RootConstants.NOTIFICATION_MEDIA_AMBIENT_FLOW_MODE_DISABLED
-                            }
-
                             CompositionLocalProvider(
                                 LocalLayoutDirection provides LayoutDirection.Ltr
                             ) {
@@ -391,25 +444,30 @@ fun IslandExpandedMediaCardPage() {
                                     coverStyle = islandExpandedCoverStyle,
                                     hideCoverSource = hideIslandExpandedCoverSource,
                                     disableCoverFlip = disableIslandExpandedCoverFlip,
-                                    hideDeviceSwitch = hideIslandExpandedDeviceSwitch,
-                                    hideCustomActions = hideIslandExpandedCustomActions,
-                                    hideTime = hideIslandExpandedTime,
                                     actionOrder = islandExpandedActionOrder,
                                     actionAlignLeft = islandExpandedActionAlignLeft,
+                                    layoutStyle = islandExpandedLayoutStyle,
+                                    customLayoutSpec = if (geekUi) islandExpandedCustomLayoutSpec else null,
+                                    isIslandPreview = true,
                                     cardTheme = islandExpandedCardTheme,
                                     backgroundStyle = islandExpandedBackgroundStyle,
                                     backgroundBlur = islandExpandedBackgroundBlur,
+                                    backgroundColorAnimation = islandExpandedBackgroundColorAnimation,
+                                    backgroundAutoInvert = islandExpandedBackgroundAutoInvert,
                                     softCoverTone = islandExpandedSoftCoverTone,
                                     ambientFlowMode = mappedAmbientFlowMode,
+                                    removeAmbientFlowOnPause = islandExpandedRemoveAmbientFlowOnPause,
                                     waveProgress =
                                         islandExpandedProgressStyle ==
                                             RootConstants.ISLAND_EXPANDED_MEDIA_PROGRESS_STYLE_WAVE,
+                                    progressHeadGlow = islandExpandedProgressHeadGlow,
                                     verticalProgressThumb =
                                         islandExpandedThumbStyle ==
                                             RootConstants.ISLAND_EXPANDED_MEDIA_THUMB_STYLE_VERTICAL,
                                     hideProgressThumb =
                                         islandExpandedThumbStyle ==
-                                            RootConstants.ISLAND_EXPANDED_MEDIA_THUMB_STYLE_HIDDEN
+                                            RootConstants.ISLAND_EXPANDED_MEDIA_THUMB_STYLE_HIDDEN,
+                                    backdrop = backdrop
                                 )
                             }
                             AdaptiveTabRow(
@@ -442,8 +500,6 @@ fun IslandExpandedMediaCardPage() {
                     1 -> elementListState
                     else -> layoutListState
                 }
-                val topPadding = innerPadding.calculateTopPadding()
-                val bottomPadding = innerPadding.calculateBottomPadding()
                 val contentPadding = pageContentPadding(innerPadding, extraBottom = 16.dp)
                 ProvideSearchHighlight(if (page == highlightTargetPage) highlight else null) {
                 LazyColumn(
@@ -618,48 +674,6 @@ fun IslandExpandedMediaCardPage() {
                                         disable
                                     )
                                 },
-                                hideDeviceSwitch = hideIslandExpandedDeviceSwitch,
-                                onHideDeviceSwitchChange = { hide ->
-                                    hideIslandExpandedDeviceSwitch = hide
-                                    prefs.edit {
-                                        putBoolean(
-                                            RootConstants.KEY_HOOK_ISLAND_EXPANDED_MEDIA_HIDE_DEVICE_SWITCH,
-                                            hide
-                                        )
-                                    }
-                                    PrefsBridge.putBoolean(
-                                        RootConstants.KEY_HOOK_ISLAND_EXPANDED_MEDIA_HIDE_DEVICE_SWITCH,
-                                        hide
-                                    )
-                                },
-                                hideCustomActions = hideIslandExpandedCustomActions,
-                                onHideCustomActionsChange = { hide ->
-                                    hideIslandExpandedCustomActions = hide
-                                    prefs.edit {
-                                        putBoolean(
-                                            RootConstants.KEY_HOOK_ISLAND_EXPANDED_MEDIA_HIDE_CUSTOM_ACTIONS,
-                                            hide
-                                        )
-                                    }
-                                    PrefsBridge.putBoolean(
-                                        RootConstants.KEY_HOOK_ISLAND_EXPANDED_MEDIA_HIDE_CUSTOM_ACTIONS,
-                                        hide
-                                    )
-                                },
-                                hideTime = hideIslandExpandedTime,
-                                onHideTimeChange = { hide ->
-                                    hideIslandExpandedTime = hide
-                                    prefs.edit {
-                                        putBoolean(
-                                            RootConstants.KEY_HOOK_ISLAND_EXPANDED_MEDIA_HIDE_TIME,
-                                            hide
-                                        )
-                                    }
-                                    PrefsBridge.putBoolean(
-                                        RootConstants.KEY_HOOK_ISLAND_EXPANDED_MEDIA_HIDE_TIME,
-                                        hide
-                                    )
-                                },
                                 progressStyle = islandExpandedProgressStyle,
                                 onProgressStyleChange = { style ->
                                     islandExpandedProgressStyle = style
@@ -709,6 +723,10 @@ fun IslandExpandedMediaCardPage() {
                             islandExpandedMediaLayoutSection(
                                 layoutStyle = islandExpandedLayoutStyle,
                                 onLayoutStyleChange = { style ->
+                                    layoutPresetController.clearActivePreset()
+                                    if (islandExpandedCustomLayoutSpec != null) {
+                                        clearIslandCustomSpec(showToast = false)
+                                    }
                                     islandExpandedLayoutStyle = style
                                     prefs.edit {
                                         putInt(
@@ -721,6 +739,10 @@ fun IslandExpandedMediaCardPage() {
                                         style
                                     )
                                 },
+                                geekUi = geekUi,
+                                hasCustomSpec = geekUi && islandExpandedCustomLayoutSpec != null,
+                                onSelectCustomStyle = { layoutPresetController.selectCustomStyle() },
+                                layoutPresetController = layoutPresetController,
                                 layoutPromptDismissed = islandExpandedLayoutPromptDismissed,
                                 onLayoutPromptDismissed = {
                                     islandExpandedLayoutPromptDismissed = true
@@ -767,6 +789,10 @@ fun IslandExpandedMediaCardPage() {
             }
         }
     }
+
+    MediaCardLayoutPresetDialogs(
+        controller = layoutPresetController,
+    )
 
     SimpleDialog(
         show = showRestartDialog,

@@ -3,11 +3,13 @@ package com.lidesheng.hyperlyric.ui.component
 import com.lidesheng.hyperlyric.ui.component.dialog.LocalGlassDialog
 import androidx.compose.animation.EnterTransition
 import androidx.compose.animation.ExitTransition
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
@@ -19,7 +21,9 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.layout.boundsInWindow
 import androidx.compose.ui.layout.onGloballyPositioned
@@ -45,17 +49,23 @@ import top.yukonga.miuix.kmp.basic.DropdownEntry
 import top.yukonga.miuix.kmp.basic.DropdownItem
 import top.yukonga.miuix.kmp.basic.Icon
 import top.yukonga.miuix.kmp.basic.Text
+import top.yukonga.miuix.kmp.blur.Backdrop
 import top.yukonga.miuix.kmp.glass.GlassBottomSheet
 import top.yukonga.miuix.kmp.glass.GlassBottomSheetDefaults
 import top.yukonga.miuix.kmp.glass.GlassCardDefaults
 import top.yukonga.miuix.kmp.glass.GlassDropdownPopup
 import top.yukonga.miuix.kmp.glass.GlassIconButton
+import top.yukonga.miuix.kmp.glass.GlassPopupDefaults
 import top.yukonga.miuix.kmp.glass.GlassPopupItem
 import top.yukonga.miuix.kmp.glass.GlassPopupSizing
+import top.yukonga.miuix.kmp.glass.glassPanel
 import top.yukonga.miuix.kmp.glass.glassPopupAnchorValue
 import top.yukonga.miuix.kmp.glass.rememberGlassPopupAnchor
 import top.yukonga.miuix.kmp.layout.SheetMotion
+import top.yukonga.miuix.kmp.material.GlassShadows
+import top.yukonga.miuix.kmp.material.GlassShape
 import top.yukonga.miuix.kmp.material.isRuntimeShaderSupported
+import top.yukonga.miuix.kmp.squircle.squircleSurface
 import top.yukonga.miuix.kmp.overlay.OverlayBottomSheet
 import top.yukonga.miuix.kmp.popup.OverlayDropdownPopup
 import top.yukonga.miuix.kmp.symbol.VariableSymbol
@@ -355,5 +365,47 @@ fun AdaptiveOverlayDropdownPreference(
                 }
             }
         }
+    }
+}
+
+/**
+ * 与 Miuix `OverlayListPopup` / `GlassPopup` 保持完全一致的双主题悬浮容器样式。
+ * - Glass 模式：采样 [backdrop] + `GlassPopupDefaults` 材质、高光描边、阴影与 Squircle 圆角；
+ * - 普通 Miuix 模式：`surfaceContainer` 底色 + 柔和阴影 + Squircle 圆角。
+ */
+@Composable
+fun Modifier.adaptiveFloatingSurface(
+    cornerRadius: Dp,
+    backdrop: Backdrop? = LocalAppBackdrop.current,
+    blurEnabled: Boolean = LocalBlurEnabled.current,
+    shadowElevation: Dp = 8.dp,
+): Modifier {
+    val glassStyle = LocalGlassStyle.current
+    return if (glassStyle) {
+        val glassShape = remember(cornerRadius) { GlassShape(cornerRadius) }
+        val rawBackdrop = backdrop ?: LocalAppBackdrop.current
+        val isBlurActive = blurEnabled && isRuntimeShaderSupported() && rawBackdrop != null
+        this.glassPanel(
+            backdrop = if (isBlurActive) rawBackdrop else null,
+            shape = glassShape,
+            material = GlassPopupDefaults.material(),
+            stroke = GlassPopupDefaults.stroke(),
+            shadow = GlassShadows.Regular,
+            shading = false,
+            fallback = Modifier.background(GlassPopupDefaults.containerColor()),
+        )
+    } else {
+        val roundedShape = remember(cornerRadius) { RoundedCornerShape(cornerRadius) }
+        this
+            .shadow(
+                elevation = shadowElevation,
+                shape = roundedShape,
+                ambientColor = Color.Black.copy(alpha = 0.08f),
+                spotColor = Color.Black.copy(alpha = 0.12f),
+            )
+            .squircleSurface(
+                color = MiuixTheme.colorScheme.surfaceContainer,
+                cornerRadius = cornerRadius,
+            )
     }
 }

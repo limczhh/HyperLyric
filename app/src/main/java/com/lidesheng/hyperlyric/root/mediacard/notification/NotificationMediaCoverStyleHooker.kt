@@ -8,17 +8,17 @@ import android.view.ViewGroup
 import android.widget.ImageButton
 import android.widget.ImageView
 import com.lidesheng.hyperlyric.common.RootConstants
+import com.lidesheng.hyperlyric.common.media.layout.MediaSeamlessRole
 import com.lidesheng.hyperlyric.root.HookRuntimeContext
 import com.lidesheng.hyperlyric.root.mediacard.MediaCardRuntimeConfig
 import com.lidesheng.hyperlyric.root.mediacard.MediaCoverRotationController
+import com.lidesheng.hyperlyric.root.mediacard.engine.MediaCardContainerLayoutEngine
 import com.lidesheng.hyperlyric.root.mediacard.notification.aod.NotificationMediaFullAodAnimatedHeightHook
 import com.lidesheng.hyperlyric.root.mediacard.notification.aod.NotificationMediaFullAodHook
 import com.lidesheng.hyperlyric.root.mediacard.notification.background.NotificationMediaBackgroundController
-import com.lidesheng.hyperlyric.root.mediacard.notification.layout.NotificationMediaLayoutController
-import com.lidesheng.hyperlyric.root.mediacard.notification.layout.NotificationMediaLayoutResourceIds
-import com.lidesheng.hyperlyric.root.mediacard.notification.layout.miui.NotificationMediaMiuiStyle
-import com.lidesheng.hyperlyric.root.mediacard.notification.layout.oneui.NotificationMediaOneUiStyle
-import com.lidesheng.hyperlyric.root.mediacard.notification.layout.pixel.NotificationMediaPixelStyle
+import com.lidesheng.hyperlyric.root.mediacard.notification.accessory.NotificationMediaMiuiStyle
+import com.lidesheng.hyperlyric.root.mediacard.notification.accessory.NotificationMediaOneUiStyle
+import com.lidesheng.hyperlyric.root.mediacard.notification.accessory.NotificationMediaPixelStyle
 import com.lidesheng.hyperlyric.root.mediacard.notification.style.NotificationMediaCoverStyler
 import com.lidesheng.hyperlyric.root.mediacard.notification.style.NotificationMediaForegroundStyler
 import com.lidesheng.hyperlyric.root.utils.HookLogger
@@ -36,7 +36,8 @@ import kotlin.math.roundToInt
 object NotificationMediaCoverStyleHooker {
     private const val TAG = "NotificationMediaCoverStyleHooker"
 
-    private lateinit var runtimeConfig: MediaCardRuntimeConfig.Snapshot
+    private val runtimeConfig: MediaCardRuntimeConfig.Snapshot
+        get() = MediaCardRuntimeConfig.current
 
     private val hookedClassLoaders = Collections.synchronizedSet(
         Collections.newSetFromMap(WeakHashMap<ClassLoader, Boolean>())
@@ -56,21 +57,22 @@ object NotificationMediaCoverStyleHooker {
     fun hook(xposedModule: XposedModule, classLoader: ClassLoader) {
         if (!hookedClassLoaders.add(classLoader)) return
 
-        if (!::runtimeConfig.isInitialized) {
-            runtimeConfig = MediaCardRuntimeConfig.current
-        }
-
         val api = resolveApi(classLoader) ?: run {
             hookedClassLoaders.remove(classLoader)
             return
         }
         NotificationMediaForegroundStyler.setAppliedListener { controller ->
-            if (
-                runtimeConfig.notification.layoutStyle ==
-                    RootConstants.NOTIFICATION_MEDIA_LAYOUT_STYLE_MIUI ||
-                runtimeConfig.notification.layoutStyle ==
-                    RootConstants.NOTIFICATION_MEDIA_LAYOUT_STYLE_ONEUI
-            ) {
+            val cfg = runtimeConfig.notification
+            val spec = cfg.effectiveLayoutSpec
+            val aodSpec = runtimeConfig.alwaysOnDisplay.customLayoutSpec
+            val needsAppNameColor =
+                cfg.layoutStyle == RootConstants.NOTIFICATION_MEDIA_LAYOUT_STYLE_MIUI ||
+                    cfg.layoutStyle == RootConstants.NOTIFICATION_MEDIA_LAYOUT_STYLE_ONEUI ||
+                    spec.appName.visible ||
+                    spec.seamlessRole == MediaSeamlessRole.APP_IDENTITY ||
+                    (aodSpec?.appName?.visible == true) ||
+                    (aodSpec?.seamlessRole == MediaSeamlessRole.APP_IDENTITY)
+            if (needsAppNameColor) {
                 runCatching { refreshAppNameColor(controller) }
                     .onFailure { HookLogger.e(TAG, "刷新媒体卡片应用名称颜色失败", it) }
             }
@@ -131,9 +133,6 @@ object NotificationMediaCoverStyleHooker {
                         method.parameterCount == 1 &&
                         method.parameterTypes[0] == Int::class.javaPrimitiveType
 
-            NotificationMediaHostClasses.LAYOUT_CONTROLLER ->
-                method.name in listOf("loadLayout\$1", "loadLayout") && method.parameterCount == 0
-
             else -> false
         }
     }
@@ -145,6 +144,12 @@ object NotificationMediaCoverStyleHooker {
             NotificationMediaHostClasses.VIEW_CONTROLLER -> when (method.name) {
                 "onFullAodStateChanged" -> NotificationMediaFullAodHook(
                     keepExpanded = ::shouldKeepExpandedInFullAod,
+                    onStateChanged = { controller, inFullAod ->
+                        val api = resolveApi(controller.javaClass.classLoader) ?: return@NotificationMediaFullAodHook
+                        val holder = api.getHolder(controller) ?: return@NotificationMediaFullAodHook
+                        val player = api.getPlayer(holder) ?: return@NotificationMediaFullAodHook
+                        MediaCardContainerLayoutEngine.updateFullAodState(player, inFullAod)
+                    },
                     onApplied = { controller -> applyStyle(controller, null) },
                     onFailure = { error ->
                         HookLogger.e(TAG, "应用通知中心 Full AOD 媒体样式失败", error)
@@ -159,7 +164,6 @@ object NotificationMediaCoverStyleHooker {
                 NotificationMediaFullAodAnimatedHeightHook(
                     keepExpanded = ::shouldKeepExpandedInFullAod
                 )
-            NotificationMediaHostClasses.LAYOUT_CONTROLLER -> LayoutLoadHook()
             else -> null
         }
     }
@@ -167,22 +171,36 @@ object NotificationMediaCoverStyleHooker {
     private fun isHookRequired(method: Method): Boolean {
         if (!runtimeConfig.enabled) return false
         val config = runtimeConfig.notification
+        val aodSpec = runtimeConfig.alwaysOnDisplay.customLayoutSpec
+        val spec = config.effectiveLayoutSpec
+        val hasAccessoryCapability =
+            spec.appName.visible ||
+                spec.appIcon.visible ||
+                spec.seamlessRole == MediaSeamlessRole.APP_ICON ||
+                spec.seamlessRole == MediaSeamlessRole.APP_IDENTITY ||
+                spec.action4AsDeviceSwitch ||
+                (aodSpec?.appName?.visible == true) ||
+                (aodSpec?.appIcon?.visible == true) ||
+                (aodSpec?.seamlessRole == MediaSeamlessRole.APP_ICON) ||
+                (aodSpec?.seamlessRole == MediaSeamlessRole.APP_IDENTITY) ||
+                (aodSpec?.action4AsDeviceSwitch == true)
+        val managedLayout = MediaCardContainerLayoutEngine.shouldManageNotification()
         return when (method.declaringClass.name) {
             NotificationMediaHostClasses.VIEW_CONTROLLER -> when (method.name) {
                 "attach", "bindMediaData" ->
-                    config.coverStyle != RootConstants.NOTIFICATION_MEDIA_COVER_STYLE_DEFAULT ||
-                            config.layoutStyle != RootConstants.NOTIFICATION_MEDIA_LAYOUT_STYLE_SYSTEM ||
-                            config.hideTime ||
-                            config.hideCustomActions
+                    managedLayout ||
+                            config.coverStyle != RootConstants.NOTIFICATION_MEDIA_COVER_STYLE_DEFAULT ||
+                            config.layoutStyle != RootConstants.NOTIFICATION_MEDIA_LAYOUT_STYLE_SYSTEM
                 "detach" ->
-                    config.coverStyle ==
-                            RootConstants.NOTIFICATION_MEDIA_COVER_STYLE_ROTATING_CIRCLE ||
+                    hasAccessoryCapability ||
+                            config.coverStyle ==
+                                RootConstants.NOTIFICATION_MEDIA_COVER_STYLE_ROTATING_CIRCLE ||
                             config.layoutStyle == RootConstants.NOTIFICATION_MEDIA_LAYOUT_STYLE_COLOROS ||
                             config.layoutStyle == RootConstants.NOTIFICATION_MEDIA_LAYOUT_STYLE_ONEUI ||
                             config.layoutStyle == RootConstants.NOTIFICATION_MEDIA_LAYOUT_STYLE_MIUI ||
                             config.layoutStyle == RootConstants.NOTIFICATION_MEDIA_LAYOUT_STYLE_PIXEL
                 "setSeamless" ->
-                    config.hideDeviceSwitch ||
+                    hasAccessoryCapability ||
                         config.layoutStyle == RootConstants.NOTIFICATION_MEDIA_LAYOUT_STYLE_COLOROS ||
                         config.layoutStyle == RootConstants.NOTIFICATION_MEDIA_LAYOUT_STYLE_ONEUI ||
                         config.layoutStyle == RootConstants.NOTIFICATION_MEDIA_LAYOUT_STYLE_PIXEL ||
@@ -190,49 +208,31 @@ object NotificationMediaCoverStyleHooker {
                             RootConstants.NOTIFICATION_MEDIA_BACKGROUND_STYLE_DEFAULT ||
                         config.ambientFlowMode !=
                             RootConstants.NOTIFICATION_MEDIA_AMBIENT_FLOW_MODE_DISABLED
-                "onFullAodStateChanged" -> shouldKeepExpandedInFullAod()
+                "onFullAodStateChanged" ->
+                    managedLayout || runtimeConfig.alwaysOnDisplay.hasCustomLayoutSpec || shouldKeepExpandedInFullAod()
                 "updateForegroundColors" ->
-                    config.layoutStyle == RootConstants.NOTIFICATION_MEDIA_LAYOUT_STYLE_MIUI ||
+                    hasAccessoryCapability ||
+                        config.layoutStyle == RootConstants.NOTIFICATION_MEDIA_LAYOUT_STYLE_MIUI ||
                         config.layoutStyle == RootConstants.NOTIFICATION_MEDIA_LAYOUT_STYLE_ONEUI ||
                         config.layoutStyle == RootConstants.NOTIFICATION_MEDIA_LAYOUT_STYLE_PIXEL
                 else -> false
             }
 
             NotificationMediaHostClasses.ACTION_BUTTON_UTILS ->
-                config.hideCustomActions ||
+                managedLayout ||
+                    MediaCardContainerLayoutEngine.shouldManageIsland(null) ||
                     config.layoutStyle == RootConstants.NOTIFICATION_MEDIA_LAYOUT_STYLE_ONEUI ||
                     config.layoutStyle == RootConstants.NOTIFICATION_MEDIA_LAYOUT_STYLE_MIUI ||
                     config.layoutStyle == RootConstants.NOTIFICATION_MEDIA_LAYOUT_STYLE_PIXEL
-            NotificationMediaHostClasses.MEDIA_HEADER_VIEW -> shouldKeepExpandedInFullAod()
-            NotificationMediaHostClasses.LAYOUT_CONTROLLER -> needsConstraintLayout(config)
+            NotificationMediaHostClasses.MEDIA_HEADER_VIEW ->
+                managedLayout || runtimeConfig.alwaysOnDisplay.hasCustomLayoutSpec || shouldKeepExpandedInFullAod()
             else -> false
         }
-    }
-
-    private fun needsConstraintLayout(config: MediaCardRuntimeConfig.Notification): Boolean {
-        return config.layoutStyle != RootConstants.NOTIFICATION_MEDIA_LAYOUT_STYLE_SYSTEM ||
-                config.coverStyle == RootConstants.NOTIFICATION_MEDIA_COVER_STYLE_HIDDEN ||
-                config.hideCoverSource ||
-                config.hideDeviceSwitch ||
-                config.hideCustomActions ||
-                config.hideTime ||
-                config.actionAlignLeft ||
-                config.actionOrder != RootConstants.NOTIFICATION_MEDIA_ACTION_ORDER_DEFAULT
     }
 
     private class ControllerHook(private val methodName: String) : Hooker {
         override fun intercept(chain: Chain): Any? {
             val controller = chain.thisObject ?: return chain.proceed()
-            if (
-                methodName == "setSeamless" &&
-                runtimeConfig.notification.hideDeviceSwitch &&
-                    runtimeConfig.notification.layoutStyle !=
-                    RootConstants.NOTIFICATION_MEDIA_LAYOUT_STYLE_COLOROS &&
-                    runtimeConfig.notification.layoutStyle !=
-                    RootConstants.NOTIFICATION_MEDIA_LAYOUT_STYLE_ONEUI
-            ) {
-                return null
-            }
             if (methodName == "detach") {
                 boundSessionIdentities.remove(controller)
                 cleanupStyle(controller)
@@ -263,24 +263,20 @@ object NotificationMediaCoverStyleHooker {
                     applyStyle(controller, boundMediaData)
                 }.onFailure { HookLogger.e(TAG, "应用通知中心媒体卡片样式失败", it) }
             }
+            val activeSpec = runtimeConfig.notification.effectiveLayoutSpec
             if (methodName == "setSeamless" &&
-                runtimeConfig.notification.layoutStyle ==
-                RootConstants.NOTIFICATION_MEDIA_LAYOUT_STYLE_COLOROS
+                (activeSpec.seamlessRole == MediaSeamlessRole.APP_ICON || activeSpec.action4AsDeviceSwitch)
             ) {
                 runCatching { applyColorOsAppIcon(controller) }
                     .onFailure { HookLogger.e(TAG, "应用 ColorOS 媒体卡片应用图标失败", it) }
             }
             if (methodName == "setSeamless" &&
-                runtimeConfig.notification.layoutStyle ==
-                RootConstants.NOTIFICATION_MEDIA_LAYOUT_STYLE_ONEUI
+                activeSpec.seamlessRole == MediaSeamlessRole.APP_IDENTITY
             ) {
                 runCatching { applyOneUiStyle(controller) }
                     .onFailure { HookLogger.e(TAG, "应用 One UI 媒体卡片应用身份失败", it) }
             }
-            if (methodName == "setSeamless" &&
-                runtimeConfig.notification.layoutStyle ==
-                RootConstants.NOTIFICATION_MEDIA_LAYOUT_STYLE_PIXEL
-            ) {
+            if (methodName == "setSeamless" && activeSpec.appIcon.visible) {
                 runCatching { refreshPixelAppIcon(controller) }
                     .onFailure { HookLogger.e(TAG, "刷新 Pixel 媒体卡片应用图标失败", it) }
             }
@@ -290,19 +286,15 @@ object NotificationMediaCoverStyleHooker {
             }
             if (
                 methodName == "updateForegroundColors" &&
-                    (runtimeConfig.notification.layoutStyle ==
-                        RootConstants.NOTIFICATION_MEDIA_LAYOUT_STYLE_MIUI ||
-                        runtimeConfig.notification.layoutStyle ==
-                            RootConstants.NOTIFICATION_MEDIA_LAYOUT_STYLE_ONEUI ||
-                        runtimeConfig.notification.layoutStyle ==
-                            RootConstants.NOTIFICATION_MEDIA_LAYOUT_STYLE_PIXEL)
+                    (activeSpec.appName.visible ||
+                        activeSpec.seamlessRole == MediaSeamlessRole.APP_IDENTITY ||
+                        activeSpec.appIcon.visible)
             ) {
                 runCatching {
-                    if (runtimeConfig.notification.layoutStyle ==
-                        RootConstants.NOTIFICATION_MEDIA_LAYOUT_STYLE_PIXEL
-                    ) {
+                    if (activeSpec.appIcon.visible) {
                         refreshPixelAppIcon(controller)
-                    } else {
+                    }
+                    if (activeSpec.appName.visible || activeSpec.seamlessRole == MediaSeamlessRole.APP_IDENTITY) {
                         refreshAppNameColor(controller)
                     }
                 }.onFailure { HookLogger.e(TAG, "刷新媒体卡片应用身份失败", it) }
@@ -323,32 +315,29 @@ object NotificationMediaCoverStyleHooker {
             if (!shouldApplyActionButtonStyle()) return result
             (chain.args.firstOrNull() as? ImageButton)?.let { button ->
                 when {
-                    button.isColorOsDeviceSwitch() -> applyColorOsDeviceSwitchForButton(button)
+                    button.isColorOsDeviceSwitch() -> {
+                        applyColorOsDeviceSwitchForButton(button)
+                        MediaCardContainerLayoutEngine.applyActionIconScaleIfManaged(button)
+                    }
+
+                    MediaCardContainerLayoutEngine.isManagedPlayer(button.parent as? View) -> {
+                        MediaCardContainerLayoutEngine.applyActionIconScaleIfManaged(button)
+                    }
+
                     runtimeConfig.notification.layoutStyle ==
                             RootConstants.NOTIFICATION_MEDIA_LAYOUT_STYLE_ONEUI -> {
                         NotificationMediaOneUiStyle.applyActionButton(button)
-                        if (runtimeConfig.notification.hideCustomActions) {
-                            applyCustomActionVisibility(button)
-                        }
                     }
 
                     runtimeConfig.notification.layoutStyle ==
                             RootConstants.NOTIFICATION_MEDIA_LAYOUT_STYLE_MIUI -> {
                         NotificationMediaMiuiStyle.applyActionButton(button)
-                        if (runtimeConfig.notification.hideCustomActions) {
-                            applyCustomActionVisibility(button)
-                        }
                     }
 
                     runtimeConfig.notification.layoutStyle ==
                             RootConstants.NOTIFICATION_MEDIA_LAYOUT_STYLE_PIXEL -> {
                         NotificationMediaPixelStyle.applyActionButton(button)
-                        if (runtimeConfig.notification.hideCustomActions) {
-                            applyCustomActionVisibility(button)
-                        }
                     }
-
-                    else -> applyCustomActionVisibility(button)
                 }
             }
             return result
@@ -357,35 +346,32 @@ object NotificationMediaCoverStyleHooker {
 
     private fun shouldApplyActionButtonStyle(): Boolean {
         val config = runtimeConfig.notification
-        return config.hideCustomActions ||
+        return MediaCardContainerLayoutEngine.shouldManageNotification() ||
+                MediaCardContainerLayoutEngine.shouldManageIsland(null) ||
                 config.layoutStyle == RootConstants.NOTIFICATION_MEDIA_LAYOUT_STYLE_ONEUI ||
                 config.layoutStyle == RootConstants.NOTIFICATION_MEDIA_LAYOUT_STYLE_MIUI ||
                 config.layoutStyle == RootConstants.NOTIFICATION_MEDIA_LAYOUT_STYLE_PIXEL
     }
 
-    private class LayoutLoadHook : Hooker {
-        override fun intercept(chain: Chain): Any? {
-            val result = chain.proceed()
-            val controller = chain.thisObject ?: return result
-            runCatching {
-                resolveApi(controller.javaClass.classLoader)?.let { api ->
-                    applyLoadedLayout(api, controller)
-                }
-            }.onFailure { HookLogger.e(TAG, "应用通知中心媒体卡片约束失败", it) }
-            return result
-        }
-    }
-
     private fun applyStyle(controller: Any, mediaData: Any?) {
         val api = resolveApi(controller.javaClass.classLoader) ?: return
         val holder = api.getHolder(controller) ?: return
+        val player = api.getPlayer(holder)
+        if (player != null) {
+            MediaCardContainerLayoutEngine.attachNotificationPlayer(player)
+            val currentMediaData = api.getMediaData(controller) ?: mediaData
+            MediaCardContainerLayoutEngine.updatePlaybackState(player, api.isPlaying(currentMediaData))
+        }
         val albumView = api.getAlbumView(holder)
         val albumImage = api.getAlbumImage(holder)
         val config = runtimeConfig.notification
         val layoutStyle = config.layoutStyle
+        val spec = config.effectiveLayoutSpec
+        val managedLayout = MediaCardContainerLayoutEngine.isManagedPlayer(player)
 
         api.getSeekBar(holder)?.let { seekBar ->
             if (
+                managedLayout ||
                 layoutStyle == RootConstants.NOTIFICATION_MEDIA_LAYOUT_STYLE_IOS ||
                     layoutStyle == RootConstants.NOTIFICATION_MEDIA_LAYOUT_STYLE_COLOROS ||
                     layoutStyle == RootConstants.NOTIFICATION_MEDIA_LAYOUT_STYLE_ONEUI ||
@@ -394,39 +380,39 @@ object NotificationMediaCoverStyleHooker {
             ) {
                 api.removeSeekBarTrackInset(seekBar)
             }
-            if (
-                layoutStyle == RootConstants.NOTIFICATION_MEDIA_LAYOUT_STYLE_COLOROS ||
-                    layoutStyle == RootConstants.NOTIFICATION_MEDIA_LAYOUT_STYLE_ONEUI ||
-                    layoutStyle == RootConstants.NOTIFICATION_MEDIA_LAYOUT_STYLE_PIXEL
-            ) {
-                applyExpandedMediaSeekBarPadding(seekBar)
-            } else if (layoutStyle == RootConstants.NOTIFICATION_MEDIA_LAYOUT_STYLE_MIUI) {
-                applyMiuiMediaSeekBarPadding(seekBar)
+            if (!managedLayout) {
+                if (
+                    layoutStyle == RootConstants.NOTIFICATION_MEDIA_LAYOUT_STYLE_COLOROS ||
+                        layoutStyle == RootConstants.NOTIFICATION_MEDIA_LAYOUT_STYLE_ONEUI ||
+                        layoutStyle == RootConstants.NOTIFICATION_MEDIA_LAYOUT_STYLE_PIXEL
+                ) {
+                    applyExpandedMediaSeekBarPadding(seekBar)
+                } else if (layoutStyle == RootConstants.NOTIFICATION_MEDIA_LAYOUT_STYLE_MIUI) {
+                    applyMiuiMediaSeekBarPadding(seekBar)
+                }
             }
         }
-        if (layoutStyle == RootConstants.NOTIFICATION_MEDIA_LAYOUT_STYLE_COLOROS) {
-            applyColorOsTimeAlignment(api, holder)
+        if (spec.seamlessRole == MediaSeamlessRole.APP_ICON) {
+            if (!managedLayout) applyColorOsTimeAlignment(api, holder)
             applyColorOsAppIcon(api, controller, holder)
-        } else if (layoutStyle == RootConstants.NOTIFICATION_MEDIA_LAYOUT_STYLE_ONEUI) {
+        } else if (spec.action4AsDeviceSwitch) {
+            applyColorOsDeviceSwitch(api, holder)
+        }
+        if (spec.seamlessRole == MediaSeamlessRole.APP_IDENTITY) {
             NotificationMediaOneUiStyle.apply(api, controller, holder, mediaData)
-        } else if (layoutStyle == RootConstants.NOTIFICATION_MEDIA_LAYOUT_STYLE_MIUI) {
+        }
+        if (spec.appName.visible) {
             NotificationMediaMiuiStyle.apply(api, controller, holder, mediaData)
-        } else if (layoutStyle == RootConstants.NOTIFICATION_MEDIA_LAYOUT_STYLE_PIXEL) {
+        }
+        if (spec.appIcon.visible) {
             NotificationMediaPixelStyle.apply(api, controller, holder, mediaData)
         }
-        if (config.hideTime || layoutStyle == RootConstants.NOTIFICATION_MEDIA_LAYOUT_STYLE_PIXEL) {
+        if (!spec.elapsedTime.visible && !spec.totalTime.visible) {
             api.getElapsedTimeView(holder)?.visibility = View.GONE
             api.getTotalTimeView(holder)?.visibility = View.GONE
         }
-        if (config.hideCustomActions) {
-            api.getActionButtons(holder).forEach(::applyCustomActionVisibility)
-        }
 
-        if (
-            layoutStyle == RootConstants.NOTIFICATION_MEDIA_LAYOUT_STYLE_ONEUI ||
-                layoutStyle == RootConstants.NOTIFICATION_MEDIA_LAYOUT_STYLE_MIUI ||
-                layoutStyle == RootConstants.NOTIFICATION_MEDIA_LAYOUT_STYLE_PIXEL
-        ) {
+        if (!spec.albumArt.visible) {
             MediaCoverRotationController.detach(albumImage)
             albumView.visibility = View.GONE
         } else when (config.coverStyle) {
@@ -514,12 +500,12 @@ object NotificationMediaCoverStyleHooker {
     private fun refreshAppNameColor(controller: Any) {
         val api = resolveApi(controller.javaClass.classLoader) ?: return
         val holder = api.getHolder(controller) ?: return
-        when (runtimeConfig.notification.layoutStyle) {
-            RootConstants.NOTIFICATION_MEDIA_LAYOUT_STYLE_MIUI ->
-                NotificationMediaMiuiStyle.refreshAppNameColor(api, holder)
-
-            RootConstants.NOTIFICATION_MEDIA_LAYOUT_STYLE_ONEUI ->
-                NotificationMediaOneUiStyle.refreshAppNameColor(api, holder)
+        val spec = runtimeConfig.notification.effectiveLayoutSpec
+        if (spec.appName.visible) {
+            NotificationMediaMiuiStyle.refreshAppNameColor(api, holder)
+        }
+        if (spec.seamlessRole == MediaSeamlessRole.APP_IDENTITY) {
+            NotificationMediaOneUiStyle.refreshAppNameColor(api, holder)
         }
     }
 
@@ -531,10 +517,6 @@ object NotificationMediaCoverStyleHooker {
 
     private fun applyColorOsDeviceSwitch(api: NotificationMediaHostApi, holder: Any) {
         val action4 = api.getAction4(holder) ?: return
-        if (runtimeConfig.notification.hideDeviceSwitch) {
-            colorOsDeviceSwitchSources.remove(action4)
-            return
-        }
         val sourceIcon = api.getSeamlessIcon(holder) ?: return
         colorOsDeviceSwitchSources[action4] = sourceIcon
         applyColorOsDeviceSwitch(action4, sourceIcon)
@@ -573,50 +555,13 @@ object NotificationMediaCoverStyleHooker {
         MediaCoverRotationController.detach(api.getAlbumImage(holder))
     }
 
-    private fun applyCustomActionVisibility(button: ImageButton) {
-        if (button.isColorOsDeviceSwitch()) {
-            button.visibility = View.VISIBLE
-            return
-        }
-        if (button.isCustomActionSlot()) button.visibility = View.INVISIBLE
-    }
-
     private fun ImageButton.isColorOsDeviceSwitch(): Boolean {
         return runCatching {
-            runtimeConfig.notification.layoutStyle ==
-                    RootConstants.NOTIFICATION_MEDIA_LAYOUT_STYLE_COLOROS &&
-                    !runtimeConfig.notification.hideDeviceSwitch &&
+            val cfg = runtimeConfig.notification
+            cfg.effectiveLayoutSpec.action4AsDeviceSwitch &&
                     resources.getResourceEntryName(id) == "action4" &&
                     colorOsDeviceSwitchSources.containsKey(this)
         }.getOrDefault(false)
-    }
-
-    private fun ImageButton.isCustomActionSlot(): Boolean {
-        return runCatching {
-            val name = resources.getResourceEntryName(id)
-            name == "action0" || name == "action4"
-        }.getOrDefault(false)
-    }
-
-    private fun applyLoadedLayout(api: NotificationMediaHostApi, controller: Any) {
-        val config = runtimeConfig.notification
-        val normalLayout = api.getNormalLayout(controller) ?: return
-        val context = api.getLayoutContext(controller)
-        NotificationMediaLayoutController.apply(
-            bridge = api,
-            normalLayout = normalLayout,
-            normalAlbumLayout = api.getNormalAlbumLayout(controller),
-            ids = NotificationMediaLayoutResourceIds.from(context),
-            context = context,
-            layoutStyle = config.layoutStyle,
-            coverStyle = config.coverStyle,
-            hideSource = config.hideCoverSource,
-            hideDevice = config.hideDeviceSwitch,
-            hideCustomActions = config.hideCustomActions,
-            hideTime = config.hideTime,
-            actionsLeftAligned = config.actionAlignLeft,
-            actionsOrder = config.actionOrder
-        )
     }
 
     private data class ColorOsAppIconState(
@@ -667,18 +612,8 @@ object NotificationMediaCoverStyleHooker {
 
     internal fun shouldKeepExpandedInFullAod(): Boolean {
         if (!runtimeConfig.enabled) return false
-        val notification = runtimeConfig.notification
-        return notification.layoutStyle ==
-                RootConstants.NOTIFICATION_MEDIA_LAYOUT_STYLE_IOS ||
-                notification.layoutStyle ==
-                RootConstants.NOTIFICATION_MEDIA_LAYOUT_STYLE_COLOROS ||
-                notification.layoutStyle ==
-                RootConstants.NOTIFICATION_MEDIA_LAYOUT_STYLE_ONEUI ||
-                notification.layoutStyle ==
-                RootConstants.NOTIFICATION_MEDIA_LAYOUT_STYLE_MIUI ||
-                notification.layoutStyle ==
-                RootConstants.NOTIFICATION_MEDIA_LAYOUT_STYLE_PIXEL ||
-                runtimeConfig.alwaysOnDisplay.disableMediaCardCollapsing
+        return runtimeConfig.alwaysOnDisplay.hasCustomLayoutSpec ||
+            runtimeConfig.alwaysOnDisplay.disableMediaCardCollapsing
     }
 
     private fun resolveApi(classLoader: ClassLoader?): NotificationMediaHostApi? {

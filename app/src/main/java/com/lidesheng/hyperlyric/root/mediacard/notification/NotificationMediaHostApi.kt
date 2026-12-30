@@ -8,9 +8,8 @@ import android.view.ViewGroup
 import android.widget.ImageButton
 import android.widget.ImageView
 import android.widget.TextView
-import com.lidesheng.hyperlyric.root.mediacard.notification.layout.NotificationMediaConstraintBridge
 import com.lidesheng.hyperlyric.root.mediacard.progress.MediaProgressStyleHooker
-import com.lidesheng.hyperlyric.root.mediacard.progress.view.SquigglySeekBar
+import com.lidesheng.hyperlyric.common.media.progress.SquigglySeekBar
 import java.lang.reflect.Field
 import java.lang.reflect.Method
 
@@ -63,23 +62,7 @@ internal class NotificationMediaHostApi private constructor(
     private val mediaDataAppNameField: Field?,
     private val mediaDataAppIconField: Field?,
     private val mediaDataUserIdField: Field?,
-    private val layoutContextField: Field,
-    private val normalLayoutField: Field,
-    private val normalAlbumLayoutField: Field,
-    private val setVisibilityMethod: Method,
-    private val setGoneMarginMethod: Method,
-    private val connectMethod: Method,
-    private val setMarginMethod: Method,
-    private val setHorizontalChainStyleMethod: Method?,
-    private val clearMethod: Method?,
-    private val constrainWidthMethod: Method?,
-    private val constrainHeightMethod: Method?
-) : NotificationMediaConstraintBridge {
-    override val supportsFullLayout: Boolean
-        get() = clearMethod != null &&
-                constrainWidthMethod != null &&
-                constrainHeightMethod != null
-
+) {
     fun getHolder(controller: Any): Any? = holderField.get(controller)
 
     fun getMediaData(controller: Any): Any? = controllerMediaDataField.get(controller)
@@ -185,12 +168,6 @@ internal class NotificationMediaHostApi private constructor(
     fun getTotalTimeView(holder: Any): TextView? =
         totalTimeViewField?.get(holder) as? TextView
 
-    fun getLayoutContext(controller: Any): Context = layoutContextField.get(controller) as Context
-
-    fun getNormalLayout(controller: Any): Any? = normalLayoutField.get(controller)
-
-    fun getNormalAlbumLayout(controller: Any): Any? = normalAlbumLayoutField.get(controller)
-
     fun removeSeekBarTrackInset(seekBar: View) {
         if (seekBar is SquigglySeekBar) return
         val paddingField = seekBarPaddingOffsetField ?: return
@@ -263,51 +240,10 @@ internal class NotificationMediaHostApi private constructor(
         return null
     }
 
-    override fun setVisibility(layout: Any, viewId: Int, visibility: Int) {
-        setVisibilityMethod.invoke(layout, viewId, visibility)
-    }
-
-    override fun setGoneMargin(layout: Any, viewId: Int, side: Int, margin: Int) {
-        setGoneMarginMethod.invoke(layout, viewId, side, margin)
-    }
-
-    override fun connect(
-        layout: Any,
-        startId: Int,
-        startSide: Int,
-        endId: Int,
-        endSide: Int
-    ) {
-        connectMethod.invoke(layout, startId, startSide, endId, endSide)
-    }
-
-    override fun setMargin(layout: Any, viewId: Int, side: Int, margin: Int) {
-        setMarginMethod.invoke(layout, viewId, side, margin)
-    }
-
-    override fun setHorizontalChainStyle(layout: Any, viewId: Int, chainStyle: Int) {
-        setHorizontalChainStyleMethod?.invoke(layout, viewId, chainStyle)
-    }
-
-    override fun clear(layout: Any, viewId: Int, side: Int) {
-        requireNotNull(clearMethod).invoke(layout, viewId, side)
-    }
-
-    override fun constrainWidth(layout: Any, viewId: Int, width: Int) {
-        requireNotNull(constrainWidthMethod).invoke(layout, viewId, width)
-    }
-
-    override fun constrainHeight(layout: Any, viewId: Int, height: Int) {
-        requireNotNull(constrainHeightMethod).invoke(layout, viewId, height)
-    }
-
     companion object {
         fun create(classLoader: ClassLoader): NotificationMediaHostApi {
             val viewControllerClass = classLoader.loadClass(
                 NotificationMediaHostClasses.VIEW_CONTROLLER
-            )
-            val layoutControllerClass = classLoader.loadClass(
-                NotificationMediaHostClasses.LAYOUT_CONTROLLER
             )
             val holderClass = classLoader.loadClass(NotificationMediaHostClasses.HOLDER)
             val mediaDataClass = classLoader.loadClass(NotificationMediaHostClasses.MEDIA_DATA)
@@ -334,9 +270,6 @@ internal class NotificationMediaHostApi private constructor(
                         Int::class.javaPrimitiveType
                     ).apply { isAccessible = true }
             }.getOrNull()
-            val constraintSetClass = classLoader.loadClass(
-                "androidx.constraintlayout.widget.ConstraintSet"
-            )
 
             val attach = viewControllerClass.getDeclaredMethod(
                 "attach",
@@ -361,11 +294,6 @@ internal class NotificationMediaHostApi private constructor(
                 "setSeamless",
                 mediaDataClass
             ).apply { isAccessible = true }
-            val loadLayout = listOf("loadLayout\$1", "loadLayout").firstNotNullOfOrNull { name ->
-                layoutControllerClass.declaredMethods.firstOrNull {
-                    it.name == name && it.parameterCount == 0
-                }
-            }?.apply { isAccessible = true } ?: error("Native media loadLayout unavailable")
             val seekBarField = runCatching {
                 holderClass.getDeclaredField("seekBar").apply { isAccessible = true }
             }.getOrNull()
@@ -393,7 +321,7 @@ internal class NotificationMediaHostApi private constructor(
                     semanticActionMethod,
                     commonActionMethod,
                     setAnimateHeight
-                ) + loadLayout,
+                ),
                 holderField = viewControllerClass.getDeclaredField("holder").apply {
                     isAccessible = true
                 },
@@ -480,66 +408,6 @@ internal class NotificationMediaHostApi private constructor(
                     mediaDataClass.getDeclaredField("userId").apply {
                         isAccessible = true
                     }
-                }.getOrNull(),
-                layoutContextField = layoutControllerClass.getDeclaredField("context").apply {
-                    isAccessible = true
-                },
-                normalLayoutField = layoutControllerClass.getDeclaredField("normalLayout")
-                    .apply { isAccessible = true },
-                normalAlbumLayoutField = layoutControllerClass.getDeclaredField(
-                    "normalAlbumLayout"
-                ).apply { isAccessible = true },
-                setVisibilityMethod = constraintSetClass.getDeclaredMethod(
-                    "setVisibility",
-                    Int::class.javaPrimitiveType,
-                    Int::class.javaPrimitiveType
-                ).apply { isAccessible = true },
-                setGoneMarginMethod = constraintSetClass.getDeclaredMethod(
-                    "setGoneMargin",
-                    Int::class.javaPrimitiveType,
-                    Int::class.javaPrimitiveType,
-                    Int::class.javaPrimitiveType
-                ).apply { isAccessible = true },
-                connectMethod = constraintSetClass.getDeclaredMethod(
-                    "connect",
-                    Int::class.javaPrimitiveType,
-                    Int::class.javaPrimitiveType,
-                    Int::class.javaPrimitiveType,
-                    Int::class.javaPrimitiveType
-                ).apply { isAccessible = true },
-                setMarginMethod = constraintSetClass.getDeclaredMethod(
-                    "setMargin",
-                    Int::class.javaPrimitiveType,
-                    Int::class.javaPrimitiveType,
-                    Int::class.javaPrimitiveType
-                ).apply { isAccessible = true },
-                setHorizontalChainStyleMethod = runCatching {
-                    constraintSetClass.getDeclaredMethod(
-                        "setHorizontalChainStyle",
-                        Int::class.javaPrimitiveType,
-                        Int::class.javaPrimitiveType
-                    ).apply { isAccessible = true }
-                }.getOrNull(),
-                clearMethod = runCatching {
-                    constraintSetClass.getDeclaredMethod(
-                        "clear",
-                        Int::class.javaPrimitiveType,
-                        Int::class.javaPrimitiveType
-                    ).apply { isAccessible = true }
-                }.getOrNull(),
-                constrainWidthMethod = runCatching {
-                    constraintSetClass.getDeclaredMethod(
-                        "constrainWidth",
-                        Int::class.javaPrimitiveType,
-                        Int::class.javaPrimitiveType
-                    ).apply { isAccessible = true }
-                }.getOrNull(),
-                constrainHeightMethod = runCatching {
-                    constraintSetClass.getDeclaredMethod(
-                        "constrainHeight",
-                        Int::class.javaPrimitiveType,
-                        Int::class.javaPrimitiveType
-                    ).apply { isAccessible = true }
                 }.getOrNull()
             )
         }

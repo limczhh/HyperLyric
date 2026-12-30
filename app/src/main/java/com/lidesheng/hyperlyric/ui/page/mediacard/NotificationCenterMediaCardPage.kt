@@ -1,7 +1,12 @@
 package com.lidesheng.hyperlyric.ui.page.mediacard
 
+import com.lidesheng.hyperlyric.ui.page.mediacard.editor.MediaCardLayoutPresetDialogs
+
+import com.lidesheng.hyperlyric.ui.page.mediacard.editor.rememberMediaCardLayoutPresetController
+
 import com.lidesheng.hyperlyric.ui.utils.pageContentPadding
 import android.content.Context
+import android.content.SharedPreferences
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -13,6 +18,7 @@ import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -33,6 +39,9 @@ import com.lidesheng.hyperlyric.R
 import com.lidesheng.hyperlyric.common.PrefsBridge
 import com.lidesheng.hyperlyric.common.RootConstants
 import com.lidesheng.hyperlyric.common.UIConstants
+import com.lidesheng.hyperlyric.common.media.layout.MediaCardLayoutSpec
+import com.lidesheng.hyperlyric.common.media.layout.MediaCardLayoutSpecCodec
+import com.lidesheng.hyperlyric.ui.page.mediacard.preview.MediaPreviewCard
 import com.lidesheng.hyperlyric.utils.ShellUtils
 import com.lidesheng.hyperlyric.ui.component.dialog.SimpleDialog
 import com.lidesheng.hyperlyric.ui.navigation.LocalNavigator
@@ -70,6 +79,9 @@ fun NotificationCenterMediaCardPage() {
     val navigator = LocalNavigator.current
     val prefs = remember {
         context.getSharedPreferences(UIConstants.PREF_NAME, Context.MODE_PRIVATE)
+    }
+    val geekUi = remember {
+        prefs.getBoolean(UIConstants.KEY_GEEK_MODE, UIConstants.DEFAULT_GEEK_MODE)
     }
 
     var notificationAmbientFlowMode by remember {
@@ -175,14 +187,6 @@ fun NotificationCenterMediaCardPage() {
             )
         )
     }
-    var hideNotificationDeviceSwitch by remember {
-        mutableStateOf(
-            prefs.getBoolean(
-                RootConstants.KEY_HOOK_NOTIFICATION_MEDIA_HIDE_DEVICE_SWITCH,
-                RootConstants.DEFAULT_HOOK_NOTIFICATION_MEDIA_HIDE_DEVICE_SWITCH
-            )
-        )
-    }
     var disableNotificationCoverFlip by remember {
         mutableStateOf(
             prefs.getBoolean(
@@ -191,32 +195,15 @@ fun NotificationCenterMediaCardPage() {
             )
         )
     }
-    var hideNotificationCustomActions by remember {
-        mutableStateOf(
-            prefs.getBoolean(
-                RootConstants.KEY_HOOK_NOTIFICATION_MEDIA_HIDE_CUSTOM_ACTIONS,
-                RootConstants.DEFAULT_HOOK_NOTIFICATION_MEDIA_HIDE_CUSTOM_ACTIONS
-            )
+    val storedNotificationProgressStyle = remember(prefs) {
+        prefs.getInt(
+            RootConstants.KEY_HOOK_NOTIFICATION_MEDIA_PROGRESS_STYLE,
+            RootConstants.DEFAULT_HOOK_NOTIFICATION_MEDIA_PROGRESS_STYLE
         )
     }
-    var hideNotificationTime by remember {
-        mutableStateOf(
-            prefs.getBoolean(
-                RootConstants.KEY_HOOK_NOTIFICATION_MEDIA_HIDE_TIME,
-                RootConstants.DEFAULT_HOOK_NOTIFICATION_MEDIA_HIDE_TIME
-            )
-        )
-    }
-    val storedNotificationProgressStyle = prefs.getInt(
-        RootConstants.KEY_HOOK_NOTIFICATION_MEDIA_PROGRESS_STYLE,
-        RootConstants.DEFAULT_HOOK_NOTIFICATION_MEDIA_PROGRESS_STYLE
-    )
     var notificationProgressStyle by remember {
         mutableIntStateOf(
-            if (
-                storedNotificationProgressStyle ==
-                RootConstants.NOTIFICATION_MEDIA_PROGRESS_STYLE_WAVE
-            ) {
+            if (storedNotificationProgressStyle == RootConstants.NOTIFICATION_MEDIA_PROGRESS_STYLE_WAVE) {
                 RootConstants.NOTIFICATION_MEDIA_PROGRESS_STYLE_WAVE
             } else {
                 RootConstants.NOTIFICATION_MEDIA_PROGRESS_STYLE_DEFAULT
@@ -273,6 +260,13 @@ fun NotificationCenterMediaCardPage() {
                 ?: RootConstants.DEFAULT_HOOK_NOTIFICATION_MEDIA_LAYOUT_STYLE
         )
     }
+    var notificationCustomLayoutSpec by remember {
+        mutableStateOf(
+            MediaCardLayoutSpecCodec.decode(
+                prefs.getString(RootConstants.KEY_HOOK_NOTIFICATION_MEDIA_LAYOUT_SPEC, null)
+            )
+        )
+    }
     var notificationLayoutPromptDismissed by remember {
         mutableStateOf(
             prefs.getBoolean("hide_notification_media_layout_prompt", false)
@@ -296,6 +290,63 @@ fun NotificationCenterMediaCardPage() {
     val snackbarHostState = remember { SnackbarHostState() }
     var showRestartDialog by remember { mutableStateOf(false) }
 
+    DisposableEffect(prefs) {
+        val listener = SharedPreferences.OnSharedPreferenceChangeListener { _, key ->
+            if (key == RootConstants.KEY_HOOK_NOTIFICATION_MEDIA_LAYOUT_SPEC) {
+                notificationCustomLayoutSpec = MediaCardLayoutSpecCodec.decode(
+                    prefs.getString(RootConstants.KEY_HOOK_NOTIFICATION_MEDIA_LAYOUT_SPEC, null)
+                )
+            }
+        }
+        prefs.registerOnSharedPreferenceChangeListener(listener)
+        onDispose {
+            prefs.unregisterOnSharedPreferenceChangeListener(listener)
+        }
+    }
+
+    fun applyNotificationCustomSpec(spec: MediaCardLayoutSpec) {
+        val clamped = spec.clamped()
+        notificationCustomLayoutSpec = clamped
+        val encoded = MediaCardLayoutSpecCodec.encode(clamped)
+        prefs.edit {
+            putString(RootConstants.KEY_HOOK_NOTIFICATION_MEDIA_LAYOUT_SPEC, encoded)
+        }
+        PrefsBridge.putString(RootConstants.KEY_HOOK_NOTIFICATION_MEDIA_LAYOUT_SPEC, encoded)
+    }
+
+    fun clearNotificationCustomSpec(showToast: Boolean = true) {
+        notificationCustomLayoutSpec = null
+        prefs.edit {
+            putString(RootConstants.KEY_HOOK_NOTIFICATION_MEDIA_LAYOUT_SPEC, "")
+        }
+        PrefsBridge.putString(RootConstants.KEY_HOOK_NOTIFICATION_MEDIA_LAYOUT_SPEC, "")
+        if (showToast) {
+            coroutineScope.launch {
+                snackbarHostState.showSnackbar(
+                    message = context.getString(R.string.toast_media_layout_tuning_reset),
+                    duration = SnackbarDuration.Custom(1800L)
+                )
+            }
+        }
+    }
+
+    val layoutPresetController = rememberMediaCardLayoutPresetController(
+        prefs = prefs,
+        presetsPrefKey = UIConstants.KEY_NOTIFICATION_MEDIA_LAYOUT_PRESETS,
+        activePresetPrefKey = UIConstants.KEY_NOTIFICATION_MEDIA_LAYOUT_ACTIVE_PRESET_ID,
+        isIsland = false,
+        onApplyCustomSpec = ::applyNotificationCustomSpec,
+        onClearCustomSpec = { clearNotificationCustomSpec(showToast = true) },
+        onOpenEditorPage = { editPresetId ->
+            navigator.navigate(
+                Route.MediaCardLayoutEditor(
+                    isIsland = false,
+                    editPresetId = editPresetId,
+                )
+            )
+        },
+    )
+
     val backgroundListState = rememberLazyListState()
     val elementListState = rememberLazyListState()
     val layoutListState = rememberLazyListState()
@@ -306,9 +357,8 @@ fun NotificationCenterMediaCardPage() {
         "mcn_bg_style", "mcn_bg_theme", "mcn_ambient_flow", "mcn_remove_flow_pause",
         "mcn_soft_tone", "mcn_color_anim", "mcn_bg_blur", "mcn_auto_invert" -> 0
         "mcn_cover_style", "mcn_hide_source", "mcn_hide_shadow", "mcn_disable_flip",
-        "mcn_hide_device", "mcn_hide_actions", "mcn_hide_time", "mcn_progress_style",
-        "mcn_progress_glow", "mcn_thumb_style" -> 1
-        "mcn_layout_style", "mcn_align_left", "mcn_action_order" -> 2
+        "mcn_progress_style", "mcn_progress_glow", "mcn_thumb_style" -> 1
+        "mcn_layout_style", "mcn_align_left", "mcn_action_order", "mcn_layout_custom" -> 2
         else -> pagerState.currentPage
     }
     val highlightTargetListState = when (highlightTargetPage) {
@@ -322,6 +372,7 @@ fun NotificationCenterMediaCardPage() {
         itemIndexForSetting = { id ->
             when (id) {
                 "mcn_align_left", "mcn_action_order" -> 2
+                "mcn_layout_custom" -> 3
                 else -> 0
             }
         },
@@ -344,6 +395,7 @@ fun NotificationCenterMediaCardPage() {
                     notificationBackgroundStyle != RootConstants.NOTIFICATION_MEDIA_BACKGROUND_STYLE_BLURRED_COVER
                 "mcn_auto_invert" ->
                     notificationBackgroundStyle != RootConstants.NOTIFICATION_MEDIA_BACKGROUND_STYLE_LINEAR_GRADIENT
+                "mcn_layout_custom" -> !geekUi
                 else -> false
             }
         },
@@ -397,25 +449,30 @@ fun NotificationCenterMediaCardPage() {
                                     coverStyle = notificationCoverStyle,
                                     hideCoverSource = hideNotificationCoverSource,
                                     disableCoverFlip = disableNotificationCoverFlip,
-                                    hideDeviceSwitch = hideNotificationDeviceSwitch,
-                                    hideCustomActions = hideNotificationCustomActions,
-                                    hideTime = hideNotificationTime,
                                     actionOrder = notificationActionOrder,
                                     actionAlignLeft = notificationActionAlignLeft,
+                                    layoutStyle = notificationLayoutStyle,
+                                    customLayoutSpec = if (geekUi) notificationCustomLayoutSpec else null,
+                                    isIslandPreview = false,
                                     cardTheme = notificationCardTheme,
                                     backgroundStyle = notificationBackgroundStyle,
                                     backgroundBlur = notificationBackgroundBlur,
+                                    backgroundColorAnimation = notificationBackgroundColorAnimation,
+                                    backgroundAutoInvert = notificationBackgroundAutoInvert,
                                     softCoverTone = notificationSoftCoverTone,
                                     ambientFlowMode = notificationAmbientFlowMode,
+                                    removeAmbientFlowOnPause = notificationRemoveAmbientFlowOnPause,
                                     waveProgress =
                                         notificationProgressStyle ==
                                             RootConstants.NOTIFICATION_MEDIA_PROGRESS_STYLE_WAVE,
+                                    progressHeadGlow = notificationProgressHeadGlow,
                                     verticalProgressThumb =
                                         notificationThumbStyle ==
                                             RootConstants.NOTIFICATION_MEDIA_THUMB_STYLE_VERTICAL,
                                     hideProgressThumb =
                                         notificationThumbStyle ==
-                                            RootConstants.NOTIFICATION_MEDIA_THUMB_STYLE_HIDDEN
+                                            RootConstants.NOTIFICATION_MEDIA_THUMB_STYLE_HIDDEN,
+                                    backdrop = backdrop
                                 )
                             }
                             AdaptiveTabRow(
@@ -448,8 +505,6 @@ fun NotificationCenterMediaCardPage() {
                     1 -> elementListState
                     else -> layoutListState
                 }
-                val topPadding = innerPadding.calculateTopPadding()
-                val bottomPadding = innerPadding.calculateBottomPadding()
                 val contentPadding = pageContentPadding(innerPadding, extraBottom = 16.dp)
                 ProvideSearchHighlight(if (page == highlightTargetPage) highlight else null) {
                 LazyColumn(
@@ -638,48 +693,6 @@ fun NotificationCenterMediaCardPage() {
                                         disable
                                     )
                                 },
-                                hideDeviceSwitch = hideNotificationDeviceSwitch,
-                                onHideDeviceSwitchChange = { hide ->
-                                    hideNotificationDeviceSwitch = hide
-                                    prefs.edit {
-                                        putBoolean(
-                                            RootConstants.KEY_HOOK_NOTIFICATION_MEDIA_HIDE_DEVICE_SWITCH,
-                                            hide
-                                        )
-                                    }
-                                    PrefsBridge.putBoolean(
-                                        RootConstants.KEY_HOOK_NOTIFICATION_MEDIA_HIDE_DEVICE_SWITCH,
-                                        hide
-                                    )
-                                },
-                                hideCustomActions = hideNotificationCustomActions,
-                                onHideCustomActionsChange = { hide ->
-                                    hideNotificationCustomActions = hide
-                                    prefs.edit {
-                                        putBoolean(
-                                            RootConstants.KEY_HOOK_NOTIFICATION_MEDIA_HIDE_CUSTOM_ACTIONS,
-                                            hide
-                                        )
-                                    }
-                                    PrefsBridge.putBoolean(
-                                        RootConstants.KEY_HOOK_NOTIFICATION_MEDIA_HIDE_CUSTOM_ACTIONS,
-                                        hide
-                                    )
-                                },
-                                hideTime = hideNotificationTime,
-                                onHideTimeChange = { hide ->
-                                    hideNotificationTime = hide
-                                    prefs.edit {
-                                        putBoolean(
-                                            RootConstants.KEY_HOOK_NOTIFICATION_MEDIA_HIDE_TIME,
-                                            hide
-                                        )
-                                    }
-                                    PrefsBridge.putBoolean(
-                                        RootConstants.KEY_HOOK_NOTIFICATION_MEDIA_HIDE_TIME,
-                                        hide
-                                    )
-                                },
                                 progressStyle = notificationProgressStyle,
                                 onProgressStyleChange = { style ->
                                     notificationProgressStyle = style
@@ -729,6 +742,10 @@ fun NotificationCenterMediaCardPage() {
                             notificationCenterMediaLayoutSection(
                                 layoutStyle = notificationLayoutStyle,
                                 onLayoutStyleChange = { style ->
+                                    layoutPresetController.clearActivePreset()
+                                    if (notificationCustomLayoutSpec != null) {
+                                        clearNotificationCustomSpec(showToast = false)
+                                    }
                                     notificationLayoutStyle = style
                                     prefs.edit {
                                         putInt(
@@ -741,6 +758,10 @@ fun NotificationCenterMediaCardPage() {
                                         style
                                     )
                                 },
+                                geekUi = geekUi,
+                                hasCustomSpec = geekUi && notificationCustomLayoutSpec != null,
+                                onSelectCustomStyle = { layoutPresetController.selectCustomStyle() },
+                                layoutPresetController = layoutPresetController,
                                 layoutPromptDismissed = notificationLayoutPromptDismissed,
                                 onLayoutPromptDismissed = {
                                     notificationLayoutPromptDismissed = true
@@ -787,6 +808,10 @@ fun NotificationCenterMediaCardPage() {
             }
         }
     }
+
+    MediaCardLayoutPresetDialogs(
+        controller = layoutPresetController,
+    )
 
     SimpleDialog(
         show = showRestartDialog,

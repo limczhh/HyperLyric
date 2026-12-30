@@ -15,10 +15,11 @@ import com.lidesheng.hyperlyric.root.managedHook
 import com.lidesheng.hyperlyric.root.mediacard.MediaCardConfigurationRefreshHooker
 import com.lidesheng.hyperlyric.root.mediacard.MediaCardElementBehaviorHooker
 import com.lidesheng.hyperlyric.root.mediacard.MediaCardRuntimeConfig
+import com.lidesheng.hyperlyric.root.mediacard.engine.MediaCardContainerLayoutEngine
 import com.lidesheng.hyperlyric.root.mediacard.progress.MediaProgressStyleHooker
 import com.lidesheng.hyperlyric.root.mediacard.controlcenter.ControlCenterMediaLayoutHooker
 import com.lidesheng.hyperlyric.root.mediacard.island.IslandExpandedMediaAmbientFlowHooker
-import com.lidesheng.hyperlyric.root.mediacard.island.layout.IslandExpandedMediaLayoutHooker
+import com.lidesheng.hyperlyric.root.mediacard.island.IslandExpandedMediaLayoutHooker
 import com.lidesheng.hyperlyric.root.mediacard.island.switcher.IslandMediaSessionCoordinator
 import com.lidesheng.hyperlyric.root.mediacard.notification.NotificationMediaAmbientFlowHooker
 import com.lidesheng.hyperlyric.root.mediacard.notification.NotificationMediaCoverStyleHooker
@@ -49,6 +50,7 @@ internal object SystemUiHookInstaller {
     ) {
         ControlCenterMediaLayoutHooker.hook(module, classLoader, prefs)
         MediaCardRuntimeConfig.load(prefs)
+        MediaCardContainerLayoutEngine.install(module, classLoader)
         IslandMediaSessionCoordinator.hook(module, classLoader)
         MediaCardConfigurationRefreshHooker.hook(module, classLoader)
         MediaProgressStyleHooker.hook(module, classLoader)

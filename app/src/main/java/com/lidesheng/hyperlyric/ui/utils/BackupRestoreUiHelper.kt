@@ -25,11 +25,11 @@ class BackupRestoreHelper(
 ) {
     fun launchBackup() {
         val dateTime = LocalDateTime.now().format(DateTimeFormatter.ofPattern("yyyyMMdd_HHmm"))
-        backupLauncher.launch("hyperlyric_backup_$dateTime.json")
+        backupLauncher.launch("hyperlyric_backup_$dateTime.zip")
     }
 
     fun launchRestore() {
-        restoreLauncher.launch(arrayOf("application/json"))
+        restoreLauncher.launch(arrayOf("application/zip", "application/json", "*/*"))
     }
 }
 
@@ -46,15 +46,16 @@ fun rememberBackupRestoreHelper(snackbarHostState: SnackbarHostState): BackupRes
     val msgRestoreFailed = stringResource(R.string.toast_restore_failed)
 
     val backupLauncher = rememberLauncherForActivityResult(
-        contract = ActivityResultContracts.CreateDocument("application/json"),
+        contract = ActivityResultContracts.CreateDocument("application/zip"),
         onResult = { uri ->
             if (uri == null) return@rememberLauncherForActivityResult
             coroutineScope.launch {
                 try {
-                    val jsonBytes = BackupRestoreManager.buildBackupJson(context).toByteArray(Charsets.UTF_8)
                     withContext(Dispatchers.IO) {
-                        context.contentResolver.openOutputStream(uri)?.use {
-                            it.write(jsonBytes)
+                        val out = context.contentResolver.openOutputStream(uri)
+                            ?: throw java.io.IOException("Unable to open output stream")
+                        out.use {
+                            BackupRestoreManager.writeBackupZip(context, it)
                             it.flush()
                         }
                     }

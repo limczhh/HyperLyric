@@ -5,16 +5,9 @@ import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.graphics.Color
-import android.graphics.ColorMatrix
-import android.graphics.ColorMatrixColorFilter
 import android.graphics.HardwareRenderer
-import android.graphics.LinearGradient
-import android.graphics.Matrix
-import android.graphics.Paint
 import android.graphics.PixelFormat
-import android.graphics.RadialGradient
 import android.graphics.Rect
-import android.graphics.RectF
 import android.graphics.RenderEffect
 import android.graphics.RenderNode
 import android.graphics.Shader
@@ -24,16 +17,12 @@ import android.hardware.HardwareBuffer
 import android.media.ImageReader
 import android.util.LruCache
 import androidx.core.graphics.createBitmap
-import androidx.core.graphics.scale
 import com.lidesheng.hyperlyric.common.RootConstants
 import com.lidesheng.hyperlyric.common.color.ColorExtractor
-import com.lidesheng.hyperlyric.root.mediacard.background.MediaFlowTone
-import com.lidesheng.hyperlyric.root.mediacard.background.MediaSoftArtworkFactory
-import com.lidesheng.hyperlyric.root.mediacard.background.MediaSoftPaletteExtractor
-import com.lidesheng.hyperlyric.root.mediacard.style.MediaCardForegroundColorSource
-import kotlin.math.max
-import kotlin.math.min
-import kotlin.random.Random
+import com.lidesheng.hyperlyric.common.media.background.MediaBackgroundBitmapRenderer
+import com.lidesheng.hyperlyric.common.media.background.MediaFlowTone
+import com.lidesheng.hyperlyric.common.media.background.MediaSoftArtworkFactory
+import com.lidesheng.hyperlyric.root.mediacard.shared.MediaCardForegroundColorSource
 
 internal data class NotificationMediaColorConfig(
     /** Tone measured from the final rendered background bitmap. */
@@ -151,7 +140,7 @@ internal class NotificationMediaBackgroundRenderer(
     ): RenderedNotificationMediaBackground? {
         if (closed || width <= 0 || height <= 0) return null
         val source = artwork.toBitmapSafe() ?: return null
-        val fingerprint = source.fingerprint()
+        val fingerprint = MediaBackgroundBitmapRenderer.fingerprint(source)
         val darkMode = context.resources.configuration.uiMode and 0x30 == 0x20
         val cacheKey = RenderCacheKey(
             fingerprint,
@@ -173,17 +162,56 @@ internal class NotificationMediaBackgroundRenderer(
         }
         val baseColors = colorConfig(style, profile, autoInvert, softCoverTone)
         val result = when (style) {
-            1 -> renderCoverArt(source, baseColors, darkMode, fingerprint, width, height)
-            2 -> renderBlurredCover(source, baseColors, blurAmount, width, height)
-            3 -> renderRadialGradient(source, baseColors, width, height)
-            4 -> renderLinearGradient(source, baseColors, width, height)
-            5 -> renderSoftCover(source, profile.rawColors, softCoverTone, width, height, context.resources.configuration.densityDpi)
+            1 -> MediaBackgroundBitmapRenderer.renderCoverArt(
+                artwork = source,
+                backgroundStart = baseColors.backgroundStart,
+                darkMode = darkMode,
+                seed = (fingerprint xor (fingerprint ushr 32)).toInt(),
+                width = width,
+                height = height,
+                blur = { bmp, radius -> bmp.hardwareBlur(radius) }
+            )
+
+            2 -> MediaBackgroundBitmapRenderer.renderBlurredCover(
+                artwork = source,
+                backgroundStart = baseColors.backgroundStart,
+                backgroundEnd = baseColors.backgroundEnd,
+                blurAmount = blurAmount,
+                width = width,
+                height = height,
+                blur = { bmp, radius -> bmp.hardwareBlur(radius) }
+            )
+
+            3 -> MediaBackgroundBitmapRenderer.renderRadialGradient(
+                artwork = source,
+                backgroundStart = baseColors.backgroundStart,
+                backgroundEnd = baseColors.backgroundEnd,
+                width = width,
+                height = height
+            )
+
+            4 -> MediaBackgroundBitmapRenderer.renderLinearGradient(
+                artwork = source,
+                backgroundStart = baseColors.backgroundStart,
+                width = width,
+                height = height
+            )
+
+            5 -> MediaBackgroundBitmapRenderer.renderSoftCover(
+                source = source,
+                rawColors = profile.rawColors,
+                softCoverTone = softCoverTone,
+                width = width,
+                height = height,
+                densityDpi = context.resources.configuration.densityDpi
+            )
+
             else -> null
         }
         source.recycle()
         result ?: return null
         val colors = NotificationMediaColorConfig(
-            backgroundIsDark = result.brightness() < 192f,
+            backgroundIsDark = MediaBackgroundBitmapRenderer.calculateBrightness(result) < 192f,
             foregroundSource = when (style) {
                 1 -> MediaCardForegroundColorSource.Monet(
                     primary = profile.palette.accent1[2]
@@ -243,7 +271,11 @@ internal class NotificationMediaBackgroundRenderer(
             }
 
             5 -> {
-                val tone = softCoverTone.toFlowTone()
+                val tone = if (softCoverTone == RootConstants.MEDIA_SOFT_COVER_TONE_LIGHT) {
+                    MediaFlowTone.LIGHT
+                } else {
+                    MediaFlowTone.DARK
+                }
                 val surface = MediaSoftArtworkFactory.appearance(tone).surface
                 BaseBackgroundColors(
                     backgroundStart = surface,
@@ -256,238 +288,6 @@ internal class NotificationMediaBackgroundRenderer(
                 backgroundEnd = Color.BLACK
             )
         }
-    }
-
-    private fun renderCoverArt(
-        artwork: Bitmap,
-        colors: BaseBackgroundColors,
-        darkMode: Boolean,
-        fingerprint: Long,
-        width: Int,
-        height: Int
-    ): Bitmap {
-        val tile = artwork.scaleOwned(132, 132)
-        val smallTile = tile.scaleOwned(66, 66)
-        val mosaic = createBitmap(264, 264)
-        val canvas = Canvas(mosaic)
-        val random = Random((fingerprint xor (fingerprint ushr 32)).toInt())
-        val positions = arrayOf(0f to 0f, 132f to 0f, 0f to 132f, 132f to 132f, 99f to 99f)
-        positions.forEachIndexed { index, position ->
-            val source = if (index < 4) tile else smallTile
-            val matrix = Matrix().apply {
-                postRotate(random.nextInt(4) * 90f, source.width / 2f, source.height / 2f)
-                postScale(
-                    if (random.nextBoolean()) -1f else 1f,
-                    if (random.nextBoolean()) -1f else 1f,
-                    source.width / 2f,
-                    source.height / 2f
-                )
-            }
-            val transformed = Bitmap.createBitmap(
-                source, 0, 0, source.width, source.height, matrix, true
-            )
-            canvas.drawBitmap(transformed, position.first, position.second, null)
-            if (transformed !== source) transformed.recycle()
-        }
-        tile.recycle()
-        smallTile.recycle()
-
-        val correction = when (mosaic.brightness()) {
-            in 0f..<50f -> 40f
-            in 50f..<100f -> 20f
-            in 100f..<200f -> -20f
-            else -> -40f
-        }
-        val colorMatrix = ColorMatrix(
-            floatArrayOf(
-                1f, 0f, 0f, 0f, correction,
-                0f, 1f, 0f, 0f, correction,
-                0f, 0f, 1f, 0f, correction,
-                0f, 0f, 0f, 1f, 0f
-            )
-        )
-        val corrected = createBitmap(mosaic.width, mosaic.height)
-        val correctedCanvas = Canvas(corrected)
-        correctedCanvas.drawBitmap(mosaic, 0f, 0f, Paint().apply {
-            colorFilter = ColorMatrixColorFilter(colorMatrix)
-        })
-        mosaic.recycle()
-        correctedCanvas.drawColor(colors.backgroundStart.withAlpha(111))
-        val overlay = if (darkMode) 0 else 248
-        correctedCanvas.drawColor(Color.argb(20, overlay, overlay, overlay))
-
-        val blurred = corrected.hardwareBlur(40f)
-        corrected.recycle()
-        val result = blurred.centerCrop(width, height)
-        blurred.recycle()
-        return result
-    }
-
-    private fun renderBlurredCover(
-        artwork: Bitmap,
-        colors: BaseBackgroundColors,
-        blurAmount: Int,
-        width: Int,
-        height: Int
-    ): Bitmap {
-        val base = createBitmap(artwork.width, artwork.height)
-        val canvas = Canvas(base)
-        canvas.drawColor(colors.backgroundStart)
-        canvas.drawBitmap(artwork, 0f, 0f, null)
-        canvas.drawCircleGradient(
-            colors.backgroundStart,
-            colors.backgroundEnd,
-            startAlpha = 64,
-            endAlpha = 255,
-            radiusScale = 1.0f
-        )
-        val blurred = base.hardwareBlur(height * blurAmount.coerceIn(1, 20) / 100f)
-        base.recycle()
-
-        val squareSize = max(blurred.width, blurred.height)
-        val square = createBitmap(squareSize, squareSize)
-        Canvas(square).apply {
-            drawColor(colors.backgroundStart)
-            drawBitmap(
-                blurred,
-                (squareSize - blurred.width) / 2f,
-                (squareSize - blurred.height) / 2f,
-                null
-            )
-        }
-        blurred.recycle()
-        val result = square.centerCrop(width, height)
-        square.recycle()
-        return result
-    }
-
-    private fun renderRadialGradient(
-        artwork: Bitmap,
-        colors: BaseBackgroundColors,
-        width: Int,
-        height: Int
-    ): Bitmap {
-        val squareSize = max(width, height)
-        val result = createBitmap(squareSize, squareSize)
-        val canvas = Canvas(result)
-        canvas.drawSquareArtwork(
-            artwork = artwork,
-            squareSize = squareSize,
-            fill = false,
-            backgroundColor = colors.backgroundEnd
-        )
-        canvas.drawCircleGradient(
-            colors.backgroundStart,
-            colors.backgroundEnd,
-            startAlpha = 64,
-            endAlpha = 255,
-            radiusScale = 1.0f
-        )
-        val cropped = result.centerCrop(width, height)
-        result.recycle()
-        return cropped
-    }
-
-    private fun renderLinearGradient(
-        artwork: Bitmap,
-        colors: BaseBackgroundColors,
-        width: Int,
-        height: Int
-    ): Bitmap {
-        val result = createBitmap(width, height)
-        val canvas = Canvas(result)
-        canvas.drawColor(colors.backgroundStart)
-        val coverSize = min(width, height)
-        val coverLeft = width - coverSize
-        val cover = artwork.centerCrop(coverSize, coverSize)
-        canvas.drawBitmap(cover, coverLeft.toFloat(), 0f, null)
-        cover.recycle()
-        val shader = LinearGradient(
-            coverLeft.toFloat(), 0f, width.toFloat(), 0f,
-            intArrayOf(
-                colors.backgroundStart,
-                colors.backgroundStart.withAlpha(51)
-            ),
-            null,
-            Shader.TileMode.CLAMP
-        )
-        canvas.drawRect(coverLeft.toFloat(), 0f, width.toFloat(), height.toFloat(), Paint().apply {
-            this.shader = shader
-        })
-        return result
-    }
-
-    private fun Canvas.drawSquareArtwork(
-        artwork: Bitmap,
-        squareSize: Int,
-        fill: Boolean,
-        backgroundColor: Int
-    ) {
-        drawColor(backgroundColor)
-        val scale = if (fill) {
-            max(squareSize / artwork.width.toFloat(), squareSize / artwork.height.toFloat())
-        } else {
-            min(squareSize / artwork.width.toFloat(), squareSize / artwork.height.toFloat())
-        }
-        val scaledWidth = artwork.width * scale
-        val scaledHeight = artwork.height * scale
-        val left = (squareSize - scaledWidth) / 2f
-        val top = (squareSize - scaledHeight) / 2f
-        drawBitmap(
-            artwork,
-            null,
-            RectF(left, top, left + scaledWidth, top + scaledHeight),
-            Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG)
-        )
-    }
-
-    private fun renderSoftCover(
-        source: Bitmap?,
-        rawColors: List<Int>,
-        softCoverTone: Int,
-        width: Int,
-        height: Int,
-        densityDpi: Int = 440
-    ): Bitmap {
-        val tone = softCoverTone.toFlowTone()
-        return if (source != null && !source.isRecycled) {
-            MediaSoftArtworkFactory.renderStatic(
-                source = source,
-                tone = tone,
-                width = width,
-                height = height,
-                densityDpi = densityDpi
-            )
-        } else {
-            MediaSoftArtworkFactory.renderStatic(
-                palette = MediaSoftPaletteExtractor.fromColors(rawColors),
-                tone = tone,
-                width = width,
-                height = height,
-                densityDpi = densityDpi
-            )
-        }
-    }
-
-    private fun Canvas.drawCircleGradient(
-        start: Int,
-        end: Int,
-        centerXFraction: Float = 0.5f,
-        centerYFraction: Float = 0.5f,
-        startAlpha: Int = 48,
-        endAlpha: Int = 235,
-        radiusScale: Float = 0.85f
-    ) {
-        val shader = RadialGradient(
-            width * centerXFraction,
-            height * centerYFraction,
-            max(width, height) * radiusScale,
-            intArrayOf(
-                start.withAlpha(startAlpha),
-                end.withAlpha(endAlpha)
-            ), null, Shader.TileMode.CLAMP
-        )
-        drawRect(0f, 0f, width.toFloat(), height.toFloat(), Paint().apply { this.shader = shader })
     }
 
     private fun artworkProfile(bitmap: Bitmap, fingerprint: Long): ArtworkProfile? {
@@ -506,7 +306,11 @@ internal class NotificationMediaBackgroundRenderer(
             )
         }
         val palette = monet.palette(wallpaperColors) ?: return null
-        val profile = ArtworkProfile(palette, bitmap.brightness(), extracted.toList())
+        val profile = ArtworkProfile(
+            palette,
+            MediaBackgroundBitmapRenderer.calculateBrightness(bitmap),
+            extracted.toList()
+        )
         synchronized(cacheLock) {
             if (!closed) profileCache.put(fingerprint, profile)
         }
@@ -554,56 +358,6 @@ internal class NotificationMediaBackgroundRenderer(
         }.getOrNull()
     }
 
-    private fun Bitmap.centerCrop(targetWidth: Int, targetHeight: Int): Bitmap {
-        val scale = max(targetWidth / width.toFloat(), targetHeight / height.toFloat())
-        val scaledWidth = (width * scale).toInt().coerceAtLeast(targetWidth)
-        val scaledHeight = (height * scale).toInt().coerceAtLeast(targetHeight)
-        val scaled = scale(scaledWidth, scaledHeight)
-        val result = Bitmap.createBitmap(
-            scaled,
-            (scaled.width - targetWidth) / 2,
-            (scaled.height - targetHeight) / 2,
-            targetWidth,
-            targetHeight
-        ).copy(Bitmap.Config.ARGB_8888, true)
-        if (scaled !== this) scaled.recycle()
-        return result
-    }
-
-    private fun Bitmap.scaleOwned(targetWidth: Int, targetHeight: Int): Bitmap {
-        val scaled = scale(targetWidth, targetHeight)
-        return if (scaled === this) copy(Bitmap.Config.ARGB_8888, true) else scaled
-    }
-
-    private fun Bitmap.brightness(): Float {
-        val step = 5
-        var total = 0f
-        var count = 0
-        for (x in 0 until width step step) {
-            for (y in 0 until height step step) {
-                val pixel = getPixel(x, y)
-                total += Color.red(pixel) * 0.299f +
-                        Color.green(pixel) * 0.587f + Color.blue(pixel) * 0.114f
-                count++
-            }
-        }
-        return if (count == 0) 0f else total / count
-    }
-
-    private fun Bitmap.fingerprint(): Long {
-        var hash = 1125899906842597L
-        hash = hash * 31 + width
-        hash = hash * 31 + height
-        val stepX = max(1, width / 16)
-        val stepY = max(1, height / 16)
-        for (x in 0 until width step stepX) {
-            for (y in 0 until height step stepY) {
-                hash = hash * 31 + getPixel(x, y).toLong()
-            }
-        }
-        return hash
-    }
-
     private fun Bitmap.hardwareBlur(radius: Float): Bitmap {
         val reader = ImageReader.newInstance(
             width, height, PixelFormat.RGBA_8888, 1,
@@ -641,17 +395,6 @@ internal class NotificationMediaBackgroundRenderer(
             reader.close()
         }
     }
-
-    private fun Int.withAlpha(alpha: Int): Int {
-        return this and 0x00ffffff or (alpha.coerceIn(0, 255) shl 24)
-    }
-
-    private fun Int.toFlowTone(): MediaFlowTone =
-        if (this == RootConstants.MEDIA_SOFT_COVER_TONE_LIGHT) {
-            MediaFlowTone.LIGHT
-        } else {
-            MediaFlowTone.DARK
-        }
 
     private data class ArtworkProfile(
         val palette: MonetPalette,

@@ -1,8 +1,14 @@
 package com.lidesheng.hyperlyric.root.mediacard
 
 import android.content.SharedPreferences
+import com.lidesheng.hyperlyric.common.GeekModePolicy
 import com.lidesheng.hyperlyric.common.RootConstants
+import com.lidesheng.hyperlyric.common.media.layout.MediaCardHost
+import com.lidesheng.hyperlyric.common.media.layout.MediaCardLayoutPresets
+import com.lidesheng.hyperlyric.common.media.layout.MediaCardLayoutSpec
+import com.lidesheng.hyperlyric.common.media.layout.MediaCardLayoutSpecCodec
 import com.lidesheng.hyperlyric.root.utils.HookLogger
+import kotlin.math.abs
 
 internal object MediaCardRuntimeConfig {
     @Volatile
@@ -60,19 +66,31 @@ internal object MediaCardRuntimeConfig {
     }
 
     data class AlwaysOnDisplay(
-        val disableMediaCardCollapsing: Boolean
+        val disableMediaCardCollapsing: Boolean,
+        val customLayoutSpec: MediaCardLayoutSpec? = null,
     ) {
+        val hasCustomLayoutSpec: Boolean
+            get() = customLayoutSpec != null
+
         companion object {
             fun defaults() = AlwaysOnDisplay(
                 disableMediaCardCollapsing =
-                    RootConstants.DEFAULT_HOOK_AOD_DISABLE_MEDIA_CARD_COLLAPSING
+                    RootConstants.DEFAULT_HOOK_AOD_DISABLE_MEDIA_CARD_COLLAPSING,
+                customLayoutSpec = null,
             )
 
             fun from(prefs: SharedPreferences) = AlwaysOnDisplay(
                 disableMediaCardCollapsing = prefs.getBoolean(
                     RootConstants.KEY_HOOK_AOD_DISABLE_MEDIA_CARD_COLLAPSING,
                     RootConstants.DEFAULT_HOOK_AOD_DISABLE_MEDIA_CARD_COLLAPSING
-                )
+                ),
+                customLayoutSpec = if (GeekModePolicy.isActive(prefs)) {
+                    MediaCardLayoutSpecCodec.decode(
+                        prefs.getString(RootConstants.KEY_HOOK_AOD_MEDIA_LAYOUT_SPEC, null)
+                    )
+                } else {
+                    null
+                },
             )
         }
     }
@@ -82,6 +100,7 @@ internal object MediaCardRuntimeConfig {
         val cardSwitcherMode: Int,
         val cardSwitcherMaxCount: Int,
         val layoutStyle: Int,
+        val customLayoutSpec: MediaCardLayoutSpec?,
         val ambientFlowMode: Int,
         val removeAmbientFlowOnPause: Boolean,
         val cardTheme: Int,
@@ -92,9 +111,6 @@ internal object MediaCardRuntimeConfig {
         val hideCoverSource: Boolean,
         val hideCoverShadow: Boolean,
         val disableCoverFlip: Boolean,
-        val hideDeviceSwitch: Boolean,
-        val hideCustomActions: Boolean,
-        val hideTime: Boolean,
         val actionAlignLeft: Boolean,
         val actionOrder: Int,
         val backgroundStyle: Int,
@@ -103,6 +119,19 @@ internal object MediaCardRuntimeConfig {
         val backgroundAutoInvert: Boolean,
         val softCoverTone: Int
     ) {
+        val hasCustomLayoutSpec: Boolean
+            get() = customLayoutSpec != null
+
+        val effectiveLayoutSpec: MediaCardLayoutSpec
+            get() = customLayoutSpec ?: MediaCardLayoutPresets.forStyle(
+                layoutStyle,
+                MediaCardHost.NOTIFICATION
+            )
+
+        val hasCustomCardHeight: Boolean
+            get() = customLayoutSpec != null &&
+                abs(customLayoutSpec.cardHeight - MediaCardHost.NOTIFICATION.defaultCardHeight) > 0.5f
+
         companion object {
             fun defaults() = Notification(
                 cardSwitcherEnabled =
@@ -112,6 +141,7 @@ internal object MediaCardRuntimeConfig {
                 cardSwitcherMaxCount =
                     RootConstants.DEFAULT_HOOK_NOTIFICATION_MEDIA_CARD_SWITCHER_MAX_COUNT,
                 layoutStyle = RootConstants.DEFAULT_HOOK_NOTIFICATION_MEDIA_LAYOUT_STYLE,
+                customLayoutSpec = null,
                 ambientFlowMode = RootConstants.DEFAULT_HOOK_NOTIFICATION_MEDIA_AMBIENT_FLOW_MODE,
                 removeAmbientFlowOnPause =
                     RootConstants.DEFAULT_HOOK_NOTIFICATION_MEDIA_REMOVE_AMBIENT_FLOW_ON_PAUSE,
@@ -126,10 +156,6 @@ internal object MediaCardRuntimeConfig {
                     RootConstants.DEFAULT_HOOK_NOTIFICATION_MEDIA_HIDE_COVER_SHADOW,
                 disableCoverFlip =
                     RootConstants.DEFAULT_HOOK_NOTIFICATION_MEDIA_DISABLE_COVER_FLIP,
-                hideDeviceSwitch = RootConstants.DEFAULT_HOOK_NOTIFICATION_MEDIA_HIDE_DEVICE_SWITCH,
-                hideCustomActions =
-                    RootConstants.DEFAULT_HOOK_NOTIFICATION_MEDIA_HIDE_CUSTOM_ACTIONS,
-                hideTime = RootConstants.DEFAULT_HOOK_NOTIFICATION_MEDIA_HIDE_TIME,
                 actionAlignLeft =
                     RootConstants.DEFAULT_HOOK_NOTIFICATION_MEDIA_ACTION_ALIGN_LEFT,
                 actionOrder = RootConstants.DEFAULT_HOOK_NOTIFICATION_MEDIA_ACTION_ORDER,
@@ -174,6 +200,13 @@ internal object MediaCardRuntimeConfig {
 
                         else -> RootConstants.NOTIFICATION_MEDIA_LAYOUT_STYLE_SYSTEM
                     }
+                },
+                customLayoutSpec = if (GeekModePolicy.isActive(prefs)) {
+                    MediaCardLayoutSpecCodec.decode(
+                        prefs.getString(RootConstants.KEY_HOOK_NOTIFICATION_MEDIA_LAYOUT_SPEC, null)
+                    )
+                } else {
+                    null
                 },
                 ambientFlowMode = prefs.getInt(
                     RootConstants.KEY_HOOK_NOTIFICATION_MEDIA_AMBIENT_FLOW_MODE,
@@ -236,18 +269,6 @@ internal object MediaCardRuntimeConfig {
                     RootConstants.KEY_HOOK_NOTIFICATION_MEDIA_DISABLE_COVER_FLIP,
                     RootConstants.DEFAULT_HOOK_NOTIFICATION_MEDIA_DISABLE_COVER_FLIP
                 ),
-                hideDeviceSwitch = prefs.getBoolean(
-                    RootConstants.KEY_HOOK_NOTIFICATION_MEDIA_HIDE_DEVICE_SWITCH,
-                    RootConstants.DEFAULT_HOOK_NOTIFICATION_MEDIA_HIDE_DEVICE_SWITCH
-                ),
-                hideCustomActions = prefs.getBoolean(
-                    RootConstants.KEY_HOOK_NOTIFICATION_MEDIA_HIDE_CUSTOM_ACTIONS,
-                    RootConstants.DEFAULT_HOOK_NOTIFICATION_MEDIA_HIDE_CUSTOM_ACTIONS
-                ),
-                hideTime = prefs.getBoolean(
-                    RootConstants.KEY_HOOK_NOTIFICATION_MEDIA_HIDE_TIME,
-                    RootConstants.DEFAULT_HOOK_NOTIFICATION_MEDIA_HIDE_TIME
-                ),
                 actionAlignLeft = prefs.getBoolean(
                     RootConstants.KEY_HOOK_NOTIFICATION_MEDIA_ACTION_ALIGN_LEFT,
                     RootConstants.DEFAULT_HOOK_NOTIFICATION_MEDIA_ACTION_ALIGN_LEFT
@@ -294,6 +315,7 @@ internal object MediaCardRuntimeConfig {
         val cardSwitcherMode: Int,
         val cardSwitcherMaxCount: Int,
         val layoutStyle: Int,
+        val customLayoutSpec: MediaCardLayoutSpec?,
         val ambientFlowMode: Int,
         val removeAmbientFlowOnPause: Boolean,
         val cardTheme: Int,
@@ -303,9 +325,6 @@ internal object MediaCardRuntimeConfig {
         val thumbStyle: Int,
         val hideCoverSource: Boolean,
         val disableCoverFlip: Boolean,
-        val hideDeviceSwitch: Boolean,
-        val hideCustomActions: Boolean,
-        val hideTime: Boolean,
         val actionAlignLeft: Boolean,
         val actionOrder: Int,
         val backgroundStyle: Int,
@@ -314,6 +333,19 @@ internal object MediaCardRuntimeConfig {
         val backgroundAutoInvert: Boolean,
         val softCoverTone: Int
     ) {
+        val hasCustomLayoutSpec: Boolean
+            get() = customLayoutSpec != null
+
+        val effectiveLayoutSpec: MediaCardLayoutSpec
+            get() = customLayoutSpec ?: MediaCardLayoutPresets.forStyle(
+                layoutStyle,
+                MediaCardHost.ISLAND_EXPANDED
+            )
+
+        val hasCustomCardHeight: Boolean
+            get() = customLayoutSpec != null &&
+                abs(customLayoutSpec.cardHeight - MediaCardHost.ISLAND_EXPANDED.defaultCardHeight) > 0.5f
+
         companion object {
             fun defaults() = IslandExpanded(
                 cardSwitcherEnabled =
@@ -323,6 +355,7 @@ internal object MediaCardRuntimeConfig {
                 cardSwitcherMaxCount =
                     RootConstants.DEFAULT_HOOK_ISLAND_MEDIA_CARD_SWITCHER_MAX_COUNT,
                 layoutStyle = RootConstants.DEFAULT_HOOK_ISLAND_EXPANDED_MEDIA_LAYOUT_STYLE,
+                customLayoutSpec = null,
                 ambientFlowMode =
                     RootConstants.DEFAULT_HOOK_ISLAND_EXPANDED_MEDIA_AMBIENT_FLOW_MODE,
                 removeAmbientFlowOnPause =
@@ -337,11 +370,6 @@ internal object MediaCardRuntimeConfig {
                     RootConstants.DEFAULT_HOOK_ISLAND_EXPANDED_MEDIA_HIDE_COVER_SOURCE,
                 disableCoverFlip =
                     RootConstants.DEFAULT_HOOK_ISLAND_EXPANDED_MEDIA_DISABLE_COVER_FLIP,
-                hideDeviceSwitch =
-                    RootConstants.DEFAULT_HOOK_ISLAND_EXPANDED_MEDIA_HIDE_DEVICE_SWITCH,
-                hideCustomActions =
-                    RootConstants.DEFAULT_HOOK_ISLAND_EXPANDED_MEDIA_HIDE_CUSTOM_ACTIONS,
-                hideTime = RootConstants.DEFAULT_HOOK_ISLAND_EXPANDED_MEDIA_HIDE_TIME,
                 actionAlignLeft =
                     RootConstants.DEFAULT_HOOK_ISLAND_EXPANDED_MEDIA_ACTION_ALIGN_LEFT,
                 actionOrder = RootConstants.DEFAULT_HOOK_ISLAND_EXPANDED_MEDIA_ACTION_ORDER,
@@ -387,6 +415,13 @@ internal object MediaCardRuntimeConfig {
 
                         else -> RootConstants.ISLAND_EXPANDED_MEDIA_LAYOUT_STYLE_SYSTEM
                     }
+                },
+                customLayoutSpec = if (GeekModePolicy.isActive(prefs)) {
+                    MediaCardLayoutSpecCodec.decode(
+                        prefs.getString(RootConstants.KEY_HOOK_ISLAND_EXPANDED_MEDIA_LAYOUT_SPEC, null)
+                    )
+                } else {
+                    null
                 },
                 ambientFlowMode = prefs.getInt(
                     RootConstants.KEY_HOOK_ISLAND_EXPANDED_MEDIA_AMBIENT_FLOW_MODE,
@@ -439,18 +474,6 @@ internal object MediaCardRuntimeConfig {
                     RootConstants.KEY_HOOK_ISLAND_EXPANDED_MEDIA_DISABLE_COVER_FLIP,
                     RootConstants.DEFAULT_HOOK_ISLAND_EXPANDED_MEDIA_DISABLE_COVER_FLIP
                 ),
-                hideDeviceSwitch = prefs.getBoolean(
-                    RootConstants.KEY_HOOK_ISLAND_EXPANDED_MEDIA_HIDE_DEVICE_SWITCH,
-                    RootConstants.DEFAULT_HOOK_ISLAND_EXPANDED_MEDIA_HIDE_DEVICE_SWITCH
-                ),
-                hideCustomActions = prefs.getBoolean(
-                    RootConstants.KEY_HOOK_ISLAND_EXPANDED_MEDIA_HIDE_CUSTOM_ACTIONS,
-                    RootConstants.DEFAULT_HOOK_ISLAND_EXPANDED_MEDIA_HIDE_CUSTOM_ACTIONS
-                ),
-                hideTime = prefs.getBoolean(
-                    RootConstants.KEY_HOOK_ISLAND_EXPANDED_MEDIA_HIDE_TIME,
-                    RootConstants.DEFAULT_HOOK_ISLAND_EXPANDED_MEDIA_HIDE_TIME
-                ),
                 actionAlignLeft = prefs.getBoolean(
                     RootConstants.KEY_HOOK_ISLAND_EXPANDED_MEDIA_ACTION_ALIGN_LEFT,
                     RootConstants.DEFAULT_HOOK_ISLAND_EXPANDED_MEDIA_ACTION_ALIGN_LEFT
@@ -493,14 +516,4 @@ internal object MediaCardRuntimeConfig {
     }
 
     private const val LEGACY_NOTIFICATION_MEDIA_PROGRESS_STYLE_GLOW = 2
-
-    private fun SharedPreferences.float(
-        key: String,
-        default: Float,
-        min: Float,
-        max: Float
-    ): Float = runCatching { getFloat(key, default) }
-        .recoverCatching { getInt(key, default.toInt()).toFloat() }
-        .getOrDefault(default)
-        .coerceIn(min, max)
 }

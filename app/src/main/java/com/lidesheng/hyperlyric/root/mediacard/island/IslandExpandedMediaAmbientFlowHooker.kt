@@ -18,41 +18,44 @@ import android.view.ViewGroup
 import android.widget.ImageView
 import android.widget.TextView
 import com.lidesheng.hyperlyric.common.RootConstants
+import com.lidesheng.hyperlyric.common.media.layout.MediaCardLayoutSpec
+import com.lidesheng.hyperlyric.common.media.layout.MediaSeamlessRole
 import com.lidesheng.hyperlyric.root.HookRuntimeContext
 import com.lidesheng.hyperlyric.root.island.effects.album.IslandAlbumCoverStyleHooker
 import com.lidesheng.hyperlyric.root.island.host.IslandProbeUtils
-import com.lidesheng.hyperlyric.root.mediacard.MediaAmbientFlowPalette
-import com.lidesheng.hyperlyric.root.mediacard.MediaAmbientFlowPaletteExtractor
+import com.lidesheng.hyperlyric.common.media.background.MediaAmbientFlowPalette
+import com.lidesheng.hyperlyric.common.media.background.MediaAmbientFlowPaletteExtractor
 import com.lidesheng.hyperlyric.root.mediacard.MediaArtworkSampler
 import com.lidesheng.hyperlyric.root.mediacard.MediaCardRuntimeConfig
-import com.lidesheng.hyperlyric.root.mediacard.background.MediaFlowArtwork
-import com.lidesheng.hyperlyric.root.mediacard.background.MediaFlowBackgroundView
-import com.lidesheng.hyperlyric.root.mediacard.background.MediaFlowOverlayLayout
-import com.lidesheng.hyperlyric.root.mediacard.background.MediaFlowTimeline
-import com.lidesheng.hyperlyric.root.mediacard.background.MediaFlowTone
-import com.lidesheng.hyperlyric.root.mediacard.background.animateAmbientFlowVisibility
+import com.lidesheng.hyperlyric.root.mediacard.engine.MediaCardContainerLayoutEngine
+import com.lidesheng.hyperlyric.common.media.background.MediaFlowArtwork
+import com.lidesheng.hyperlyric.common.media.background.MediaFlowBackgroundView
+import com.lidesheng.hyperlyric.root.mediacard.shared.MediaFlowOverlayLayout
+import com.lidesheng.hyperlyric.common.media.background.MediaFlowTimeline
+import com.lidesheng.hyperlyric.common.media.background.MediaFlowTone
+import com.lidesheng.hyperlyric.common.media.background.animateAmbientFlowVisibility
 import com.lidesheng.hyperlyric.root.mediacard.island.background.IslandExpandedBackgroundTarget
 import com.lidesheng.hyperlyric.root.mediacard.island.background.IslandExpandedMediaBackgroundApi
 import com.lidesheng.hyperlyric.root.mediacard.island.background.IslandExpandedMediaBackgroundController
 import com.lidesheng.hyperlyric.root.mediacard.island.background.IslandExpandedMediaBackgroundHost
 import com.lidesheng.hyperlyric.root.mediacard.island.background.IslandMediaBackgroundHostAdapter
-import com.lidesheng.hyperlyric.root.mediacard.island.layout.coloros.IslandExpandedMediaColorOsAccessoryController
-import com.lidesheng.hyperlyric.root.mediacard.island.layout.coloros.IslandExpandedMediaColorOsAccessoryViews
-import com.lidesheng.hyperlyric.root.mediacard.island.layout.coloros.IslandExpandedMediaColorOsTimeController
-import com.lidesheng.hyperlyric.root.mediacard.island.layout.oneui.IslandExpandedMediaOneUiAccessoryController
-import com.lidesheng.hyperlyric.root.mediacard.island.layout.oneui.IslandExpandedMediaOneUiAccessoryViews
-import com.lidesheng.hyperlyric.root.mediacard.island.layout.oneui.IslandExpandedMediaOneUiTimeController
-import com.lidesheng.hyperlyric.root.mediacard.island.layout.oneui.IslandExpandedMediaOneUiActionController
-import com.lidesheng.hyperlyric.root.mediacard.island.layout.miui.IslandExpandedMediaMiuiAppNameController
-import com.lidesheng.hyperlyric.root.mediacard.island.layout.miui.IslandExpandedMediaMiuiActionController
-import com.lidesheng.hyperlyric.root.mediacard.island.layout.miui.IslandExpandedMediaMiuiTimeController
-import com.lidesheng.hyperlyric.root.mediacard.island.layout.pixel.IslandExpandedMediaPixelStyleController
+import com.lidesheng.hyperlyric.root.mediacard.island.accessory.IslandExpandedMediaColorOsAccessoryController
+import com.lidesheng.hyperlyric.root.mediacard.island.accessory.IslandExpandedMediaColorOsAccessoryViews
+import com.lidesheng.hyperlyric.root.mediacard.island.accessory.IslandExpandedMediaColorOsTimeController
+import com.lidesheng.hyperlyric.root.mediacard.island.accessory.IslandExpandedMediaOneUiAccessoryController
+import com.lidesheng.hyperlyric.root.mediacard.island.accessory.IslandExpandedMediaOneUiAccessoryViews
+import com.lidesheng.hyperlyric.root.mediacard.island.accessory.IslandExpandedMediaOneUiTimeController
+import com.lidesheng.hyperlyric.root.mediacard.island.accessory.IslandExpandedMediaOneUiActionController
+import com.lidesheng.hyperlyric.root.mediacard.island.accessory.IslandExpandedMediaMiuiAppNameController
+import com.lidesheng.hyperlyric.root.mediacard.island.accessory.IslandExpandedMediaMiuiActionController
+import com.lidesheng.hyperlyric.root.mediacard.island.accessory.IslandExpandedMediaMiuiTimeController
+import com.lidesheng.hyperlyric.root.mediacard.island.accessory.IslandExpandedMediaPixelStyleController
 import com.lidesheng.hyperlyric.root.mediacard.island.style.IslandExpandedMediaForegroundAccess
 import com.lidesheng.hyperlyric.root.mediacard.island.style.IslandExpandedMediaForegroundStyler
 import com.lidesheng.hyperlyric.root.mediacard.progress.MediaProgressStyleHooker
-import com.lidesheng.hyperlyric.root.mediacard.progress.view.SquigglySeekBar
-import com.lidesheng.hyperlyric.root.mediacard.style.MediaCardForegroundPalette
-import com.lidesheng.hyperlyric.root.mediacard.style.MediaCardForegroundPaletteResolver
+import com.lidesheng.hyperlyric.common.media.progress.SquigglySeekBar
+import com.lidesheng.hyperlyric.root.mediacard.shared.MediaCardForegroundPalette
+import com.lidesheng.hyperlyric.root.mediacard.shared.MediaCardForegroundPaletteResolver
 import com.lidesheng.hyperlyric.root.utils.HookLogger
 import com.lidesheng.hyperlyric.root.managedHook
 import io.github.libxposed.api.XposedInterface.Chain
@@ -267,16 +270,6 @@ object IslandExpandedMediaAmbientFlowHooker {
             if (action == Action.ATTACH || action == Action.BIND) {
                 enforceHeadGlowPreference(binder)
             }
-            // Keep XiaomiHelper's timing exactly: intercept the native setter
-            // before it can restore this view on a fresh real/dummy holder.
-            if (
-                action == Action.SEAMLESS &&
-                hideDeviceSwitch() &&
-                currentLayoutStyle() != RootConstants.ISLAND_EXPANDED_MEDIA_LAYOUT_STYLE_COLOROS &&
-                currentLayoutStyle() != RootConstants.ISLAND_EXPANDED_MEDIA_LAYOUT_STYLE_ONEUI
-            ) {
-                return null
-            }
             if (action == Action.DETACH) cleanupBinder(binder)
             val nestedInBind = action != Action.BIND && bindingBinder.get() === binder
             val previousBinding = if (action == Action.BIND) bindingBinder.get() else null
@@ -397,6 +390,11 @@ object IslandExpandedMediaAmbientFlowHooker {
                     false
                 }
                 if (foregroundApplied) {
+                    val isDark = IslandExpandedMediaForegroundStyler.appliedPalette(holder)?.primary?.let {
+                        androidx.core.graphics.ColorUtils.calculateLuminance(it) > 0.45
+                    }
+                    com.lidesheng.hyperlyric.root.mediacard.engine.MediaCardContainerLayoutEngine
+                        .notifyBackgroundToneChanged(api.getPlayer(holder) as? ViewGroup, isDark)
                     enforceHeadGlowPreference(api, holder)
                     return null
                 }
@@ -434,6 +432,8 @@ object IslandExpandedMediaAmbientFlowHooker {
                     holder,
                     colors
                 )
+                com.lidesheng.hyperlyric.root.mediacard.engine.MediaCardContainerLayoutEngine
+                    .notifyBackgroundToneChanged(api.getPlayer(holder) as? ViewGroup, false)
                 syncMusicWave(binder, holder, api)
                 syncLayoutAccessory(binder, holder, api)
                 enforceHeadGlowPreference(api, holder)
@@ -720,7 +720,6 @@ object IslandExpandedMediaAmbientFlowHooker {
         val api = nativeApi ?: return
         api.getHolders(binder).forEach { holder ->
             val player = api.getPlayer(holder)
-            val seekBar = api.getSeekBar(holder)
             api.findExpandedBackgroundTarget(player)?.let { target ->
                 restoreTrackedTheme(target.owner, api)
             }
@@ -736,21 +735,16 @@ object IslandExpandedMediaAmbientFlowHooker {
 
     private fun applyMediaElements(binder: Any, deferRotationMs: Long = 0L) {
         val api = nativeApi ?: return
-        val layoutStyle = currentLayoutStyle()
+        val spec = currentLayoutSpec()
+        val isCustom = hasCustomLayoutSpec()
         val coverStyle = currentCoverStyle()
-        val isOneUi = layoutStyle == RootConstants.ISLAND_EXPANDED_MEDIA_LAYOUT_STYLE_ONEUI
-        val isMiui = layoutStyle == RootConstants.ISLAND_EXPANDED_MEDIA_LAYOUT_STYLE_MIUI
-        val isPixel = layoutStyle == RootConstants.ISLAND_EXPANDED_MEDIA_LAYOUT_STYLE_PIXEL
-        // Hidden cover is now expressed exclusively by the shared ConstraintSet
-        // (the same lifecycle XiaomiHelper uses).  Applying the legacy View
-        // mutation afterwards derives margins from the real holder's transient
-        // height and makes RealView diverge from the dummy/FakeView.
-        val directCoverStyle = if (isOneUi || isMiui || isPixel) {
-            // One UI and MIUI are information-first templates; their
-            // ConstraintSet and runtime holders keep the album column out.
+        val isOneUi = spec.seamlessRole == MediaSeamlessRole.APP_IDENTITY
+        val isMiui = spec.appName.visible
+        val isColorOs = spec.seamlessRole == MediaSeamlessRole.APP_ICON
+        val directCoverStyle = if (!spec.albumArt.visible) {
             RootConstants.ISLAND_EXPANDED_MEDIA_COVER_STYLE_HIDDEN
         } else if (
-            coverStyle == RootConstants.ISLAND_EXPANDED_MEDIA_COVER_STYLE_HIDDEN
+            !isCustom && coverStyle == RootConstants.ISLAND_EXPANDED_MEDIA_COVER_STYLE_HIDDEN
         ) {
             RootConstants.ISLAND_EXPANDED_MEDIA_COVER_STYLE_DEFAULT
         } else {
@@ -763,32 +757,24 @@ object IslandExpandedMediaAmbientFlowHooker {
                 elements = api.getMediaElements(holder),
                 coverStyle = directCoverStyle,
                 hideCoverSource = hideCoverSource,
-                // These visibility states live in ConstraintSet now, just like
-                // XiaomiHelper.  Do not race the initial dummy-player bind by
-                // setting the concrete View again here.
-                hideDeviceSwitch = false,
-                hideCustomActions = false,
-                hideTime = false,
-                keepAction4Slot =
-                    (
-                        layoutStyle == RootConstants.ISLAND_EXPANDED_MEDIA_LAYOUT_STYLE_IOS ||
-                            layoutStyle ==
-                                RootConstants.ISLAND_EXPANDED_MEDIA_LAYOUT_STYLE_COLOROS
-                        ) && !hideDeviceSwitch(),
                 playbackActive = playbackActive,
                 deferRotationMs = deferRotationMs,
                 rotationGroupKey = binder
             )
             applySeekBarTrackOffset(api, holder)
+            (api.getPlayer(holder) as? ViewGroup)?.let { player ->
+                MediaCardContainerLayoutEngine.updatePlaybackState(player, playbackActive)
+            }
             syncMusicWave(binder, holder, api)
-            if (layoutStyle == RootConstants.ISLAND_EXPANDED_MEDIA_LAYOUT_STYLE_COLOROS) {
+            if (isColorOs) {
                 IslandExpandedMediaColorOsTimeController.apply(api.getMediaElements(holder))
             }
             if (isOneUi) {
                 val elements = api.getMediaElements(holder)
                 IslandExpandedMediaOneUiTimeController.apply(elements)
                 IslandExpandedMediaOneUiActionController.apply(elements)
-            } else if (isMiui) {
+            }
+            if (isMiui) {
                 val elements = api.getMediaElements(holder)
                 IslandExpandedMediaMiuiTimeController.apply(elements)
                 IslandExpandedMediaMiuiActionController.apply(elements)
@@ -798,14 +784,13 @@ object IslandExpandedMediaAmbientFlowHooker {
     }
 
     private fun syncColorOsAccessory(holder: Any, api: NativeApi) {
-        if (currentLayoutStyle() != RootConstants.ISLAND_EXPANDED_MEDIA_LAYOUT_STYLE_COLOROS) {
+        val spec = currentLayoutSpec()
+        if (spec.seamlessRole != MediaSeamlessRole.APP_ICON) {
             return
         }
         val views = api.getColorOsAccessoryViews(holder) ?: return
         IslandExpandedMediaColorOsAccessoryController.apply(
             views = views,
-            hideDeviceSwitch = hideDeviceSwitch(),
-            hideCustomActions = hideCustomActions(),
             foregroundColor = IslandExpandedMediaForegroundStyler
                 .appliedPalette(holder)
                 ?.primary
@@ -813,7 +798,7 @@ object IslandExpandedMediaAmbientFlowHooker {
     }
 
     private fun syncOneUiAccessory(binder: Any, holder: Any, api: NativeApi) {
-        if (currentLayoutStyle() != RootConstants.ISLAND_EXPANDED_MEDIA_LAYOUT_STYLE_ONEUI) {
+        if (currentLayoutSpec().seamlessRole != MediaSeamlessRole.APP_IDENTITY) {
             return
         }
         val views = api.getOneUiAccessoryViews(holder) ?: return
@@ -836,7 +821,7 @@ object IslandExpandedMediaAmbientFlowHooker {
     }
 
     private fun syncMiuiAppName(binder: Any, holder: Any, api: NativeApi) {
-        if (currentLayoutStyle() != RootConstants.ISLAND_EXPANDED_MEDIA_LAYOUT_STYLE_MIUI) {
+        if (!currentLayoutSpec().appName.visible) {
             return
         }
         val elements = api.getMediaElements(holder)
@@ -849,7 +834,7 @@ object IslandExpandedMediaAmbientFlowHooker {
     }
 
     private fun syncPixelStyle(binder: Any, holder: Any, api: NativeApi) {
-        if (currentLayoutStyle() != RootConstants.ISLAND_EXPANDED_MEDIA_LAYOUT_STYLE_PIXEL) {
+        if (!currentLayoutSpec().appIcon.visible) {
             return
         }
         val context = api.getContext(binder)
@@ -861,9 +846,7 @@ object IslandExpandedMediaAmbientFlowHooker {
 
     private fun syncMusicWave(binder: Any, holder: Any, api: NativeApi) {
         val player = api.getPlayer(holder) as? ViewGroup ?: return
-        if (
-            currentLayoutStyle() == RootConstants.ISLAND_EXPANDED_MEDIA_LAYOUT_STYLE_IOS
-        ) {
+        if (currentLayoutSpec().musicWave.visible) {
             IslandExpandedMediaMusicWaveController.apply(
                 player = player,
                 color = IslandExpandedMediaForegroundStyler.appliedPalette(holder)
@@ -903,11 +886,8 @@ object IslandExpandedMediaAmbientFlowHooker {
 
     private fun applySeekBarTrackOffset(api: NativeApi, holder: Any) {
         if (
-            currentLayoutStyle() != RootConstants.ISLAND_EXPANDED_MEDIA_LAYOUT_STYLE_IOS &&
-            currentLayoutStyle() != RootConstants.ISLAND_EXPANDED_MEDIA_LAYOUT_STYLE_COLOROS &&
-            currentLayoutStyle() != RootConstants.ISLAND_EXPANDED_MEDIA_LAYOUT_STYLE_ONEUI &&
-            currentLayoutStyle() != RootConstants.ISLAND_EXPANDED_MEDIA_LAYOUT_STYLE_MIUI &&
-            currentLayoutStyle() != RootConstants.ISLAND_EXPANDED_MEDIA_LAYOUT_STYLE_PIXEL
+            !hasCustomLayoutSpec() &&
+            currentLayoutStyle() == RootConstants.ISLAND_EXPANDED_MEDIA_LAYOUT_STYLE_SYSTEM
         ) {
             restoreSeekBarTrackOffset(api, holder)
             return
@@ -934,34 +914,21 @@ object IslandExpandedMediaAmbientFlowHooker {
     ): Boolean {
         val coverStyle = currentCoverStyle()
         val hideCoverSource = hideCoverSource()
-        val hideDeviceSwitch = hideDeviceSwitch()
-        val hideCustomActions = hideCustomActions()
-        val hideTime = hideTime()
-        val isOneUi =
-            currentLayoutStyle() == RootConstants.ISLAND_EXPANDED_MEDIA_LAYOUT_STYLE_ONEUI
-        val isMiui =
-            currentLayoutStyle() == RootConstants.ISLAND_EXPANDED_MEDIA_LAYOUT_STYLE_MIUI
-        val isPixel =
-            currentLayoutStyle() == RootConstants.ISLAND_EXPANDED_MEDIA_LAYOUT_STYLE_PIXEL
-        val isColorOs =
-            currentLayoutStyle() == RootConstants.ISLAND_EXPANDED_MEDIA_LAYOUT_STYLE_COLOROS
-        val effectiveCoverStyle = if (isOneUi || isMiui || isPixel) {
+        val spec = currentLayoutSpec()
+        val isCustom = hasCustomLayoutSpec()
+        val isOneUi = spec.seamlessRole == MediaSeamlessRole.APP_IDENTITY
+        val isMiui = spec.appName.visible
+        val isPixel = spec.appIcon.visible
+        val isColorOs = spec.seamlessRole == MediaSeamlessRole.APP_ICON
+        val effectiveCoverStyle = if (!spec.albumArt.visible) {
             RootConstants.ISLAND_EXPANDED_MEDIA_COVER_STYLE_HIDDEN
         } else {
             coverStyle
         }
-        val keepAction4Slot =
-            (
-                currentLayoutStyle() == RootConstants.ISLAND_EXPANDED_MEDIA_LAYOUT_STYLE_IOS ||
-                    currentLayoutStyle() ==
-                        RootConstants.ISLAND_EXPANDED_MEDIA_LAYOUT_STYLE_COLOROS
-                ) && !hideDeviceSwitch
         if (
+            !isCustom &&
             coverStyle == RootConstants.ISLAND_EXPANDED_MEDIA_COVER_STYLE_DEFAULT &&
             !hideCoverSource &&
-            !hideDeviceSwitch &&
-            !hideCustomActions &&
-            !hideTime &&
             !isColorOs &&
             !isOneUi &&
             !isMiui &&
@@ -988,27 +955,20 @@ object IslandExpandedMediaAmbientFlowHooker {
             referenceElements = referenceElements,
             coverStyle = effectiveCoverStyle,
             hideCoverSource = hideCoverSource,
-            // The One UI identity row owns the seamless container and hides
-            // only the native source affordance. MIUI keeps its independent
-            // device-switch slot, so the generic visibility flag remains.
-            hideDeviceSwitch = hideDeviceSwitch && !isOneUi,
-            hideCustomActions = hideCustomActions,
-            hideTime = hideTime,
-            keepAction4Slot = keepAction4Slot
         )
         if (isColorOs) {
             IslandExpandedMediaColorOsTimeController.applyToFakeView(
                 fakeExpandedView = fakeExpandedView,
                 referenceElements = referenceElements
             )
-            api.getColorOsAccessoryViews(activeBinder)?.let { referenceAccessory ->
-                IslandExpandedMediaColorOsAccessoryController.applyToFakeView(
-                    fakeExpandedView = fakeExpandedView,
-                    reference = referenceAccessory,
-                    hideDeviceSwitch = hideDeviceSwitch,
-                    hideCustomActions = hideCustomActions,
-                    foregroundColor = foregroundPalette?.primary
-                )
+            referenceHolder?.let { holder ->
+                api.getColorOsAccessoryViews(holder)?.let { referenceAccessory ->
+                    IslandExpandedMediaColorOsAccessoryController.applyToFakeView(
+                        fakeExpandedView = fakeExpandedView,
+                        reference = referenceAccessory,
+                        foregroundColor = foregroundPalette?.primary
+                    )
+                }
             }
         }
         if (isOneUi) {
@@ -1054,11 +1014,6 @@ object IslandExpandedMediaAmbientFlowHooker {
             )
         }
         if (isPixel) {
-            val referenceHolder = api.getHolders(activeBinder).firstOrNull { holder ->
-                runCatching {
-                    api.getMediaElements(holder).player === referenceElements.player
-                }.getOrDefault(false)
-            } ?: api.getHolders(activeBinder).firstOrNull()
             referenceHolder?.let { holder ->
                 IslandExpandedMediaPixelStyleController.applyToFakeView(
                     fakeExpandedView = fakeExpandedView,
@@ -1440,24 +1395,18 @@ object IslandExpandedMediaAmbientFlowHooker {
         return MediaCardRuntimeConfig.current.islandExpanded.layoutStyle
     }
 
+    private fun hasCustomLayoutSpec(): Boolean {
+        if (!MediaCardRuntimeConfig.current.enabled) return false
+        return MediaCardRuntimeConfig.current.islandExpanded.hasCustomLayoutSpec
+    }
+
+    private fun currentLayoutSpec(): MediaCardLayoutSpec {
+        return MediaCardRuntimeConfig.current.islandExpanded.effectiveLayoutSpec
+    }
+
     private fun hideCoverSource(): Boolean {
         if (!MediaCardRuntimeConfig.current.enabled) return false
         return MediaCardRuntimeConfig.current.islandExpanded.hideCoverSource
-    }
-
-    private fun hideDeviceSwitch(): Boolean {
-        if (!MediaCardRuntimeConfig.current.enabled) return false
-        return MediaCardRuntimeConfig.current.islandExpanded.hideDeviceSwitch
-    }
-
-    private fun hideCustomActions(): Boolean {
-        if (!MediaCardRuntimeConfig.current.enabled) return false
-        return MediaCardRuntimeConfig.current.islandExpanded.hideCustomActions
-    }
-
-    private fun hideTime(): Boolean {
-        if (!MediaCardRuntimeConfig.current.enabled) return false
-        return MediaCardRuntimeConfig.current.islandExpanded.hideTime
     }
 
     private val Configuration.isNightMode: Boolean

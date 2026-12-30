@@ -20,8 +20,8 @@ import com.lidesheng.hyperlyric.root.mediacard.MediaCardRuntimeConfig
 import com.lidesheng.hyperlyric.root.mediacard.notification.NotificationMediaCoverStyleHooker
 import com.lidesheng.hyperlyric.root.mediacard.notification.background.NotificationMediaBackgroundController
 import com.lidesheng.hyperlyric.root.mediacard.notification.style.NotificationMediaForegroundStyler
-import com.lidesheng.hyperlyric.root.mediacard.progress.view.SquigglySeekBar
-import com.lidesheng.hyperlyric.root.mediacard.progress.view.ThumbStyle
+import com.lidesheng.hyperlyric.common.media.progress.SquigglySeekBar
+import com.lidesheng.hyperlyric.common.media.progress.ThumbStyle
 import com.lidesheng.hyperlyric.root.utils.HookLogger
 import com.lidesheng.hyperlyric.root.managedHook
 import io.github.libxposed.api.XposedInterface.Chain

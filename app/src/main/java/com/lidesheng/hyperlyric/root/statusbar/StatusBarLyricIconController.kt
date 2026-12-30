@@ -6,7 +6,7 @@ import android.view.ViewOutlineProvider
 import android.widget.ImageView
 import android.widget.LinearLayout
 import com.lidesheng.hyperlyric.common.RootConstants
-import com.lidesheng.hyperlyric.common.media.MonochromeAppIconAssets
+import com.lidesheng.hyperlyric.common.media.asset.MonochromeAppIconAssets
 import com.lidesheng.hyperlyric.root.utils.CoverRotationController
 
 /** Owns the optional status-bar lyric icon and its small playback animation. */

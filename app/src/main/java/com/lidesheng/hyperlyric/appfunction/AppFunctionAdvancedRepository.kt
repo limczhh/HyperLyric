@@ -23,7 +23,7 @@ import com.lidesheng.hyperlyric.root.RootApplication
  * Lyricon 延迟以及非 Root 通知型歌词（`ServiceConstants`）。
  *
  * 明确排除：AI API Key、AI Base URL、System Prompt、AMLL Base URL、
- * iOS 媒体卡片 18 项像素坐标以及除极客模式外的 App 界面设置。
+ * 自定义媒体布局编辑器 JSON 以及除极客模式外的 App 界面设置。
  */
 internal class AppFunctionAdvancedRepository(
     private val context: Context,
@@ -1019,9 +1019,6 @@ internal class AppFunctionAdvancedRepository(
         removeAmbientFlowOnPause: Boolean? = null,
         hideCoverSource: Boolean? = null,
         hideCoverShadow: Boolean? = null,
-        hideDeviceSwitch: Boolean? = null,
-        hideTime: Boolean? = null,
-        hideCustomActions: Boolean? = null,
         disableCoverFlip: Boolean? = null,
         progressStyle: String? = null,
         progressHeadGlow: Boolean? = null,
@@ -1066,30 +1063,6 @@ internal class AppFunctionAdvancedRepository(
                 editor.putBoolean(RootConstants.KEY_HOOK_NOTIFICATION_MEDIA_HIDE_COVER_SHADOW, it)
                 applied += "hideCoverShadow"
             }
-        }
-        hideDeviceSwitch?.let {
-            editor.putBoolean(
-                if (isNotification) RootConstants.KEY_HOOK_NOTIFICATION_MEDIA_HIDE_DEVICE_SWITCH
-                else RootConstants.KEY_HOOK_ISLAND_EXPANDED_MEDIA_HIDE_DEVICE_SWITCH,
-                it
-            )
-            applied += "hideDeviceSwitch"
-        }
-        hideTime?.let {
-            editor.putBoolean(
-                if (isNotification) RootConstants.KEY_HOOK_NOTIFICATION_MEDIA_HIDE_TIME
-                else RootConstants.KEY_HOOK_ISLAND_EXPANDED_MEDIA_HIDE_TIME,
-                it
-            )
-            applied += "hideTime"
-        }
-        hideCustomActions?.let {
-            editor.putBoolean(
-                if (isNotification) RootConstants.KEY_HOOK_NOTIFICATION_MEDIA_HIDE_CUSTOM_ACTIONS
-                else RootConstants.KEY_HOOK_ISLAND_EXPANDED_MEDIA_HIDE_CUSTOM_ACTIONS,
-                it
-            )
-            applied += "hideCustomActions"
         }
         disableCoverFlip?.let {
             editor.putBoolean(
@@ -1157,7 +1130,7 @@ internal class AppFunctionAdvancedRepository(
             applied += "actionOrder"
         }
         backgroundBlur?.let {
-            requireRange(it, 0, 100, "backgroundBlur")
+            requireRange(it, 1, 20, "backgroundBlur")
             editor.putInt(
                 if (isNotification) RootConstants.KEY_HOOK_NOTIFICATION_MEDIA_BACKGROUND_BLUR
                 else RootConstants.KEY_HOOK_ISLAND_EXPANDED_MEDIA_BACKGROUND_BLUR,

@@ -10,12 +10,14 @@ import io.github.libxposed.api.XposedInterface.Hooker
  */
 internal class NotificationMediaFullAodHook(
     private val keepExpanded: () -> Boolean,
+    private val onStateChanged: (controller: Any, inFullAod: Boolean) -> Unit = { _, _ -> },
     private val onApplied: (controller: Any) -> Unit,
     private val onFailure: (Throwable) -> Unit
 ) : Hooker {
     override fun intercept(chain: Chain): Any? {
         val controller = chain.thisObject ?: return chain.proceed()
         val enteringFullAod = chain.args.firstOrNull() as? Boolean == true
+        runCatching { onStateChanged(controller, enteringFullAod) }
         val result = if (enteringFullAod && keepExpanded()) {
             chain.proceed(arrayOf<Any?>(false))
         } else {

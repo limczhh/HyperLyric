@@ -4,7 +4,8 @@ import android.content.Context
 import android.view.View
 import android.view.ViewGroup
 import android.widget.ImageView
-import com.lidesheng.hyperlyric.root.mediacard.island.layout.ios.IslandExpandedMediaIosMetrics
+import com.lidesheng.hyperlyric.root.mediacard.engine.MediaCardContainerLayoutEngine
+import com.lidesheng.hyperlyric.root.mediacard.engine.MediaCardLayoutTags
 
 import java.lang.reflect.Constructor
 import java.lang.reflect.Method
@@ -36,16 +37,13 @@ internal object IslandExpandedMediaMusicWaveController {
         state.setPlaying(playing)
     }
 
-    fun remove(player: ViewGroup) {
-        synchronized(states) { states.remove(player) }?.release()
+    fun applyCustomLottie(player: ViewGroup, assetKey: String?, lottieJson: String?) {
+        val state = synchronized(states) { states[player] } ?: return
+        state.setCustomLottie(assetKey, lottieJson)
     }
 
-    fun cleanup() {
-        val snapshot = synchronized(states) {
-            states.values.toList().also { states.clear() }
-        }
-        snapshot.forEach(MusicWaveState::release)
-        apis.clear()
+    fun remove(player: ViewGroup) {
+        synchronized(states) { states.remove(player) }?.release()
     }
 
     private fun createState(player: ViewGroup): MusicWaveState? {
@@ -62,10 +60,21 @@ internal object IslandExpandedMediaMusicWaveController {
         val view: ImageView,
         val api: MusicWaveApi,
         var color: Int? = null,
-        var playing: Boolean? = null
+        var playing: Boolean? = null,
+        var customLottieKey: String? = null
     ) {
         fun updateLayout(player: ViewGroup) {
             api.updateLayout(view, player)
+        }
+
+        fun setCustomLottie(assetKey: String?, lottieJson: String?) {
+            if (customLottieKey == assetKey) return
+            customLottieKey = assetKey
+            api.setLottieJson(view, assetKey, lottieJson)
+            if (playing == true) {
+                api.setPlaying(view, true)
+            }
+            color?.let { api.setColor(view, it) }
         }
 
         fun setColor(nextColor: Int) {
@@ -111,6 +120,7 @@ internal object IslandExpandedMediaMusicWaveController {
         fun create(player: ViewGroup): MusicWaveState? = runCatching {
             val view = viewConstructor.newInstance(player.context) as ImageView
             view.id = View.generateViewId()
+            view.setTag(MediaCardLayoutTags.MUSIC_WAVE, true)
             view.scaleType = ImageView.ScaleType.FIT_CENTER
             view.alpha = MUSIC_WAVE_ALPHA
             view.isClickable = false
@@ -129,22 +139,37 @@ internal object IslandExpandedMediaMusicWaveController {
         }.getOrNull()
 
         fun updateLayout(view: ImageView, player: ViewGroup) {
+            if (MediaCardContainerLayoutEngine.isManagedPlayer(player)) {
+                player.requestLayout()
+                return
+            }
             val density = player.resources.displayMetrics.density
             val size = (
-                    IslandExpandedMediaIosMetrics.MUSIC_WAVE_SIZE_DP * density
+                    23f * density
                     ).roundToInt()
             val params =
                 layoutParamsConstructor.newInstance(size, size) as ViewGroup.MarginLayoutParams
             topToTopField.setInt(params, 0)
             endToEndField.setInt(params, 0)
             params.topMargin = (
-                    IslandExpandedMediaIosMetrics.MUSIC_WAVE_TOP_DP * density
+                    24f * density
                     ).roundToInt()
             params.marginEnd = (
-                    IslandExpandedMediaIosMetrics.MUSIC_WAVE_END_DP * density
+                    24f * density
                     ).roundToInt()
             view.layoutParams = params
             view.requestLayout()
+        }
+
+        fun setLottieJson(view: ImageView, assetKey: String?, lottieJson: String?) {
+            runCatching {
+                if (assetKey != null && !lottieJson.isNullOrBlank()) {
+                    setAnimationFromJsonMethod.invoke(view, lottieJson, "hl_wave_$assetKey")
+                } else {
+                    setAnimationFromJsonMethod.invoke(view, loadMusicWaveJson(view.context), MUSIC_WAVE_CACHE_KEY)
+                }
+                setRepeatCountMethod.invoke(view, -1)
+            }
         }
 
         fun setColor(view: ImageView, color: Int) {

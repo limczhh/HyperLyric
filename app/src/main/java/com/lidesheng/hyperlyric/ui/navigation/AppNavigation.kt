@@ -4,22 +4,14 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.changedToDownIgnoreConsumed
 import androidx.compose.ui.input.pointer.pointerInput
-import androidx.compose.ui.res.stringResource
-import com.lidesheng.hyperlyric.R
 import com.lidesheng.hyperlyric.ui.search.SearchHighlightState
 import top.yukonga.miuix.kmp.basic.Scaffold
-import top.yukonga.miuix.kmp.basic.SnackbarDuration
-import top.yukonga.miuix.kmp.basic.SnackbarHost
-import top.yukonga.miuix.kmp.basic.SnackbarHostState
 import top.yukonga.miuix.kmp.blur.layerBackdrop
 import top.yukonga.miuix.kmp.theme.MiuixTheme
-import com.lidesheng.hyperlyric.ui.utils.LocalGlassStyle
 import com.lidesheng.hyperlyric.ui.utils.LocalBlurEnabled
 import com.lidesheng.hyperlyric.ui.utils.LocalAppBackdrop
 import com.lidesheng.hyperlyric.ui.utils.rememberBlurBackdrop
@@ -52,6 +44,7 @@ import com.lidesheng.hyperlyric.ui.page.mediacard.MediaCardSettingsPage
 import com.lidesheng.hyperlyric.ui.page.mediacard.AlwaysOnDisplayPage
 import com.lidesheng.hyperlyric.ui.page.mediacard.ControlCenterMediaCardPage
 import com.lidesheng.hyperlyric.ui.page.mediacard.IslandExpandedMediaCardPage
+import com.lidesheng.hyperlyric.ui.page.mediacard.editor.MediaCardLayoutEditorPage
 import com.lidesheng.hyperlyric.ui.page.mediacard.NotificationCenterMediaCardPage
 import com.lidesheng.hyperlyric.ui.page.hooksettings.enhancement.LyricEnhancementPage
 import com.lidesheng.hyperlyric.ui.page.hooksettings.enhancement.LyricEnhancementSettingsPage
@@ -132,6 +125,7 @@ fun AppNavigation(startRoute: Route) {
                     entry<Route.ControlCenterMediaCardSettings> { ControlCenterMediaCardPage() }
                     entry<Route.NotificationMediaCardSettings> { NotificationCenterMediaCardPage() }
                     entry<Route.SuperIslandMediaCardSettings> { IslandExpandedMediaCardPage() }
+                    entry<Route.MediaCardLayoutEditor> { MediaCardLayoutEditorPage(it) }
                     entry<Route.AlwaysOnDisplaySettings> { AlwaysOnDisplayPage() }
                     entry<Route.DynamicIslandNotification> { DynamicIslandNotificationPage() }
                     entry<Route.DynamicIslandNotificationSettings> { DynamicIslandNotificationSettingsPage() }

@@ -7,8 +7,9 @@ import android.graphics.ColorFilter
 import android.view.View
 import android.widget.ImageView
 import android.widget.TextView
-import com.lidesheng.hyperlyric.root.mediacard.progress.view.SquigglySeekBar
-import com.lidesheng.hyperlyric.root.mediacard.style.MediaCardForegroundPalette
+import com.lidesheng.hyperlyric.common.media.progress.SquigglySeekBar
+import com.lidesheng.hyperlyric.root.mediacard.engine.MediaCardLayoutTags
+import com.lidesheng.hyperlyric.root.mediacard.shared.MediaCardForegroundPalette
 import java.util.Collections
 import java.util.WeakHashMap
 
@@ -63,26 +64,34 @@ internal object IslandExpandedMediaForegroundStyler {
                 originalHeadGlowAlpha = access.getSeekBarHeadGlowAlpha(seekBar)
             )
         }
-        access.getTitleText(holder).setTextColor(colors.primary)
-        access.getArtistText(holder).setTextColor(colors.secondary)
-        access.getElapsedTime(holder).setTextColor(colors.secondary)
-        access.getTotalTime(holder).setTextColor(colors.secondary)
+        access.getTitleText(holder).takeIf { it.getTag(MediaCardLayoutTags.CUSTOM_COLOR_OVERRIDE) != true }
+            ?.setTextColor(colors.primary)
+        access.getArtistText(holder).takeIf { it.getTag(MediaCardLayoutTags.CUSTOM_COLOR_OVERRIDE) != true }
+            ?.setTextColor(colors.secondary)
+        access.getElapsedTime(holder).takeIf { it.getTag(MediaCardLayoutTags.CUSTOM_COLOR_OVERRIDE) != true }
+            ?.setTextColor(colors.secondary)
+        access.getTotalTime(holder).takeIf { it.getTag(MediaCardLayoutTags.CUSTOM_COLOR_OVERRIDE) != true }
+            ?.setTextColor(colors.secondary)
 
-        access.getSeamlessIcon(holder).imageTintList =
-            ColorStateList.valueOf(colors.primary)
+        access.getSeamlessIcon(holder).takeIf { it.getTag(MediaCardLayoutTags.CUSTOM_COLOR_OVERRIDE) != true }
+            ?.let { it.imageTintList = ColorStateList.valueOf(colors.primary) }
         val actionTint = ColorStateList.valueOf(colors.primary)
         access.getActionViews(holder).forEach { action ->
-            action.imageTintBlendMode = BlendMode.SRC_IN
-            action.imageTintList = actionTint
+            if (action.getTag(MediaCardLayoutTags.CUSTOM_COLOR_OVERRIDE) != true) {
+                action.imageTintBlendMode = BlendMode.SRC_IN
+                action.imageTintList = actionTint
+            }
         }
 
-        access.setSeekBarForeground(seekBar, colors.primary)
-        access.setSeekBarBackground(seekBar, colors.secondary)
-        access.setSeekBarShaderColorFilter(
-            seekBar,
-            BlendModeColorFilter(colors.primary, BlendMode.SRC_IN)
-        )
-        access.setSeekBarHeadGlowAlpha(seekBar, state.originalHeadGlowAlpha)
+        if (seekBar.getTag(MediaCardLayoutTags.CUSTOM_COLOR_OVERRIDE) != true) {
+            access.setSeekBarForeground(seekBar, colors.primary)
+            access.setSeekBarBackground(seekBar, colors.secondary)
+            access.setSeekBarShaderColorFilter(
+                seekBar,
+                BlendModeColorFilter(colors.primary, BlendMode.SRC_IN)
+            )
+            access.setSeekBarHeadGlowAlpha(seekBar, state.originalHeadGlowAlpha)
+        }
         appliedPalettes[holder] = colors
     }
 
@@ -98,25 +107,34 @@ internal object IslandExpandedMediaForegroundStyler {
                 originalHeadGlowAlpha = access.getSeekBarHeadGlowAlpha(seekBar)
             )
         }
-        access.getTitleText(holder).setTextColor(colors.primary)
-        access.getArtistText(holder).setTextColor(colors.secondary)
-        access.getElapsedTime(holder).setTextColor(colors.secondary)
-        access.getTotalTime(holder).setTextColor(colors.secondary)
+        access.getTitleText(holder).takeIf { it.getTag(MediaCardLayoutTags.CUSTOM_COLOR_OVERRIDE) != true }
+            ?.setTextColor(colors.primary)
+        access.getArtistText(holder).takeIf { it.getTag(MediaCardLayoutTags.CUSTOM_COLOR_OVERRIDE) != true }
+            ?.setTextColor(colors.secondary)
+        access.getElapsedTime(holder).takeIf { it.getTag(MediaCardLayoutTags.CUSTOM_COLOR_OVERRIDE) != true }
+            ?.setTextColor(colors.secondary)
+        access.getTotalTime(holder).takeIf { it.getTag(MediaCardLayoutTags.CUSTOM_COLOR_OVERRIDE) != true }
+            ?.setTextColor(colors.secondary)
 
         val tint = ColorStateList.valueOf(colors.primary)
-        access.getSeamlessIcon(holder).imageTintList = tint
+        access.getSeamlessIcon(holder).takeIf { it.getTag(MediaCardLayoutTags.CUSTOM_COLOR_OVERRIDE) != true }
+            ?.let { it.imageTintList = tint }
         access.getActionViews(holder).forEach { action ->
-            action.imageTintBlendMode = BlendMode.SRC_IN
-            action.imageTintList = tint
+            if (action.getTag(MediaCardLayoutTags.CUSTOM_COLOR_OVERRIDE) != true) {
+                action.imageTintBlendMode = BlendMode.SRC_IN
+                action.imageTintList = tint
+            }
         }
 
-        access.setSeekBarForeground(seekBar, colors.primary)
-        access.setSeekBarBackground(seekBar, colors.secondary)
-        access.setSeekBarShaderColorFilter(
-            seekBar,
-            BlendModeColorFilter(colors.primary, BlendMode.SRC_IN)
-        )
-        access.setSeekBarHeadGlowAlpha(seekBar, state.originalHeadGlowAlpha)
+        if (seekBar.getTag(MediaCardLayoutTags.CUSTOM_COLOR_OVERRIDE) != true) {
+            access.setSeekBarForeground(seekBar, colors.primary)
+            access.setSeekBarBackground(seekBar, colors.secondary)
+            access.setSeekBarShaderColorFilter(
+                seekBar,
+                BlendModeColorFilter(colors.primary, BlendMode.SRC_IN)
+            )
+            access.setSeekBarHeadGlowAlpha(seekBar, state.originalHeadGlowAlpha)
+        }
         appliedPalettes[holder] = colors
     }
 

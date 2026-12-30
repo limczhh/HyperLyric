@@ -131,8 +131,6 @@
   <string name="tab_background">الخلفية</string>
   <string name="tab_elements">العناصر</string>
   <string name="tab_layout">التخطيط</string>
-  <string name="title_hide_media_time">إخفاء وقت التقدّم</string>
-  <string name="title_hide_media_custom_actions">إخفاء أزرار الإجراءات المخصصة</string>
   <string name="title_show_media_custom_actions">إظهار أزرار الإجراءات المخصصة</string>
   <string name="title_disable_media_cover_flip">تعطيل حركة قلب غلاف الصوت</string>
   <string name="title_media_cover_flip_animation">حركة قلب غلاف الموسيقى</string>
@@ -388,7 +386,6 @@
   <string name="title_audio_cover">غلاف الصوت</string>
   <string name="title_audio_cover_style">نمط غلاف الصوت</string>
   <string name="title_hide_audio_cover_source">إخفاء شارة مصدر غلاف الصوت</string>
-  <string name="title_hide_media_device_switch">إخفاء زر تبديل الجهاز</string>
   <string name="option_audio_cover_style_default">افتراضي</string>
   <string name="option_audio_cover_style_circle">غلاف دائري</string>
   <string name="option_audio_cover_style_rotating_circle">غلاف دائري دوّار</string>

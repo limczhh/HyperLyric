@@ -1,6 +1,12 @@
 package com.lidesheng.hyperlyric.ui.page.hooksettings.lyrics
 
 import android.content.Context
+import android.widget.Toast
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -8,24 +14,32 @@ import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.dp
 import com.lidesheng.hyperlyric.R
+import com.lidesheng.hyperlyric.common.CustomFontStore
 import com.lidesheng.hyperlyric.common.RootConstants
 import com.lidesheng.hyperlyric.common.UIConstants
 import com.lidesheng.hyperlyric.common.color.LyricColorSettings
 import com.lidesheng.hyperlyric.common.getFloatCompat
 import androidx.compose.foundation.lazy.rememberLazyListState
 import com.lidesheng.hyperlyric.ui.navigation.Route
-import com.lidesheng.hyperlyric.ui.search.SearchHighlightController
 import com.lidesheng.hyperlyric.ui.search.rememberSearchHighlightController
+import com.lidesheng.hyperlyric.ui.component.dialog.AdaptiveDialog
+import com.lidesheng.hyperlyric.ui.component.dialog.AdaptiveDialogButton
+import com.lidesheng.hyperlyric.ui.component.dialog.AdaptiveDialogButtonRole
 import com.lidesheng.hyperlyric.ui.component.dialog.DualColorPaletteDialog
 import com.lidesheng.hyperlyric.ui.component.dialog.DualOpacityInputDialog
 import com.lidesheng.hyperlyric.ui.component.dialog.FloatInputDialog
 import com.lidesheng.hyperlyric.ui.component.dialog.NumberInputDialog
-import com.lidesheng.hyperlyric.ui.component.dialog.TextInputDialog
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 @Composable
 fun LyricDisplayPage(statusBarLyrics: Boolean = false) {
@@ -65,6 +79,7 @@ internal fun LyricDisplaySettings(
     val prefs = rememberHookPrefs(statusBarLyrics)
     val saveConfig = rememberHookConfigSaver(prefs)
     val context = LocalContext.current
+    val scope = rememberCoroutineScope()
     val geekMode = remember(context) {
         context.getSharedPreferences(UIConstants.PREF_NAME, Context.MODE_PRIVATE)
             .getBoolean(UIConstants.KEY_GEEK_MODE, UIConstants.DEFAULT_GEEK_MODE)
@@ -177,8 +192,37 @@ internal fun LyricDisplaySettings(
     var showTextSizeRatioDialog by remember { mutableStateOf(false) }
     var showMultiLineScaleDialog by remember { mutableStateOf(false) }
     var showFadingEdgeDialog by remember { mutableStateOf(false) }
-    var showFontPathDialog by remember { mutableStateOf(false) }
+    var showFontActionDialog by remember { mutableStateOf(false) }
     var showFontWeightDialog by remember { mutableStateOf(false) }
+
+    val fontPickerLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.OpenDocument()
+    ) { uri ->
+        if (uri == null) return@rememberLauncherForActivityResult
+        scope.launch {
+            val token = withContext(Dispatchers.IO) {
+                CustomFontStore.importFontFromUri(context, uri)
+            }
+            if (token != null) {
+                customFontPath = token
+                saveConfig(RootConstants.KEY_HOOK_CUSTOM_FONT_PATH, token)
+                withContext(Dispatchers.IO) {
+                    CustomFontStore.cleanupUnreferencedFonts(context.applicationContext)
+                }
+                Toast.makeText(
+                    context,
+                    context.getString(R.string.toast_custom_font_imported, CustomFontStore.displayNameOf(token)),
+                    Toast.LENGTH_SHORT
+                ).show()
+            } else {
+                Toast.makeText(
+                    context,
+                    context.getString(R.string.toast_custom_font_import_failed),
+                    Toast.LENGTH_SHORT
+                ).show()
+            }
+        }
+    }
     var showPrimaryTextOpacityDialog by remember { mutableStateOf(false) }
     var showSecondaryTextOpacityDialog by remember { mutableStateOf(false) }
     var showPrimaryTextColorDialog by remember { mutableStateOf(false) }
@@ -236,17 +280,39 @@ internal fun LyricDisplaySettings(
             saveConfig(RootConstants.KEY_HOOK_FADING_EDGE_LENGTH, value)
         }
     )
-    TextInputDialog(
-        show = showFontPathDialog,
+    AdaptiveDialog(
+        show = showFontActionDialog,
         title = stringResource(id = R.string.title_custom_font),
-        label = stringResource(id = R.string.label_custom_font_path),
-        initialValue = customFontPath,
-        onDismiss = { showFontPathDialog = false },
-        onConfirm = { path ->
-            customFontPath = path
-            saveConfig(RootConstants.KEY_HOOK_CUSTOM_FONT_PATH, path)
+        summary = stringResource(id = R.string.dialog_custom_font_action_summary),
+        onDismissRequest = { showFontActionDialog = false },
+    ) {
+        Column(
+            modifier = Modifier.fillMaxWidth(),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            AdaptiveDialogButton(
+                role = AdaptiveDialogButtonRole.Primary,
+                text = stringResource(id = R.string.action_replace_custom_font),
+                onClick = {
+                    showFontActionDialog = false
+                    fontPickerLauncher.launch(arrayOf("*/*"))
+                },
+                modifier = Modifier.fillMaxWidth(),
+            )
+            AdaptiveDialogButton(
+                text = stringResource(id = R.string.action_clear_custom_font),
+                onClick = {
+                    showFontActionDialog = false
+                    customFontPath = ""
+                    saveConfig(RootConstants.KEY_HOOK_CUSTOM_FONT_PATH, "")
+                    scope.launch(Dispatchers.IO) {
+                        CustomFontStore.cleanupUnreferencedFonts(context.applicationContext)
+                    }
+                },
+                modifier = Modifier.fillMaxWidth(),
+            )
         }
-    )
+    }
     NumberInputDialog(
         show = showFontWeightDialog,
         title = stringResource(id = R.string.title_font_weight),
@@ -360,7 +426,13 @@ internal fun LyricDisplaySettings(
                 saveConfig(RootConstants.KEY_HOOK_ISLAND_ADAPTIVE_BG_TONE, it)
             },
             customFontPath = customFontPath,
-            onFontPathClick = { showFontPathDialog = true },
+            onFontPathClick = {
+                if (customFontPath.isNotBlank()) {
+                    showFontActionDialog = true
+                } else {
+                    fontPickerLauncher.launch(arrayOf("*/*"))
+                }
+            },
             fontWeight = fontWeight,
             onFontWeightClick = { showFontWeightDialog = true },
             fontItalic = fontItalic,

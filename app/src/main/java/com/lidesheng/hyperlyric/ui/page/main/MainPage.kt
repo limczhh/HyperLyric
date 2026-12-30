@@ -68,6 +68,7 @@ import com.lidesheng.hyperlyric.root.RootApplication
 import com.lidesheng.hyperlyric.utils.ShellUtils
 import com.lidesheng.hyperlyric.service.LiveLyricService
 import com.lidesheng.hyperlyric.ui.component.dialog.SimpleDialog
+import com.lidesheng.hyperlyric.ui.component.InfoFill
 import com.lidesheng.hyperlyric.ui.navigation.LocalNavigator
 import com.lidesheng.hyperlyric.ui.navigation.Route
 import com.lidesheng.hyperlyric.ui.page.main.AboutPage
@@ -143,7 +144,6 @@ fun MainPage() {
 
     // --- toast messages ---
     val msgNoRoot = stringResource(R.string.toast_no_root)
-    val msgXposedNotActive = stringResource(R.string.toast_xposed_module_not_active)
 
     // --- prefs & state ---
     val prefs =
@@ -161,14 +161,6 @@ fun MainPage() {
             prefs.getBoolean(
                 UIConstants.KEY_HIDE_HOME_POETRY_CARD,
                 UIConstants.DEFAULT_HIDE_HOME_POETRY_CARD
-            )
-        )
-    }
-    var removeFocusWhitelist by remember {
-        mutableStateOf(
-            prefs.getBoolean(
-                RootConstants.KEY_HOOK_REMOVE_FOCUS_WHITELIST,
-                RootConstants.DEFAULT_HOOK_REMOVE_FOCUS_WHITELIST
             )
         )
     }
@@ -232,30 +224,6 @@ fun MainPage() {
     // --- system back ---
     BackHandler(enabled = mainPagerState.selectedPage != 0) {
         mainPagerState.animateToPage(0)
-    }
-
-    // --- callbacks (remembered for reference stability) ---
-    val toggleRemoveFocusWhitelist: (Boolean) -> Unit = remember {
-        { checked ->
-            if (checked) {
-                if (RootApplication.xposedService != null) {
-                    removeFocusWhitelist = true
-                    prefs.edit { putBoolean(RootConstants.KEY_HOOK_REMOVE_FOCUS_WHITELIST, true) }
-                    PrefsBridge.putBoolean(RootConstants.KEY_HOOK_REMOVE_FOCUS_WHITELIST, true)
-                } else {
-                    scope.launch {
-                        snackbarHostState.showSnackbar(
-                            message = msgXposedNotActive,
-                            duration = SnackbarDuration.Custom(2000L)
-                        )
-                    }
-                }
-            } else {
-                removeFocusWhitelist = false
-                prefs.edit { putBoolean(RootConstants.KEY_HOOK_REMOVE_FOCUS_WHITELIST, false) }
-                PrefsBridge.putBoolean(RootConstants.KEY_HOOK_REMOVE_FOCUS_WHITELIST, false)
-            }
-        }
     }
 
     // --- migration check ---
@@ -649,10 +617,8 @@ fun MainPage() {
                                 onLyricSourceClick = { navigator.navigate(Route.LyricSource) },
                                 onSuperIslandConfigClick = { navigator.navigate(Route.HookSettings) },
                                 onMediaCardConfigClick = { navigator.navigate(Route.MediaCardSettings) },
-                                onDynamicIslandConfigClick = { navigator.navigate(Route.DynamicIslandNotification) },
+                                onSpecialFeaturesClick = { navigator.navigate(Route.SpecialFeatures) },
                                 onRestartClick = { showRestartDialog = true },
-                                removeFocusWhitelist = removeFocusWhitelist,
-                                onRemoveFocusWhitelistToggle = toggleRemoveFocusWhitelist,
                                 onAppSettingsClick = { navigator.navigate(Route.Settings) },
                             )
                         } else {
@@ -686,13 +652,4 @@ private fun getSystemProperty(key: String): String? {
     } catch (_: Exception) {
         null
     }
-}
-
-
-private val InfoFill: VariableSymbol by lazy {
-    VariableSymbol(
-        name = "InfoFill",
-        category = SymbolCategory.Core,
-        encodedData = "lDI#=.!Sx/#l1~:RX&*NBV`U9~B#ua7!hWqR9~B#i-%^j1(!-^!!i-y]D0y3a!j1(!-^)1y3a!c%K1E=#!iDxQ8!b/'!.!O!Bj(!:!Qn'P9!Fy.[V`,s+~/!5h&~)!A3#P18|[#!1!A!P](~.!^C#PxK{s-88E5(TLuabRv]IE,~o9,<N1rM<(5M[[i*Ox#P*!+E_RR+`!Hu2,_!Duj7Ce4(PL{JWZB.f~A)KxPP}-T4>Uk=<.5PO#|/h73psj{84cQ)U9ZR32rM<(5Msgi*Ox#PC(ZBGkH.>#FZV``ti7{oSgA34c+T@!(FH'A!AQV-+E^%,82b4(D0t3)T+wME01+,glE3r!J&J>{JXZmxDT01aP]i'",
-    )
 }

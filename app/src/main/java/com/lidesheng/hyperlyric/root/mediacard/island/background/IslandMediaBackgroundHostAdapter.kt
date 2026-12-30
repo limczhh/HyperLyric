@@ -5,7 +5,7 @@ import android.view.View
 import android.view.ViewGroup
 import android.view.ViewOutlineProvider
 import android.widget.ImageView
-import com.lidesheng.hyperlyric.root.mediacard.background.MediaFlowOverlayLayout
+import com.lidesheng.hyperlyric.root.mediacard.shared.MediaFlowOverlayLayout
 import java.lang.reflect.Field
 import java.util.Collections
 import java.util.WeakHashMap

@@ -19,6 +19,7 @@ import kotlin.math.abs
  * 9. 歌词增强缓存上限（AMLL TTML / AI 翻译）
  * 10. 状态栏歌词「图标插入位置」「布局插入位置」「显示内容」
  * 11. 歌词切换动画自定义（自定义开关、草稿；已保存的自定义动画列表重置时保留）
+ * 12. 媒体卡片自定义布局（当前生效的自定义布局规格；已保存的布局预设列表重置时保留）
  */
 object GeekModePolicy {
     private const val FLOAT_EPSILON = 0.0001f
@@ -307,6 +308,13 @@ object GeekModePolicy {
             return true
         }
 
+        if (!prefs.getString(RootConstants.KEY_HOOK_NOTIFICATION_MEDIA_LAYOUT_SPEC, null).isNullOrBlank() ||
+            !prefs.getString(RootConstants.KEY_HOOK_ISLAND_EXPANDED_MEDIA_LAYOUT_SPEC, null).isNullOrBlank() ||
+            !prefs.getString(RootConstants.KEY_HOOK_AOD_MEDIA_LAYOUT_SPEC, null).isNullOrBlank()
+        ) {
+            return true
+        }
+
         return false
     }
 
@@ -457,6 +465,10 @@ object GeekModePolicy {
         if (RootConstants.isUserAnimId(prefs.getString(RootConstants.KEY_HOOK_ANIM_ID, null))) {
             editor.putString(RootConstants.KEY_HOOK_ANIM_ID, RootConstants.DEFAULT_HOOK_ANIM_ID)
         }
+        // 已保存的媒体卡片布局预设属于用户资产，重置时保留；仅清除当前生效的自定义布局规格。
+        editor.remove(RootConstants.KEY_HOOK_NOTIFICATION_MEDIA_LAYOUT_SPEC)
+        editor.remove(RootConstants.KEY_HOOK_ISLAND_EXPANDED_MEDIA_LAYOUT_SPEC)
+        editor.remove(RootConstants.KEY_HOOK_AOD_MEDIA_LAYOUT_SPEC)
         editor.apply()
         PrefsBridge.syncAllToRemote()
     }

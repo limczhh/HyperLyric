@@ -117,24 +117,24 @@ object RootConstants {
         "key_hook_island_expanded_media_remove_ambient_flow_on_pause"
     const val KEY_HOOK_ISLAND_EXPANDED_MEDIA_LAYOUT_STYLE =
         "key_hook_island_expanded_media_layout_style"
+    const val KEY_HOOK_ISLAND_EXPANDED_MEDIA_LAYOUT_SPEC =
+        "key_hook_island_expanded_media_layout_spec"
     const val KEY_HOOK_NOTIFICATION_MEDIA_CARD_THEME =
         "key_hook_notification_media_card_theme"
     const val KEY_HOOK_AOD_DISABLE_MEDIA_CARD_COLLAPSING =
         "key_hook_aod_disable_media_card_collapsing"
+    const val KEY_HOOK_AOD_MEDIA_LAYOUT_SPEC =
+        "key_hook_aod_media_layout_spec"
     const val KEY_HOOK_NOTIFICATION_MEDIA_LAYOUT_STYLE =
         "key_hook_notification_media_layout_style"
+    const val KEY_HOOK_NOTIFICATION_MEDIA_LAYOUT_SPEC =
+        "key_hook_notification_media_layout_spec"
     const val KEY_HOOK_NOTIFICATION_MEDIA_COVER_STYLE =
         "key_hook_notification_media_cover_style"
     const val KEY_HOOK_NOTIFICATION_MEDIA_HIDE_COVER_SOURCE =
         "key_hook_notification_media_hide_cover_source"
     const val KEY_HOOK_NOTIFICATION_MEDIA_HIDE_COVER_SHADOW =
         "key_hook_notification_media_hide_cover_shadow"
-    const val KEY_HOOK_NOTIFICATION_MEDIA_HIDE_DEVICE_SWITCH =
-        "key_hook_notification_media_hide_device_switch"
-    const val KEY_HOOK_NOTIFICATION_MEDIA_HIDE_TIME =
-        "key_hook_notification_media_hide_time"
-    const val KEY_HOOK_NOTIFICATION_MEDIA_HIDE_CUSTOM_ACTIONS =
-        "key_hook_notification_media_hide_custom_actions"
     const val KEY_HOOK_NOTIFICATION_MEDIA_DISABLE_COVER_FLIP =
         "key_hook_notification_media_disable_cover_flip"
     const val KEY_HOOK_NOTIFICATION_MEDIA_PROGRESS_STYLE =
@@ -163,12 +163,6 @@ object RootConstants {
         "key_hook_island_expanded_media_cover_style"
     const val KEY_HOOK_ISLAND_EXPANDED_MEDIA_HIDE_COVER_SOURCE =
         "key_hook_island_expanded_media_hide_cover_source"
-    const val KEY_HOOK_ISLAND_EXPANDED_MEDIA_HIDE_DEVICE_SWITCH =
-        "key_hook_island_expanded_media_hide_device_switch"
-    const val KEY_HOOK_ISLAND_EXPANDED_MEDIA_HIDE_TIME =
-        "key_hook_island_expanded_media_hide_time"
-    const val KEY_HOOK_ISLAND_EXPANDED_MEDIA_HIDE_CUSTOM_ACTIONS =
-        "key_hook_island_expanded_media_hide_custom_actions"
     const val KEY_HOOK_ISLAND_EXPANDED_MEDIA_DISABLE_COVER_FLIP =
         "key_hook_island_expanded_media_disable_cover_flip"
     const val KEY_HOOK_ISLAND_EXPANDED_MEDIA_PROGRESS_STYLE =
@@ -191,44 +185,6 @@ object RootConstants {
         "key_hook_island_expanded_media_background_auto_invert"
     const val KEY_HOOK_ISLAND_EXPANDED_MEDIA_SOFT_COVER_TONE =
         "key_hook_island_expanded_media_soft_cover_tone"
-    const val KEY_HOOK_ISLAND_EXPANDED_MEDIA_IOS_COVER_SIZE =
-        "key_hook_island_expanded_media_ios_cover_size"
-    const val KEY_HOOK_ISLAND_EXPANDED_MEDIA_IOS_COVER_TOP =
-        "key_hook_island_expanded_media_ios_cover_top"
-    const val KEY_HOOK_ISLAND_EXPANDED_MEDIA_IOS_COVER_START =
-        "key_hook_island_expanded_media_ios_cover_start"
-    const val KEY_HOOK_ISLAND_EXPANDED_MEDIA_IOS_TITLE_TOP =
-        "key_hook_island_expanded_media_ios_title_top"
-    const val KEY_HOOK_ISLAND_EXPANDED_MEDIA_IOS_INFO_START_GAP =
-        "key_hook_island_expanded_media_ios_info_start_gap"
-    const val KEY_HOOK_ISLAND_EXPANDED_MEDIA_IOS_ARTIST_GAP =
-        "key_hook_island_expanded_media_ios_artist_gap"
-    const val KEY_HOOK_ISLAND_EXPANDED_MEDIA_IOS_MUSIC_WAVE_SIZE =
-        "key_hook_island_expanded_media_ios_music_wave_size"
-    const val KEY_HOOK_ISLAND_EXPANDED_MEDIA_IOS_MUSIC_WAVE_TOP =
-        "key_hook_island_expanded_media_ios_music_wave_top"
-    const val KEY_HOOK_ISLAND_EXPANDED_MEDIA_IOS_MUSIC_WAVE_END =
-        "key_hook_island_expanded_media_ios_music_wave_end"
-    const val KEY_HOOK_ISLAND_EXPANDED_MEDIA_IOS_PROGRESS_TOP_GAP =
-        "key_hook_island_expanded_media_ios_progress_top_gap"
-    const val KEY_HOOK_ISLAND_EXPANDED_MEDIA_IOS_PROGRESS_HEIGHT =
-        "key_hook_island_expanded_media_ios_progress_height"
-    const val KEY_HOOK_ISLAND_EXPANDED_MEDIA_IOS_PROGRESS_TIME_GAP =
-        "key_hook_island_expanded_media_ios_progress_time_gap"
-    const val KEY_HOOK_ISLAND_EXPANDED_MEDIA_IOS_TIME_OUTER_MARGIN =
-        "key_hook_island_expanded_media_ios_time_outer_margin"
-    const val KEY_HOOK_ISLAND_EXPANDED_MEDIA_IOS_ACTION_WIDTH =
-        "key_hook_island_expanded_media_ios_action_width"
-    const val KEY_HOOK_ISLAND_EXPANDED_MEDIA_IOS_ACTION_HEIGHT =
-        "key_hook_island_expanded_media_ios_action_height"
-    const val KEY_HOOK_ISLAND_EXPANDED_MEDIA_IOS_ACTION_BOTTOM =
-        "key_hook_island_expanded_media_ios_action_bottom"
-    const val KEY_HOOK_ISLAND_EXPANDED_MEDIA_IOS_ACTION_OUTER_MARGIN =
-        "key_hook_island_expanded_media_ios_action_outer_margin"
-    const val KEY_HOOK_ISLAND_EXPANDED_MEDIA_IOS_ACTION_SCALE_PERCENT =
-        "key_hook_island_expanded_media_ios_action_scale_percent"
-    const val KEY_HOOK_ISLAND_EXPANDED_MEDIA_IOS_DEVICE_SWITCH_SCALE_PERCENT =
-        "key_hook_island_expanded_media_ios_device_switch_scale_percent"
 
     const val KEY_HOOK_REMOVE_FOCUS_WHITELIST = "key_hook_remove_focus_whitelist"
     const val KEY_HOOK_REMOVE_ISLAND_WHITELIST = "key_hook_remove_island_whitelist"
@@ -463,8 +419,6 @@ object RootConstants {
     const val DEFAULT_HOOK_ISLAND_CONTENT_LEFT = ISLAND_CONTENT_MODE_CUSTOM_MUSIC_INFO
     const val DEFAULT_HOOK_ISLAND_CONTENT_RIGHT = ISLAND_CONTENT_MODE_LYRIC
     const val DEFAULT_HOOK_STATUS_BAR_LYRIC_CONTENT_MODE = ISLAND_CONTENT_MODE_LYRIC
-    const val DEFAULT_HOOK_ISLAND_MUSIC_INFO_FIRST_LINE = "title"
-    const val DEFAULT_HOOK_ISLAND_MUSIC_INFO_SECOND_LINE = "artist"
     const val DEFAULT_HOOK_ISLAND_MUSIC_INFO_SEPARATOR = "hyphen"
     const val DEFAULT_HOOK_ISLAND_MUSIC_INFO_HIDE_TITLE_ALIAS = false
     const val DEFAULT_HOOK_ISLAND_LEFT_PADDING_LEFT = 2
@@ -563,9 +517,6 @@ object RootConstants {
         NOTIFICATION_MEDIA_COVER_STYLE_DEFAULT
     const val DEFAULT_HOOK_NOTIFICATION_MEDIA_HIDE_COVER_SOURCE = false
     const val DEFAULT_HOOK_NOTIFICATION_MEDIA_HIDE_COVER_SHADOW = false
-    const val DEFAULT_HOOK_NOTIFICATION_MEDIA_HIDE_DEVICE_SWITCH = false
-    const val DEFAULT_HOOK_NOTIFICATION_MEDIA_HIDE_TIME = false
-    const val DEFAULT_HOOK_NOTIFICATION_MEDIA_HIDE_CUSTOM_ACTIONS = false
     const val DEFAULT_HOOK_NOTIFICATION_MEDIA_DISABLE_COVER_FLIP = false
     const val NOTIFICATION_MEDIA_PROGRESS_STYLE_DEFAULT = 0
     const val NOTIFICATION_MEDIA_PROGRESS_STYLE_WAVE = 1
@@ -603,9 +554,6 @@ object RootConstants {
     const val DEFAULT_HOOK_ISLAND_EXPANDED_MEDIA_COVER_STYLE =
         ISLAND_EXPANDED_MEDIA_COVER_STYLE_DEFAULT
     const val DEFAULT_HOOK_ISLAND_EXPANDED_MEDIA_HIDE_COVER_SOURCE = false
-    const val DEFAULT_HOOK_ISLAND_EXPANDED_MEDIA_HIDE_DEVICE_SWITCH = false
-    const val DEFAULT_HOOK_ISLAND_EXPANDED_MEDIA_HIDE_TIME = false
-    const val DEFAULT_HOOK_ISLAND_EXPANDED_MEDIA_HIDE_CUSTOM_ACTIONS = false
     const val DEFAULT_HOOK_ISLAND_EXPANDED_MEDIA_DISABLE_COVER_FLIP = false
     const val ISLAND_EXPANDED_MEDIA_PROGRESS_STYLE_DEFAULT = 0
     const val ISLAND_EXPANDED_MEDIA_PROGRESS_STYLE_WAVE = 1
@@ -632,26 +580,6 @@ object RootConstants {
     const val DEFAULT_HOOK_ISLAND_EXPANDED_MEDIA_BACKGROUND_COLOR_ANIMATION = false
     const val DEFAULT_HOOK_ISLAND_EXPANDED_MEDIA_BACKGROUND_AUTO_INVERT = false
     const val DEFAULT_HOOK_ISLAND_EXPANDED_MEDIA_SOFT_COVER_TONE = MEDIA_SOFT_COVER_TONE_DARK
-    const val DEFAULT_HOOK_ISLAND_EXPANDED_MEDIA_IOS_COVER_SIZE = 50f
-    const val DEFAULT_HOOK_ISLAND_EXPANDED_MEDIA_IOS_COVER_TOP = 15f
-    const val DEFAULT_HOOK_ISLAND_EXPANDED_MEDIA_IOS_COVER_START = 15f
-    const val DEFAULT_HOOK_ISLAND_EXPANDED_MEDIA_IOS_TITLE_TOP = 19f
-    const val DEFAULT_HOOK_ISLAND_EXPANDED_MEDIA_IOS_INFO_START_GAP = 12f
-    const val DEFAULT_HOOK_ISLAND_EXPANDED_MEDIA_IOS_ARTIST_GAP = 3f
-    const val DEFAULT_HOOK_ISLAND_EXPANDED_MEDIA_IOS_MUSIC_WAVE_SIZE = 24f
-    const val DEFAULT_HOOK_ISLAND_EXPANDED_MEDIA_IOS_MUSIC_WAVE_TOP = 24f
-    const val DEFAULT_HOOK_ISLAND_EXPANDED_MEDIA_IOS_MUSIC_WAVE_END = 24f
-    const val DEFAULT_HOOK_ISLAND_EXPANDED_MEDIA_IOS_PROGRESS_TOP_GAP = 5f
-    const val DEFAULT_HOOK_ISLAND_EXPANDED_MEDIA_IOS_PROGRESS_HEIGHT = 38f
-    const val DEFAULT_HOOK_ISLAND_EXPANDED_MEDIA_IOS_PROGRESS_TIME_GAP = 0f
-    const val DEFAULT_HOOK_ISLAND_EXPANDED_MEDIA_IOS_TIME_OUTER_MARGIN = 12f
-    const val DEFAULT_HOOK_ISLAND_EXPANDED_MEDIA_IOS_ACTION_WIDTH = 60f
-    const val DEFAULT_HOOK_ISLAND_EXPANDED_MEDIA_IOS_ACTION_HEIGHT = 50f
-    const val DEFAULT_HOOK_ISLAND_EXPANDED_MEDIA_IOS_ACTION_BOTTOM = 12f
-    const val DEFAULT_HOOK_ISLAND_EXPANDED_MEDIA_IOS_ACTION_OUTER_MARGIN = 6f
-    const val DEFAULT_HOOK_ISLAND_EXPANDED_MEDIA_IOS_ACTION_SCALE_PERCENT = 100f
-    const val DEFAULT_HOOK_ISLAND_EXPANDED_MEDIA_IOS_DEVICE_SWITCH_SCALE_PERCENT = 90f
-
 
     const val DEFAULT_HOOK_TEXT_SIZE = 12
     const val DEFAULT_HOOK_TEXT_SIZE_RATIO = 0.7f

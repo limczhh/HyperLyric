@@ -4,6 +4,7 @@ import com.lidesheng.hyperlyric.root.island.effects.album.IslandAlbumCoverStyleH
 import com.lidesheng.hyperlyric.root.island.effects.color.IslandMusicWaveColorHooker
 import com.lidesheng.hyperlyric.root.island.effects.glow.HookIslandGlow
 import com.lidesheng.hyperlyric.root.island.effects.glow.IslandProgressGlowHooker
+import com.lidesheng.hyperlyric.root.mediacard.engine.MediaCardContainerLayoutEngine
 import com.lidesheng.hyperlyric.root.utils.DynamicFinder
 import com.lidesheng.hyperlyric.root.utils.HookLogger
 import io.github.libxposed.api.XposedModule
@@ -30,6 +31,8 @@ object SystemUIHookRegistry {
 
     fun prepareForHotReload() {
         hookedClassLoaders.clear()
+        hookedMediaCardClassLoaders.clear()
+        MediaCardContainerLayoutEngine.prepareForHotReload()
         MediaIslandMiniWindowCompatHooker.prepareForHotReload()
         isHookedSuccess = false
     }
@@ -53,6 +56,7 @@ object SystemUIHookRegistry {
         if (!hookedMediaCardClassLoaders.add(cl)) return
         module = xposedModule
         try {
+            MediaCardContainerLayoutEngine.installIslandPluginHeightHook(module, cl)
             IslandMediaCardSwitcherHooker.hook(module, cl)
             IslandMediaSwipeHooker.hookCardSwitcher(module, cl)
         } catch (e: ClassNotFoundException) {

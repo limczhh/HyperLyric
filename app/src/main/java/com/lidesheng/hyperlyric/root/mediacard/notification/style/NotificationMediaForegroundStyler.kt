@@ -7,17 +7,20 @@ import android.graphics.Paint
 import android.graphics.PorterDuff
 import android.graphics.PorterDuffColorFilter
 import android.graphics.drawable.Drawable
+import android.view.ViewGroup
 import android.widget.ImageView
 import android.widget.SeekBar
 import android.widget.TextView
+import com.lidesheng.hyperlyric.root.mediacard.engine.MediaCardContainerLayoutEngine
+import com.lidesheng.hyperlyric.root.mediacard.engine.MediaCardLayoutTags
+import com.lidesheng.hyperlyric.root.mediacard.engine.ViewSlots
 import com.lidesheng.hyperlyric.root.mediacard.progress.MediaProgressStyleHooker
-import com.lidesheng.hyperlyric.root.mediacard.progress.view.SquigglySeekBar
-import com.lidesheng.hyperlyric.root.mediacard.style.MediaCardForegroundColors
-import com.lidesheng.hyperlyric.root.mediacard.style.MediaCardForegroundColorSource
-import com.lidesheng.hyperlyric.root.mediacard.style.MediaCardForegroundPalette
-import com.lidesheng.hyperlyric.root.mediacard.style.MediaCardForegroundPaletteResolver
+import com.lidesheng.hyperlyric.common.media.progress.SquigglySeekBar
+import com.lidesheng.hyperlyric.root.mediacard.shared.MediaCardForegroundColors
+import com.lidesheng.hyperlyric.root.mediacard.shared.MediaCardForegroundColorSource
+import com.lidesheng.hyperlyric.root.mediacard.shared.MediaCardForegroundPalette
+import com.lidesheng.hyperlyric.root.mediacard.shared.MediaCardForegroundPaletteResolver
 import com.lidesheng.hyperlyric.root.utils.HookLogger
-import java.lang.reflect.Field
 import java.util.Collections
 import java.util.IdentityHashMap
 import java.util.WeakHashMap
@@ -91,13 +94,22 @@ internal object NotificationMediaForegroundStyler {
         }
         applyForeground(holder, colors, state)
         appliedPalettes[controller] = colors
+        (readField(holder, "player") as? ViewGroup ?: readField(holder, "mediaView") as? ViewGroup)?.let { player ->
+            MediaCardContainerLayoutEngine.notifyBackgroundToneChanged(player, backgroundIsDark)
+        }
         notifyApplied(controller)
     }
 
     fun clear(controller: Any) {
+        val holder = foregroundStates[controller]?.holder ?: readField(controller, "holder")
         val hadState = foregroundStates.remove(controller)?.also { it.restore() } != null
         val hadPalette = appliedPalettes.remove(controller) != null
-        if (hadState || hadPalette) notifyApplied(controller)
+        if (hadState || hadPalette) {
+            (holder?.let { readField(it, "player") as? ViewGroup ?: readField(it, "mediaView") as? ViewGroup })?.let { player ->
+                MediaCardContainerLayoutEngine.notifyBackgroundToneChanged(player, null)
+            }
+            notifyApplied(controller)
+        }
     }
 
     fun hasAppliedPalette(controller: Any): Boolean = appliedPalettes.containsKey(controller)
@@ -123,6 +135,7 @@ internal object NotificationMediaForegroundStyler {
         controller: Any,
         seekBar: SeekBar
     ) {
+        if (seekBar.getTag(MediaCardLayoutTags.CUSTOM_COLOR_OVERRIDE) == true) return
         val colors = appliedPalettes[controller]?.let { palette ->
             MediaCardForegroundColors(
                 primary = palette.primary,
@@ -137,26 +150,26 @@ internal object NotificationMediaForegroundStyler {
         if (seekBar is SquigglySeekBar) {
             seekBar.setWaveColors(colors.primary, colors.secondary)
         }
-        seekBarColors[seekBar] = SeekBarColorState(colors.primary, colors.secondary)
-        applySeekBarForegroundColor(seekBar, colors.primary)
-        applySeekBarTrackColor(seekBar, colors.secondary)
+        val state = SeekBarColorState.of(colors.primary, colors.secondary)
+        seekBarColors[seekBar] = state
+        applySeekBarColorState(seekBar, state)
         seekBar.invalidate()
     }
 
     fun applySeekBarColor(seekBar: Any) {
         val view = seekBar as? SeekBar ?: return
-        val colors = seekBarColors[view] ?: return
+        if (view.getTag(MediaCardLayoutTags.CUSTOM_COLOR_OVERRIDE) == true) return
+        val state = seekBarColors[view] ?: return
         if (view is SquigglySeekBar) {
-            view.setWaveColors(colors.foreground, colors.track)
+            view.setWaveColors(state.foreground, state.track)
         }
-        applySeekBarForegroundColor(view, colors.foreground)
-        applySeekBarTrackColor(view, colors.track)
+        applySeekBarColorState(view, state)
     }
 
-    private fun applySeekBarForegroundColor(view: SeekBar, color: Int) {
-        val filter = PorterDuffColorFilter(color, PorterDuff.Mode.SRC_IN)
-        (readField(view, "mPaint") as? Paint)?.colorFilter = filter
-        (readField(view, "mProgressDrawable") as? Drawable)?.colorFilter = filter
+    private fun applySeekBarColorState(view: SeekBar, state: SeekBarColorState) {
+        (readField(view, "mPaint") as? Paint)?.colorFilter = state.foregroundFilter
+        (readField(view, "mProgressDrawable") as? Drawable)?.colorFilter = state.foregroundFilter
+        (readField(view, "mBackgroundDrawable") as? Drawable)?.colorFilter = state.trackFilter
     }
 
     private fun applyForeground(
@@ -166,30 +179,39 @@ internal object NotificationMediaForegroundStyler {
     ) {
         val title = readField(holder, "titleText") as? TextView
         title?.let {
-            state.captureText(it)
-            it.setTextColor(colors.primary)
+            if (it.getTag(MediaCardLayoutTags.CUSTOM_COLOR_OVERRIDE) != true) {
+                state.captureText(it)
+                it.setTextColor(colors.primary)
+            }
         }
         val artist = readField(holder, "artistText") as? TextView
         artist?.let {
-            state.captureText(it)
-            it.setTextColor(colors.secondary)
+            if (it.getTag(MediaCardLayoutTags.CUSTOM_COLOR_OVERRIDE) != true) {
+                state.captureText(it)
+                it.setTextColor(colors.secondary)
+            }
         }
         foregroundIconFields.forEach { fieldName ->
             (readField(holder, fieldName) as? ImageView)?.let { icon ->
-                state.captureIcon(icon)
-                icon.imageTintList = ColorStateList.valueOf(colors.primary)
-                icon.invalidate()
+                if (icon.getTag(MediaCardLayoutTags.CUSTOM_COLOR_OVERRIDE) != true) {
+                    state.captureIcon(icon)
+                    icon.imageTintList = ColorStateList.valueOf(colors.primary)
+                    icon.invalidate()
+                }
             }
         }
         listOf("elapsedTimeView", "totalTimeView").forEach { fieldName ->
             (readField(holder, fieldName) as? TextView)?.let { time ->
-                state.captureText(time)
-                time.setTextColor(colors.secondary)
+                if (time.getTag(MediaCardLayoutTags.CUSTOM_COLOR_OVERRIDE) != true) {
+                    state.captureText(time)
+                    time.setTextColor(colors.secondary)
+                }
             }
         }
 
         val nativeSeekBar = readField(holder, "seekBar") as? SeekBar
         val seekBar = MediaProgressStyleHooker.replacementSeekBar(holder) ?: nativeSeekBar ?: return
+        if (seekBar.getTag(MediaCardLayoutTags.CUSTOM_COLOR_OVERRIDE) == true) return
         state.captureSeekBar(seekBar)
         val tint = ColorStateList.valueOf(colors.primary)
         seekBar.thumbTintList = tint
@@ -198,9 +220,9 @@ internal object NotificationMediaForegroundStyler {
         if (seekBar is SquigglySeekBar) {
             seekBar.setWaveColors(colors.primary, colors.secondary)
         }
-        seekBarColors[seekBar] = SeekBarColorState(colors.primary, colors.secondary)
-        applySeekBarForegroundColor(seekBar, colors.primary)
-        applySeekBarTrackColor(seekBar, colors.secondary)
+        val colorState = SeekBarColorState.of(colors.primary, colors.secondary)
+        seekBarColors[seekBar] = colorState
+        applySeekBarColorState(seekBar, colorState)
         seekBar.invalidate()
     }
 
@@ -226,11 +248,6 @@ internal object NotificationMediaForegroundStyler {
         return MediaCardForegroundColors(primary = primary, secondary = secondary)
     }
 
-    private fun applySeekBarTrackColor(view: SeekBar, color: Int) {
-        (readField(view, "mBackgroundDrawable") as? Drawable)?.colorFilter =
-            PorterDuffColorFilter(color, PorterDuff.Mode.SRC_IN)
-    }
-
     private fun notifyApplied(controller: Any) {
         runCatching { foregroundColorsAppliedListener?.invoke(controller) }
             .onFailure { error ->
@@ -245,27 +262,26 @@ internal object NotificationMediaForegroundStyler {
     }
 
     private fun readField(receiver: Any, name: String): Any? {
-        return findField(receiver.javaClass, name)?.let { field ->
+        return ViewSlots.findFieldCached(receiver.javaClass, name)?.let { field ->
             runCatching { field.get(receiver) }.getOrNull()
         }
     }
 
-    private fun findField(type: Class<*>, name: String): Field? {
-        var current: Class<*>? = type
-        while (current != null) {
-            runCatching { current.getDeclaredField(name) }.getOrNull()?.let { field ->
-                field.isAccessible = true
-                return field
-            }
-            current = current.superclass
-        }
-        return null
-    }
-
-    private data class SeekBarColorState(
+    private class SeekBarColorState(
         val foreground: Int,
-        val track: Int
-    )
+        val track: Int,
+        val foregroundFilter: PorterDuffColorFilter,
+        val trackFilter: PorterDuffColorFilter,
+    ) {
+        companion object {
+            fun of(foreground: Int, track: Int) = SeekBarColorState(
+                foreground = foreground,
+                track = track,
+                foregroundFilter = PorterDuffColorFilter(foreground, PorterDuff.Mode.SRC_IN),
+                trackFilter = PorterDuffColorFilter(track, PorterDuff.Mode.SRC_IN),
+            )
+        }
+    }
 
     private data class SeekBarState(
         val thumbTintList: ColorStateList?,

@@ -8,7 +8,7 @@ import android.view.View
 import android.view.ViewGroup
 import android.widget.FrameLayout
 import android.widget.ImageView
-import com.lidesheng.hyperlyric.root.mediacard.style.MediaCardForegroundColors
+import com.lidesheng.hyperlyric.root.mediacard.shared.MediaCardForegroundColors
 import com.lidesheng.hyperlyric.root.utils.HookLogger
 import java.lang.reflect.Method
 import kotlin.math.roundToInt

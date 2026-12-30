@@ -327,9 +327,6 @@ object SettingsSearchIndex {
         entry("mcn_hide_source", SearchPageGroup.MEDIA_CARD_NOTIFICATION, R.string.title_hide_audio_cover_source, listOf(media, mcNotif, R.string.title_hide_audio_cover_source))
         entry("mcn_hide_shadow", SearchPageGroup.MEDIA_CARD_NOTIFICATION, R.string.title_hide_audio_cover_shadow, listOf(media, mcNotif, R.string.title_hide_audio_cover_shadow))
         entry("mcn_disable_flip", SearchPageGroup.MEDIA_CARD_NOTIFICATION, R.string.title_disable_media_cover_flip, listOf(media, mcNotif, R.string.title_disable_media_cover_flip))
-        entry("mcn_hide_device", SearchPageGroup.MEDIA_CARD_NOTIFICATION, R.string.title_hide_media_device_switch, listOf(media, mcNotif, R.string.title_hide_media_device_switch))
-        entry("mcn_hide_actions", SearchPageGroup.MEDIA_CARD_NOTIFICATION, R.string.title_hide_media_custom_actions, listOf(media, mcNotif, R.string.title_hide_media_custom_actions))
-        entry("mcn_hide_time", SearchPageGroup.MEDIA_CARD_NOTIFICATION, R.string.title_hide_media_time, listOf(media, mcNotif, R.string.title_hide_media_time))
         entry("mcn_progress_style", SearchPageGroup.MEDIA_CARD_NOTIFICATION, R.string.title_media_progress_style, listOf(media, mcNotif, R.string.title_media_progress_style))
         entry("mcn_progress_glow", SearchPageGroup.MEDIA_CARD_NOTIFICATION, R.string.title_media_progress_head_glow, listOf(media, mcNotif, R.string.title_media_progress_head_glow))
         entry("mcn_thumb_style", SearchPageGroup.MEDIA_CARD_NOTIFICATION, R.string.title_media_thumb_style, listOf(media, mcNotif, R.string.title_media_thumb_style))
@@ -342,6 +339,7 @@ object SettingsSearchIndex {
         entry("mcn_bg_blur", SearchPageGroup.MEDIA_CARD_NOTIFICATION, R.string.title_notification_media_background_blur, listOf(media, mcNotif, R.string.title_notification_media_background_blur))
         entry("mcn_auto_invert", SearchPageGroup.MEDIA_CARD_NOTIFICATION, R.string.title_notification_media_background_auto_invert, listOf(media, mcNotif, R.string.title_notification_media_background_auto_invert))
         entry("mcn_layout_style", SearchPageGroup.MEDIA_CARD_NOTIFICATION, R.string.title_notification_media_layout_style, listOf(media, mcNotif, R.string.title_notification_media_layout_style))
+        entry("mcn_layout_custom", SearchPageGroup.MEDIA_CARD_NOTIFICATION, R.string.title_media_layout_custom, listOf(media, mcNotif, R.string.title_media_layout_custom), requiresGeekMode = true, extraKeywords = listOf("自定义", "布局", "预设", "编辑器", "custom", "layout", "preset"))
         entry("mcn_align_left", SearchPageGroup.MEDIA_CARD_NOTIFICATION, R.string.title_media_action_align_left, listOf(media, mcNotif, R.string.title_media_action_align_left))
         entry("mcn_action_order", SearchPageGroup.MEDIA_CARD_NOTIFICATION, R.string.title_media_action_order, listOf(media, mcNotif, R.string.title_media_action_order))
 
@@ -350,9 +348,6 @@ object SettingsSearchIndex {
         entry("mci_cover_style", SearchPageGroup.MEDIA_CARD_SUPER_ISLAND, R.string.title_audio_cover_style, listOf(media, island, R.string.title_audio_cover_style))
         entry("mci_hide_source", SearchPageGroup.MEDIA_CARD_SUPER_ISLAND, R.string.title_hide_audio_cover_source, listOf(media, island, R.string.title_hide_audio_cover_source))
         entry("mci_disable_flip", SearchPageGroup.MEDIA_CARD_SUPER_ISLAND, R.string.title_disable_media_cover_flip, listOf(media, island, R.string.title_disable_media_cover_flip))
-        entry("mci_hide_device", SearchPageGroup.MEDIA_CARD_SUPER_ISLAND, R.string.title_hide_media_device_switch, listOf(media, island, R.string.title_hide_media_device_switch))
-        entry("mci_hide_actions", SearchPageGroup.MEDIA_CARD_SUPER_ISLAND, R.string.title_hide_media_custom_actions, listOf(media, island, R.string.title_hide_media_custom_actions))
-        entry("mci_hide_time", SearchPageGroup.MEDIA_CARD_SUPER_ISLAND, R.string.title_hide_media_time, listOf(media, island, R.string.title_hide_media_time))
         entry("mci_progress_style", SearchPageGroup.MEDIA_CARD_SUPER_ISLAND, R.string.title_media_progress_style, listOf(media, island, R.string.title_media_progress_style))
         entry("mci_progress_glow", SearchPageGroup.MEDIA_CARD_SUPER_ISLAND, R.string.title_media_progress_head_glow, listOf(media, island, R.string.title_media_progress_head_glow))
         entry("mci_thumb_style", SearchPageGroup.MEDIA_CARD_SUPER_ISLAND, R.string.title_media_thumb_style, listOf(media, island, R.string.title_media_thumb_style))
@@ -365,6 +360,7 @@ object SettingsSearchIndex {
         entry("mci_bg_blur", SearchPageGroup.MEDIA_CARD_SUPER_ISLAND, R.string.title_notification_media_background_blur, listOf(media, island, R.string.title_notification_media_background_blur))
         entry("mci_auto_invert", SearchPageGroup.MEDIA_CARD_SUPER_ISLAND, R.string.title_notification_media_background_auto_invert, listOf(media, island, R.string.title_notification_media_background_auto_invert))
         entry("mci_layout_style", SearchPageGroup.MEDIA_CARD_SUPER_ISLAND, R.string.title_notification_media_layout_style, listOf(media, island, R.string.title_notification_media_layout_style))
+        entry("mci_layout_custom", SearchPageGroup.MEDIA_CARD_SUPER_ISLAND, R.string.title_media_layout_custom, listOf(media, island, R.string.title_media_layout_custom), requiresGeekMode = true, extraKeywords = listOf("自定义", "布局", "预设", "编辑器", "custom", "layout", "preset"))
         entry("mci_align_left", SearchPageGroup.MEDIA_CARD_SUPER_ISLAND, R.string.title_media_action_align_left, listOf(media, island, R.string.title_media_action_align_left))
         entry("mci_action_order", SearchPageGroup.MEDIA_CARD_SUPER_ISLAND, R.string.title_media_action_order, listOf(media, island, R.string.title_media_action_order))
 
@@ -380,6 +376,8 @@ object SettingsSearchIndex {
         val aod = R.string.title_always_on_display
         pageEntry("mc_aod_page", SearchPageGroup.ALWAYS_ON_DISPLAY, pathResIds = listOf(media, aod))
         entry("aod_disable_collapse", SearchPageGroup.ALWAYS_ON_DISPLAY, R.string.title_disable_media_card_collapsing, listOf(media, aod, R.string.title_disable_media_card_collapsing))
+        entry("aod_layout_style", SearchPageGroup.ALWAYS_ON_DISPLAY, R.string.title_notification_media_layout_style, listOf(media, aod, R.string.tab_layout, R.string.title_notification_media_layout_style), requiresGeekMode = true)
+        entry("aod_custom_presets", SearchPageGroup.ALWAYS_ON_DISPLAY, R.string.title_media_layout_custom, listOf(media, aod, R.string.tab_layout, R.string.title_media_layout_custom), extraKeywords = listOf("自定义", "布局", "预设", "编辑器", "custom", "layout", "preset"), requiresGeekMode = true)
 
         // ==================== 特殊功能 ====================
         val special = R.string.title_special_features

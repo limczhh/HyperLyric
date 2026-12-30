@@ -1,5 +1,9 @@
 package com.lidesheng.hyperlyric.ui.page.mediacard
 
+import com.lidesheng.hyperlyric.ui.page.mediacard.editor.mediaCardCustomLayoutPresetItems
+
+import com.lidesheng.hyperlyric.ui.page.mediacard.editor.MediaCardLayoutPresetController
+
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
@@ -47,12 +51,6 @@ fun LazyListScope.islandExpandedMediaElementSection(
     onHideCoverSourceChange: (Boolean) -> Unit,
     disableCoverFlip: Boolean,
     onDisableCoverFlipChange: (Boolean) -> Unit,
-    hideDeviceSwitch: Boolean,
-    onHideDeviceSwitchChange: (Boolean) -> Unit,
-    hideCustomActions: Boolean,
-    onHideCustomActionsChange: (Boolean) -> Unit,
-    hideTime: Boolean,
-    onHideTimeChange: (Boolean) -> Unit,
     progressStyle: Int,
     onProgressStyleChange: (Int) -> Unit,
     progressHeadGlow: Boolean,
@@ -108,32 +106,6 @@ fun LazyListScope.islandExpandedMediaElementSection(
                     .padding(bottom = 12.dp)
                     .fillMaxWidth()
             ) {
-                SwitchPreference(
-                    modifier = Modifier.searchHighlightTarget("mci_hide_device"),
-                    title = stringResource(R.string.title_hide_media_device_switch),
-                    checked = hideDeviceSwitch,
-                    onCheckedChange = onHideDeviceSwitchChange
-                )
-                SwitchPreference(
-                    modifier = Modifier.searchHighlightTarget("mci_hide_actions"),
-                    title = stringResource(R.string.title_hide_media_custom_actions),
-                    checked = hideCustomActions,
-                    onCheckedChange = onHideCustomActionsChange
-                )
-                SwitchPreference(
-                    modifier = Modifier.searchHighlightTarget("mci_hide_time"),
-                    title = stringResource(R.string.title_hide_media_time),
-                    checked = hideTime,
-                    onCheckedChange = onHideTimeChange
-                )
-            }
-
-            Card(
-                modifier = Modifier
-                    .padding(horizontal = 12.dp)
-                    .padding(bottom = 12.dp)
-                    .fillMaxWidth()
-            ) {
                 val progressStyleValues = listOf(
                     RootConstants.ISLAND_EXPANDED_MEDIA_PROGRESS_STYLE_DEFAULT,
                     RootConstants.ISLAND_EXPANDED_MEDIA_PROGRESS_STYLE_WAVE
@@ -158,6 +130,7 @@ fun LazyListScope.islandExpandedMediaElementSection(
                         SwitchPreference(
                             modifier = Modifier.searchHighlightTarget("mci_progress_glow"),
                             title = stringResource(R.string.title_media_progress_head_glow),
+                            summary = stringResource(R.string.summary_media_progress_head_glow),
                             checked = progressHeadGlow,
                             onCheckedChange = onProgressHeadGlowChange
                         )
@@ -393,9 +366,13 @@ fun LazyListScope.islandExpandedMediaBackgroundSection(
     }
 }
 
-fun LazyListScope.islandExpandedMediaLayoutSection(
+internal fun LazyListScope.islandExpandedMediaLayoutSection(
     layoutStyle: Int,
     onLayoutStyleChange: (Int) -> Unit,
+    geekUi: Boolean,
+    hasCustomSpec: Boolean,
+    onSelectCustomStyle: () -> Unit,
+    layoutPresetController: MediaCardLayoutPresetController,
     layoutPromptDismissed: Boolean,
     onLayoutPromptDismissed: () -> Unit,
     actionAlignLeft: Boolean,
@@ -410,21 +387,32 @@ fun LazyListScope.islandExpandedMediaLayoutSection(
                 .padding(bottom = 12.dp)
                 .fillMaxWidth()
         ) {
+            val baseItems = listOf(
+                stringResource(R.string.option_notification_media_layout_system),
+                stringResource(R.string.option_notification_media_layout_ios),
+                stringResource(R.string.option_notification_media_layout_coloros),
+                stringResource(R.string.option_notification_media_layout_oneui),
+                stringResource(R.string.option_notification_media_layout_miui),
+                stringResource(R.string.option_notification_media_layout_pixelos)
+            )
+            val customLabel = stringResource(R.string.option_media_layout_custom)
+            val customIndex = islandExpandedMediaLayoutStyles.size
             AdaptiveOverlayDropdownPreference(
                 modifier = Modifier.searchHighlightTarget("mci_layout_style"),
                 title = stringResource(R.string.title_notification_media_layout_style),
-                items = listOf(
-                    stringResource(R.string.option_notification_media_layout_system),
-                    stringResource(R.string.option_notification_media_layout_ios),
-                    stringResource(R.string.option_notification_media_layout_coloros),
-                    stringResource(R.string.option_notification_media_layout_oneui),
-                    stringResource(R.string.option_notification_media_layout_miui),
-                    stringResource(R.string.option_notification_media_layout_pixelos)
-                ),
-                selectedIndex = islandExpandedMediaLayoutStyles.indexOf(layoutStyle)
-                    .coerceAtLeast(0),
+                items = if (geekUi) baseItems + customLabel else baseItems,
+                selectedIndex = if (geekUi && hasCustomSpec) {
+                    customIndex
+                } else {
+                    islandExpandedMediaLayoutStyles.indexOf(layoutStyle)
+                        .coerceAtLeast(0)
+                },
                 onSelectedIndexChange = { index ->
-                    onLayoutStyleChange(islandExpandedMediaLayoutStyles[index])
+                    if (geekUi && index == customIndex) {
+                        onSelectCustomStyle()
+                    } else {
+                        onLayoutStyleChange(islandExpandedMediaLayoutStyles[index])
+                    }
                 }
             )
         }
@@ -521,6 +509,15 @@ fun LazyListScope.islandExpandedMediaLayoutSection(
                 )
             }
         }
+    }
+
+    if (geekUi) {
+        mediaCardCustomLayoutPresetItems(
+            keyPrefix = "island_expanded_media",
+            controller = layoutPresetController,
+            hasCustomSpec = hasCustomSpec,
+            highlightId = "mci_layout_custom",
+        )
     }
 }
 

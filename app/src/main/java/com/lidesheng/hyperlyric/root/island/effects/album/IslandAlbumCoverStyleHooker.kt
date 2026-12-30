@@ -12,7 +12,7 @@ import android.widget.ImageView
 import com.lidesheng.hyperlyric.common.RootConstants
 import com.lidesheng.hyperlyric.common.SuperIslandContentStylePolicy
 import com.lidesheng.hyperlyric.root.HookRuntimeContext
-import com.lidesheng.hyperlyric.common.media.MonochromeAppIconAssets
+import com.lidesheng.hyperlyric.common.media.asset.MonochromeAppIconAssets
 import com.lidesheng.hyperlyric.root.SystemUiEnhancementGate
 import com.lidesheng.hyperlyric.root.managedHook
 import com.lidesheng.hyperlyric.root.island.hooks.IslandPlaybackControllerResolver

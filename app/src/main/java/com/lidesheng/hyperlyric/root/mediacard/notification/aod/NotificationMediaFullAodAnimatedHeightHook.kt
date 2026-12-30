@@ -1,6 +1,7 @@
 package com.lidesheng.hyperlyric.root.mediacard.notification.aod
 
 import android.view.View
+import com.lidesheng.hyperlyric.root.mediacard.engine.MediaCardContainerLayoutEngine
 import io.github.libxposed.api.XposedInterface.Chain
 import io.github.libxposed.api.XposedInterface.Hooker
 
@@ -24,6 +25,7 @@ internal class NotificationMediaFullAodAnimatedHeightHook(
 
     @Suppress("DiscouragedApi")
     private fun View.expandedMediaHeightOrNull(): Int? {
+        MediaCardContainerLayoutEngine.notificationCustomHeightPx(context, inFullAod = true)?.let { return it }
         val resourceId = resources.getIdentifier(
             "qs_media_session_height_expanded",
             "dimen",

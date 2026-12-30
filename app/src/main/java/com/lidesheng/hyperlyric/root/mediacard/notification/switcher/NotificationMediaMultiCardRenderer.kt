@@ -17,10 +17,10 @@ import android.widget.LinearLayout
 import com.lidesheng.hyperlyric.root.HookRuntimeContext
 import com.lidesheng.hyperlyric.root.mediacard.notification.NotificationMediaMaterialBridge
 import com.lidesheng.hyperlyric.root.mediacard.notification.NotificationMediaHostApi
-import com.lidesheng.hyperlyric.root.mediacard.progress.view.SpringInterpolator
+import com.lidesheng.hyperlyric.common.media.progress.SpringInterpolator
 import com.lidesheng.hyperlyric.root.mediacard.notification.style.NotificationMediaForegroundStyler
 import com.lidesheng.hyperlyric.root.mediacard.progress.MediaProgressStyleHooker
-import com.lidesheng.hyperlyric.root.mediacard.style.MediaCardForegroundColors
+import com.lidesheng.hyperlyric.root.mediacard.shared.MediaCardForegroundColors
 import com.lidesheng.hyperlyric.root.utils.HookLogger
 import java.lang.reflect.Method
 import java.util.LinkedHashMap
@@ -792,6 +792,14 @@ internal class NotificationMediaMultiCardRenderer(
      * media container and therefore never receive it themselves.
      */
     fun setFullAodState(active: Boolean, keepExpanded: Boolean) {
+        if (isActive) {
+            cards.values.forEach { card ->
+                if (!card.original) {
+                    com.lidesheng.hyperlyric.root.mediacard.engine.MediaCardContainerLayoutEngine
+                        .updateFullAodState(card.player as? ViewGroup, active)
+                }
+            }
+        }
         val compact = active && !keepExpanded
         if (compactAodActive == compact) {
             if (compact) applyAodPresentation()

@@ -1,5 +1,9 @@
 package com.lidesheng.hyperlyric.ui.page.mediacard
 
+import com.lidesheng.hyperlyric.ui.page.mediacard.editor.mediaCardCustomLayoutPresetItems
+
+import com.lidesheng.hyperlyric.ui.page.mediacard.editor.MediaCardLayoutPresetController
+
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
@@ -49,12 +53,6 @@ fun LazyListScope.notificationCenterMediaElementSection(
     onHideCoverShadowChange: (Boolean) -> Unit,
     disableCoverFlip: Boolean,
     onDisableCoverFlipChange: (Boolean) -> Unit,
-    hideDeviceSwitch: Boolean,
-    onHideDeviceSwitchChange: (Boolean) -> Unit,
-    hideCustomActions: Boolean,
-    onHideCustomActionsChange: (Boolean) -> Unit,
-    hideTime: Boolean,
-    onHideTimeChange: (Boolean) -> Unit,
     progressStyle: Int,
     onProgressStyleChange: (Int) -> Unit,
     progressHeadGlow: Boolean,
@@ -107,32 +105,6 @@ fun LazyListScope.notificationCenterMediaElementSection(
                     title = stringResource(R.string.title_disable_media_cover_flip),
                     checked = disableCoverFlip,
                     onCheckedChange = onDisableCoverFlipChange
-                )
-            }
-
-            Card(
-                modifier = Modifier
-                    .padding(horizontal = 12.dp)
-                    .padding(bottom = 12.dp)
-                    .fillMaxWidth()
-            ) {
-                SwitchPreference(
-                    modifier = Modifier.searchHighlightTarget("mcn_hide_device"),
-                    title = stringResource(R.string.title_hide_media_device_switch),
-                    checked = hideDeviceSwitch,
-                    onCheckedChange = onHideDeviceSwitchChange
-                )
-                SwitchPreference(
-                    modifier = Modifier.searchHighlightTarget("mcn_hide_actions"),
-                    title = stringResource(R.string.title_hide_media_custom_actions),
-                    checked = hideCustomActions,
-                    onCheckedChange = onHideCustomActionsChange
-                )
-                SwitchPreference(
-                    modifier = Modifier.searchHighlightTarget("mcn_hide_time"),
-                    title = stringResource(R.string.title_hide_media_time),
-                    checked = hideTime,
-                    onCheckedChange = onHideTimeChange
                 )
             }
 
@@ -410,9 +382,13 @@ fun LazyListScope.notificationCenterMediaBackgroundSection(
     }
 }
 
-fun LazyListScope.notificationCenterMediaLayoutSection(
+internal fun LazyListScope.notificationCenterMediaLayoutSection(
     layoutStyle: Int,
     onLayoutStyleChange: (Int) -> Unit,
+    geekUi: Boolean,
+    hasCustomSpec: Boolean,
+    onSelectCustomStyle: () -> Unit,
+    layoutPresetController: MediaCardLayoutPresetController,
     layoutPromptDismissed: Boolean,
     onLayoutPromptDismissed: () -> Unit,
     actionAlignLeft: Boolean,
@@ -427,21 +403,32 @@ fun LazyListScope.notificationCenterMediaLayoutSection(
                 .padding(bottom = 12.dp)
                 .fillMaxWidth()
         ) {
+            val baseItems = listOf(
+                stringResource(R.string.option_notification_media_layout_system),
+                stringResource(R.string.option_notification_media_layout_ios),
+                stringResource(R.string.option_notification_media_layout_coloros),
+                stringResource(R.string.option_notification_media_layout_oneui),
+                stringResource(R.string.option_notification_media_layout_miui),
+                stringResource(R.string.option_notification_media_layout_pixelos)
+            )
+            val customLabel = stringResource(R.string.option_media_layout_custom)
+            val customIndex = notificationMediaLayoutStyles.size
             AdaptiveOverlayDropdownPreference(
                 modifier = Modifier.searchHighlightTarget("mcn_layout_style"),
                 title = stringResource(R.string.title_notification_media_layout_style),
-                items = listOf(
-                    stringResource(R.string.option_notification_media_layout_system),
-                    stringResource(R.string.option_notification_media_layout_ios),
-                    stringResource(R.string.option_notification_media_layout_coloros),
-                    stringResource(R.string.option_notification_media_layout_oneui),
-                    stringResource(R.string.option_notification_media_layout_miui),
-                    stringResource(R.string.option_notification_media_layout_pixelos)
-                ),
-                selectedIndex = notificationMediaLayoutStyles.indexOf(layoutStyle)
-                    .coerceAtLeast(0),
+                items = if (geekUi) baseItems + customLabel else baseItems,
+                selectedIndex = if (geekUi && hasCustomSpec) {
+                    customIndex
+                } else {
+                    notificationMediaLayoutStyles.indexOf(layoutStyle)
+                        .coerceAtLeast(0)
+                },
                 onSelectedIndexChange = { index ->
-                    onLayoutStyleChange(notificationMediaLayoutStyles[index])
+                    if (geekUi && index == customIndex) {
+                        onSelectCustomStyle()
+                    } else {
+                        onLayoutStyleChange(notificationMediaLayoutStyles[index])
+                    }
                 }
             )
         }
@@ -535,6 +522,15 @@ fun LazyListScope.notificationCenterMediaLayoutSection(
                 )
             }
         }
+    }
+
+    if (geekUi) {
+        mediaCardCustomLayoutPresetItems(
+            keyPrefix = "notification_center_media",
+            controller = layoutPresetController,
+            hasCustomSpec = hasCustomSpec,
+            highlightId = "mcn_layout_custom",
+        )
     }
 }
 

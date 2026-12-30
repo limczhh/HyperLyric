@@ -25,20 +25,13 @@ internal object IslandExpandedMediaElementController {
         elements: IslandExpandedMediaElements,
         coverStyle: Int,
         hideCoverSource: Boolean,
-        hideDeviceSwitch: Boolean,
-        hideCustomActions: Boolean,
-        hideTime: Boolean,
-        keepAction4Slot: Boolean,
         playbackActive: Boolean,
         deferRotationMs: Long = 0L,
         rotationGroupKey: Any? = null
     ) {
         if (
             coverStyle == RootConstants.ISLAND_EXPANDED_MEDIA_COVER_STYLE_DEFAULT &&
-            !hideCoverSource &&
-            !hideDeviceSwitch &&
-            !hideCustomActions &&
-            !hideTime
+            !hideCoverSource
         ) {
             restore(elements)
             return
@@ -79,9 +72,6 @@ internal object IslandExpandedMediaElementController {
         }
 
         state.applyCoverSourceHidden(hideCoverSource)
-        state.applyDeviceSwitchHidden(hideDeviceSwitch)
-        state.applyCustomActionsHidden(hideCustomActions, keepAction4Slot)
-        state.applyTimeHidden(hideTime)
     }
 
     fun restore(elements: IslandExpandedMediaElements) {
@@ -98,17 +88,10 @@ internal object IslandExpandedMediaElementController {
         referenceElements: IslandExpandedMediaElements,
         coverStyle: Int,
         hideCoverSource: Boolean,
-        hideDeviceSwitch: Boolean,
-        hideCustomActions: Boolean,
-        hideTime: Boolean,
-        keepAction4Slot: Boolean
     ) {
         if (
             coverStyle == RootConstants.ISLAND_EXPANDED_MEDIA_COVER_STYLE_DEFAULT &&
-            !hideCoverSource &&
-            !hideDeviceSwitch &&
-            !hideCustomActions &&
-            !hideTime
+            !hideCoverSource
         ) {
             return
         }
@@ -116,7 +99,6 @@ internal object IslandExpandedMediaElementController {
         val albumViewId = referenceElements.albumView.id
         val albumImageId = referenceElements.albumImage.id
         val coverSourceId = referenceElements.coverSource.id
-        val deviceSwitchId = referenceElements.deviceSwitch.id
 
         when (coverStyle) {
             RootConstants.ISLAND_EXPANDED_MEDIA_COVER_STYLE_CIRCLE,
@@ -172,36 +154,6 @@ internal object IslandExpandedMediaElementController {
         if (hideCoverSource && coverSourceId != 0) {
             fakeExpandedView.findViewById<View>(coverSourceId)?.let { it.visibility = View.GONE }
         }
-        if (hideDeviceSwitch && deviceSwitchId != 0) {
-            fakeExpandedView.findViewById<View>(deviceSwitchId)?.let { it.visibility = View.GONE }
-        }
-        if (hideCustomActions) {
-            referenceElements.actionButtons.forEachIndexed { index, action ->
-                if (index == 4 && keepAction4Slot) return@forEachIndexed
-                if (index != 0 && index != 4) return@forEachIndexed
-                if (action.id != 0) {
-                    fakeExpandedView.findViewById<View>(action.id)?.visibility = View.INVISIBLE
-                }
-            }
-        }
-        if (hideTime) {
-            if (referenceElements.elapsedTime.id != 0) {
-                fakeExpandedView.findViewById<View>(referenceElements.elapsedTime.id)?.visibility =
-                    View.GONE
-            }
-            if (referenceElements.totalTime.id != 0) {
-                fakeExpandedView.findViewById<View>(referenceElements.totalTime.id)?.visibility =
-                    View.GONE
-            }
-        }
-    }
-
-    fun cleanup() {
-        states.values.toList().forEach { state ->
-            MediaCoverRotationController.detach(state.elements.albumImage)
-            state.restoreAll()
-        }
-        states.clear()
     }
 
     private data class ElementState(
@@ -212,10 +164,6 @@ internal object IslandExpandedMediaElementController {
         val imageOutlineProvider: ViewOutlineProvider?,
         val imageClipToOutline: Boolean,
         var coverSourceVisibility: Int,
-        var deviceSwitchVisibility: Int,
-        val actionVisibilities: IntArray,
-        val elapsedTimeVisibility: Int,
-        val totalTimeVisibility: Int,
         val titleGoneStartMargin: Int,
         val artistGoneStartMargin: Int,
         val actionsGoneTopMargin: Int,
@@ -223,9 +171,6 @@ internal object IslandExpandedMediaElementController {
         var coverHidden: Boolean = false,
         var coverOutlined: Boolean = false,
         var coverSourceHidden: Boolean = false,
-        var deviceSwitchHidden: Boolean = false,
-        var customActionsHidden: Boolean = false,
-        var timeHidden: Boolean = false
     ) {
         fun applyCircle() {
             if (
@@ -247,11 +192,7 @@ internal object IslandExpandedMediaElementController {
         }
 
         fun hideCover() {
-            if (
-                coverHidden &&
-                elements.albumView.visibility == View.GONE &&
-                elements.albumImage.visibility == View.GONE
-            ) {
+            if (coverHidden && elements.albumView.visibility == View.GONE) {
                 return
             }
             if (elements.albumView.visibility != View.GONE) {
@@ -324,54 +265,9 @@ internal object IslandExpandedMediaElementController {
             }
         }
 
-        fun applyDeviceSwitchHidden(hidden: Boolean) {
-            if (hidden) {
-                if (deviceSwitchHidden && elements.deviceSwitch.visibility == View.GONE) return
-                if (elements.deviceSwitch.visibility != View.GONE) {
-                    deviceSwitchVisibility = elements.deviceSwitch.visibility
-                }
-                elements.deviceSwitch.visibility = View.GONE
-                deviceSwitchHidden = true
-            } else if (deviceSwitchHidden) {
-                elements.deviceSwitch.visibility = deviceSwitchVisibility
-                deviceSwitchHidden = false
-            }
-        }
-
-        fun applyCustomActionsHidden(hidden: Boolean, keepAction4Slot: Boolean) {
-            if (hidden) {
-                elements.actionButtons.forEachIndexed { index, action ->
-                    if (index == 0 || (index == 4 && !keepAction4Slot)) {
-                        action.visibility = View.INVISIBLE
-                    }
-                }
-                customActionsHidden = true
-            } else if (customActionsHidden) {
-                elements.actionButtons.forEachIndexed { index, action ->
-                    action.visibility = actionVisibilities[index]
-                }
-                customActionsHidden = false
-            }
-        }
-
-        fun applyTimeHidden(hidden: Boolean) {
-            if (hidden) {
-                elements.elapsedTime.visibility = View.GONE
-                elements.totalTime.visibility = View.GONE
-                timeHidden = true
-            } else if (timeHidden) {
-                elements.elapsedTime.visibility = elapsedTimeVisibility
-                elements.totalTime.visibility = totalTimeVisibility
-                timeHidden = false
-            }
-        }
-
         fun restoreAll() {
             restoreCover()
             applyCoverSourceHidden(false)
-            applyDeviceSwitchHidden(false)
-            applyCustomActionsHidden(false, keepAction4Slot = false)
-            applyTimeHidden(false)
         }
 
         companion object {
@@ -384,11 +280,6 @@ internal object IslandExpandedMediaElementController {
                     imageOutlineProvider = elements.albumImage.outlineProvider,
                     imageClipToOutline = elements.albumImage.clipToOutline,
                     coverSourceVisibility = elements.coverSource.visibility,
-                    deviceSwitchVisibility = elements.deviceSwitch.visibility,
-                    actionVisibilities =
-                        elements.actionButtons.map { it.visibility }.toIntArray(),
-                    elapsedTimeVisibility = elements.elapsedTime.visibility,
-                    totalTimeVisibility = elements.totalTime.visibility,
                     titleGoneStartMargin = elements.title.getGoneMargin(
                         GONE_START_MARGIN_FIELD
                     ),

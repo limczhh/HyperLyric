@@ -259,7 +259,7 @@ fun FloatInputDialog(
             AdaptiveTextField(
                 state = inputState,
                 label = label,
-                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
+                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                 inputTransformation = DecimalInputTransformation,
                 lineLimits = TextFieldLineLimits.SingleLine,
                 modifier = inputFocusModifier

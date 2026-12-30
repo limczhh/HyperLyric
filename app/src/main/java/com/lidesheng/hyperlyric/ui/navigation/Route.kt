@@ -106,6 +106,13 @@ sealed interface Route : NavKey {
     data object SuperIslandMediaCardSettings : Route
 
     @Serializable
+    data class MediaCardLayoutEditor(
+        val isIsland: Boolean,
+        val editPresetId: String? = null,
+        val isAod: Boolean = false,
+    ) : Route
+
+    @Serializable
     data object AlwaysOnDisplaySettings : Route
 
     @Serializable

@@ -7,7 +7,9 @@ import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.MutatePriority
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.RowScope
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.pager.PagerState
 import androidx.compose.runtime.Composable
@@ -57,6 +59,7 @@ import top.yukonga.miuix.kmp.blur.progressiveTextureBlur
 import top.yukonga.miuix.kmp.blur.textureBlur
 import top.yukonga.miuix.kmp.glass.GlassFloatingActionButton
 import top.yukonga.miuix.kmp.glass.GlassIconButton
+import top.yukonga.miuix.kmp.glass.GlassScrollableTabRow
 import top.yukonga.miuix.kmp.glass.GlassSegmentedTabRow
 import top.yukonga.miuix.kmp.glass.GlassTopAppBar
 import top.yukonga.miuix.kmp.glass.GlassTopAppBarDefaults
@@ -248,6 +251,7 @@ fun AdaptiveSmallTopAppBar(
     scrollBehavior: ScrollBehavior? = null,
     isContentScrolled: Boolean? = null,
     defaultWindowInsetsPadding: Boolean = true,
+    bottomContent: (@Composable () -> Unit)? = null,
 ) {
     val contentScrolled by remember(scrollBehavior, isContentScrolled) {
         derivedStateOf {
@@ -288,6 +292,16 @@ fun AdaptiveSmallTopAppBar(
             defaultWindowInsetsPadding = defaultWindowInsetsPadding,
             navigationIcon = { CompositionLocalProvider(LocalInGlassBar provides true) { navigationIcon() } },
             actions = { CompositionLocalProvider(LocalInGlassBar provides true) { actions() } },
+            bottomContent = {
+                if (bottomContent != null) {
+                    CompositionLocalProvider(
+                        LocalBarBackdrop provides backdrop,
+                        LocalInGlassBottomContent provides true,
+                        LocalBarScrollBehavior provides scrollBehavior,
+                        LocalBarContentScrolled provides contentScrolled,
+                    ) { bottomContent() }
+                }
+            },
         )
     } else {
         val resolvedColor = if (color != Color.Transparent) {
@@ -297,18 +311,32 @@ fun AdaptiveSmallTopAppBar(
         } else {
             MiuixTheme.colorScheme.surface
         }
-        top.yukonga.miuix.kmp.basic.SmallTopAppBar(
-            title = title,
-            modifier = modifier,
-            color = resolvedColor,
-            titleColor = if (titleColor != Color.Unspecified) titleColor else MiuixTheme.colorScheme.onSurface,
-            subtitle = subtitle,
-            subtitleColor = if (subtitleColor != Color.Unspecified) subtitleColor else MiuixTheme.colorScheme.onSurfaceVariantSummary,
-            navigationIcon = navigationIcon,
-            actions = actions,
-            scrollBehavior = scrollBehavior,
-            defaultWindowInsetsPadding = defaultWindowInsetsPadding,
-        )
+        if (bottomContent != null) {
+            TopAppBar(
+                title = title,
+                modifier = modifier,
+                expandable = false,
+                color = resolvedColor,
+                navigationIcon = navigationIcon,
+                actions = actions,
+                scrollBehavior = scrollBehavior,
+                defaultWindowInsetsPadding = defaultWindowInsetsPadding,
+                bottomContent = bottomContent,
+            )
+        } else {
+            top.yukonga.miuix.kmp.basic.SmallTopAppBar(
+                title = title,
+                modifier = modifier,
+                color = resolvedColor,
+                titleColor = if (titleColor != Color.Unspecified) titleColor else MiuixTheme.colorScheme.onSurface,
+                subtitle = subtitle,
+                subtitleColor = if (subtitleColor != Color.Unspecified) subtitleColor else MiuixTheme.colorScheme.onSurfaceVariantSummary,
+                navigationIcon = navigationIcon,
+                actions = actions,
+                scrollBehavior = scrollBehavior,
+                defaultWindowInsetsPadding = defaultWindowInsetsPadding,
+            )
+        }
     }
 }
 

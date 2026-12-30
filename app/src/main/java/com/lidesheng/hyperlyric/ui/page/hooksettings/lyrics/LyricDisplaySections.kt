@@ -20,6 +20,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.lidesheng.hyperlyric.R
+import com.lidesheng.hyperlyric.common.CustomFontStore
 import com.lidesheng.hyperlyric.ui.search.searchHighlightTarget
 import com.lidesheng.hyperlyric.common.RootConstants
 import java.util.Locale
@@ -147,9 +148,12 @@ fun LazyListScope.lyricDisplaySections(
                     title = stringResource(id = R.string.title_custom_font),
                     endActions = {
                         Text(
-                            customFontPath.ifEmpty { stringResource(id = R.string.summary_default_font) },
+                            text = CustomFontStore.displayNameOf(customFontPath)
+                                .ifEmpty { stringResource(id = R.string.summary_default_font) },
                             fontSize = MiuixTheme.textStyles.body2.fontSize,
-                            color = MiuixTheme.colorScheme.onSurfaceVariantActions
+                            color = MiuixTheme.colorScheme.onSurfaceVariantActions,
+                            maxLines = 1,
+                            overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
                         )
                     },
                     onClick = onFontPathClick

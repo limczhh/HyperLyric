@@ -38,7 +38,7 @@ import top.yukonga.miuix.kmp.basic.ColorPalette
 import top.yukonga.miuix.kmp.basic.TabRowDefaults
 import top.yukonga.miuix.kmp.color.api.toHsv
 import top.yukonga.miuix.kmp.theme.MiuixTheme
-private object HexColorInputTransformation : InputTransformation {
+internal object HexColorInputTransformation : InputTransformation {
     override fun TextFieldBuffer.transformInput() {
         val text = asCharSequence()
         if (text.length > 9 ||
@@ -53,15 +53,15 @@ private object HexColorInputTransformation : InputTransformation {
 private fun Char.isHexDigit(): Boolean =
     this in '0'..'9' || this in 'a'..'f' || this in 'A'..'F'
 
-private fun formatHexArgb(color: Color, opacity: Float): String {
+internal fun formatHexArgb(color: Color, opacity: Float): String {
     val alpha = (opacity.coerceIn(0f, 1f) * 255f + 0.5f).toInt().coerceIn(0, 255)
     val rgb = color.copy(alpha = 1f).toArgb() and 0x00FFFFFF
     return String.format(Locale.US, "#%02X%06X", alpha, rgb)
 }
 
-private data class ParsedHexColor(val rgb: Color, val opacity: Float?)
+internal data class ParsedHexColor(val rgb: Color, val opacity: Float?)
 
-private fun parseHexColor(input: String): ParsedHexColor? {
+internal fun parseHexColor(input: String): ParsedHexColor? {
     val clean = input.trim().removePrefix("#")
     if (!clean.all { it.isHexDigit() }) return null
     return when (clean.length) {

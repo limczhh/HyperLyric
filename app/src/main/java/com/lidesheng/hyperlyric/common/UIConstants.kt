@@ -21,6 +21,13 @@ object UIConstants {
     const val KEY_LOG_LEVEL = "key_log_level"
     const val KEY_LAST_SEEN_VERSION = "key_last_seen_version"
     const val KEY_UPDATE_RESTART_PROMPT = "key_update_restart_prompt"
+    const val KEY_SEARCH_HISTORY = "key_search_history"
+    const val KEY_ISLAND_EXPANDED_MEDIA_LAYOUT_PRESETS = "key_island_expanded_media_layout_presets"
+    const val KEY_ISLAND_EXPANDED_MEDIA_LAYOUT_ACTIVE_PRESET_ID = "key_island_expanded_media_layout_active_preset_id"
+    const val KEY_NOTIFICATION_MEDIA_LAYOUT_PRESETS = "key_notification_media_layout_presets"
+    const val KEY_NOTIFICATION_MEDIA_LAYOUT_ACTIVE_PRESET_ID = "key_notification_media_layout_active_preset_id"
+    const val KEY_AOD_MEDIA_LAYOUT_PRESETS = "key_aod_media_layout_presets"
+    const val KEY_AOD_MEDIA_LAYOUT_ACTIVE_PRESET_ID = "key_aod_media_layout_active_preset_id"
 
     // ================= DEFAULTS =================
     const val DEFAULT_WORK_MODE = 0

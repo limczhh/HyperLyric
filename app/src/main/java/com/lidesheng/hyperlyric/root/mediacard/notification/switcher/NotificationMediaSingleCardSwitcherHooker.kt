@@ -13,7 +13,7 @@ import com.lidesheng.hyperlyric.root.mediacard.notification.NotificationMediaHos
 import com.lidesheng.hyperlyric.root.mediacard.notification.NotificationMediaCoverStyleHooker
 import com.lidesheng.hyperlyric.root.mediacard.notification.style.NotificationMediaForegroundStyler
 import com.lidesheng.hyperlyric.root.mediacard.progress.MediaProgressStyleHooker
-import com.lidesheng.hyperlyric.root.mediacard.style.MediaCardForegroundColors
+import com.lidesheng.hyperlyric.root.mediacard.shared.MediaCardForegroundColors
 import com.lidesheng.hyperlyric.root.utils.HookLogger
 import com.lidesheng.hyperlyric.root.managedHook
 import io.github.libxposed.api.XposedInterface.Chain

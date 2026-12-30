@@ -12,12 +12,12 @@ import android.os.Looper
 import android.view.View
 import android.widget.ImageView
 import com.lidesheng.hyperlyric.common.RootConstants
-import com.lidesheng.hyperlyric.common.media.MediaCardTonePolicy
+import com.lidesheng.hyperlyric.common.media.background.MediaCardTonePolicy
 import com.lidesheng.hyperlyric.root.mediacard.MediaCardRuntimeConfig
 import com.lidesheng.hyperlyric.root.mediacard.notification.background.MediaBackgroundRendererPool
 import com.lidesheng.hyperlyric.root.mediacard.notification.background.NotificationMediaColorConfig
-import com.lidesheng.hyperlyric.root.mediacard.style.MediaCardForegroundPalette
-import com.lidesheng.hyperlyric.root.mediacard.style.MediaCardForegroundPaletteResolver
+import com.lidesheng.hyperlyric.root.mediacard.shared.MediaCardForegroundPalette
+import com.lidesheng.hyperlyric.root.mediacard.shared.MediaCardForegroundPaletteResolver
 import com.lidesheng.hyperlyric.root.utils.HookLogger
 import java.util.Collections
 import java.util.WeakHashMap

@@ -9,12 +9,12 @@ import android.graphics.drawable.Icon
 import android.graphics.drawable.TransitionDrawable
 import android.widget.ImageView
 import com.lidesheng.hyperlyric.common.RootConstants
-import com.lidesheng.hyperlyric.common.media.MediaCardTonePolicy
+import com.lidesheng.hyperlyric.common.media.background.MediaCardTonePolicy
 import com.lidesheng.hyperlyric.root.mediacard.MediaCardRuntimeConfig
 import com.lidesheng.hyperlyric.root.mediacard.notification.NotificationMediaDataIdentity
 import com.lidesheng.hyperlyric.root.mediacard.notification.NotificationMediaMaterialBridge
 import com.lidesheng.hyperlyric.root.mediacard.notification.style.NotificationMediaForegroundStyler
-import com.lidesheng.hyperlyric.root.mediacard.style.MediaCardForegroundColorSource
+import com.lidesheng.hyperlyric.root.mediacard.shared.MediaCardForegroundColorSource
 import com.lidesheng.hyperlyric.root.utils.HookLogger
 import java.lang.reflect.Field
 import java.util.Collections

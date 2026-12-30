@@ -11,7 +11,7 @@ import android.graphics.drawable.Icon
 import androidx.core.app.NotificationCompat
 import androidx.core.graphics.drawable.IconCompat
 import com.lidesheng.hyperlyric.R
-import com.lidesheng.hyperlyric.common.media.MonochromeAppIconAssets
+import com.lidesheng.hyperlyric.common.media.asset.MonochromeAppIconAssets
 import com.lidesheng.hyperlyric.ui.MainActivity
 import com.lidesheng.hyperlyric.utils.LogManager
 
