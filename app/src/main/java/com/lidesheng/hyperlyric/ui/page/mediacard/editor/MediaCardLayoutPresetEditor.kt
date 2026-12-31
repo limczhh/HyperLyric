@@ -45,7 +45,6 @@ import com.lidesheng.hyperlyric.common.media.asset.MediaCustomAssetStore
 import com.lidesheng.hyperlyric.ui.component.dialog.AdaptiveDialog
 import com.lidesheng.hyperlyric.ui.component.dialog.AdaptiveDialogButton
 import com.lidesheng.hyperlyric.ui.component.dialog.AdaptiveDialogButtonRole
-import com.lidesheng.hyperlyric.ui.search.searchHighlightTarget
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -358,13 +357,11 @@ internal fun LazyListScope.mediaCardCustomLayoutPresetItems(
     keyPrefix: String,
     controller: MediaCardLayoutPresetController,
     hasCustomSpec: Boolean,
-    highlightId: String? = null,
 ) {
     item(key = "${keyPrefix}_custom_presets_title") {
         Box(modifier = Modifier.fillMaxWidth()) {
             SmallTitle(
                 text = stringResource(R.string.title_media_layout_custom),
-                modifier = if (highlightId != null) Modifier.searchHighlightTarget(highlightId) else Modifier,
             )
             if (controller.userPresets.isNotEmpty()) {
                 Text(

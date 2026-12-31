@@ -529,7 +529,6 @@ internal fun LazyListScope.notificationCenterMediaLayoutSection(
             keyPrefix = "notification_center_media",
             controller = layoutPresetController,
             hasCustomSpec = hasCustomSpec,
-            highlightId = "mcn_layout_custom",
         )
     }
 }

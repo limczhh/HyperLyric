@@ -214,6 +214,8 @@ fun VerbatimLyricPage() {
             when (id) {
                 "vl_highlight_opacity", "vl_gradient", "vl_motion" ->
                     wordEffect != RootConstants.WORD_EFFECT_HIGHLIGHT
+                "vl_latin_by_character" ->
+                    wordEffect != RootConstants.WORD_EFFECT_HIGHLIGHT || !wordMotionEnabled
                 "vl_cjk_lift", "vl_cjk_wave", "vl_latin_lift", "vl_latin_wave" ->
                     wordEffect != RootConstants.WORD_EFFECT_HIGHLIGHT || !wordMotionEnabled || !geekMode
                 "vl_reveal_anim", "vl_anim_speed" ->

@@ -516,7 +516,6 @@ internal fun LazyListScope.islandExpandedMediaLayoutSection(
             keyPrefix = "island_expanded_media",
             controller = layoutPresetController,
             hasCustomSpec = hasCustomSpec,
-            highlightId = "mci_layout_custom",
         )
     }
 }

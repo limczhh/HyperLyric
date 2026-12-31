@@ -103,7 +103,6 @@ fun SpecialFeaturesPage() {
         listState = lazyListState,
         itemIndexForSetting = { id ->
             when (id) {
-                "dyn_notif_page" -> 0
                 "special_remove_focus_whitelist" -> 1
                 "app_disable_lyricon_central" -> 2
                 "app_geek_mode" -> 3
@@ -149,7 +148,6 @@ fun SpecialFeaturesPage() {
                     .fillMaxWidth(),
             ) {
                 ArrowPreference(
-                    modifier = Modifier.searchHighlightTarget("dyn_notif_page"),
                     title = stringResource(R.string.title_dynamic_island_lyrics),
                     summary = stringResource(R.string.summary_dynamic_island_lyrics),
                     onClick = { navigator.navigate(Route.DynamicIslandNotification) },

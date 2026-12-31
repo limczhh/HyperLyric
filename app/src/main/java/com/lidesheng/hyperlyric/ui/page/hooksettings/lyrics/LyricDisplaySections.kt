@@ -248,6 +248,7 @@ fun LazyListScope.lyricDisplaySections(
                             visible = primaryTextColorStyle == RootConstants.LINE_TEXT_COLOR_STYLE_CUSTOM
                         ) {
                             ArrowPreference(
+                                modifier = Modifier.searchHighlightTarget("ld_primary_custom_color"),
                                 title = stringResource(id = R.string.title_custom_text_color),
                                 endActions = {
                                     DualColorValueIndicator(
@@ -328,6 +329,7 @@ fun LazyListScope.lyricDisplaySections(
                             visible = secondaryTextColorStyle == RootConstants.LINE_TEXT_COLOR_STYLE_CUSTOM
                         ) {
                             ArrowPreference(
+                                modifier = Modifier.searchHighlightTarget("ld_secondary_custom_color"),
                                 title = stringResource(id = R.string.title_custom_text_color),
                                 endActions = {
                                     DualColorValueIndicator(

@@ -71,6 +71,9 @@ import com.lidesheng.hyperlyric.ui.component.dialog.SimpleDialog
 import com.lidesheng.hyperlyric.ui.component.InfoFill
 import com.lidesheng.hyperlyric.ui.navigation.LocalNavigator
 import com.lidesheng.hyperlyric.ui.navigation.Route
+import com.lidesheng.hyperlyric.ui.search.SearchHighlightState
+import com.lidesheng.hyperlyric.ui.search.SettingsSearchHistory
+import com.lidesheng.hyperlyric.ui.search.SettingsSearchOverlay
 import com.lidesheng.hyperlyric.ui.page.main.AboutPage
 import com.lidesheng.hyperlyric.ui.page.main.HomePage
 import com.lidesheng.hyperlyric.ui.component.rememberNavPagerState
@@ -174,6 +177,17 @@ fun MainPage() {
     }
     // --- dialogs ---
     var showRestartDialog by remember { mutableStateOf(false) }
+
+    // --- settings search ---
+    var searchExpanded by rememberSaveable { mutableStateOf(false) }
+    var searchQuery by rememberSaveable { mutableStateOf("") }
+    var searchOpenFresh by rememberSaveable { mutableStateOf(false) }
+    var searchHistory by remember { mutableStateOf(SettingsSearchHistory.load(prefs)) }
+    var searchGeekModeEnabled by remember {
+        mutableStateOf(
+            prefs.getBoolean(UIConstants.KEY_GEEK_MODE, UIConstants.DEFAULT_GEEK_MODE)
+        )
+    }
 
     // --- pref listener ---
     val listener = remember {
@@ -620,6 +634,16 @@ fun MainPage() {
                                 onSpecialFeaturesClick = { navigator.navigate(Route.SpecialFeatures) },
                                 onRestartClick = { showRestartDialog = true },
                                 onAppSettingsClick = { navigator.navigate(Route.Settings) },
+                                onSearchClick = {
+                                    searchQuery = ""
+                                    searchHistory = SettingsSearchHistory.load(prefs)
+                                    searchGeekModeEnabled = prefs.getBoolean(
+                                        UIConstants.KEY_GEEK_MODE,
+                                        UIConstants.DEFAULT_GEEK_MODE
+                                    )
+                                    searchOpenFresh = true
+                                    searchExpanded = true
+                                },
                             )
                         } else {
                             AboutPage(
@@ -640,6 +664,26 @@ fun MainPage() {
         }
     }
 
+    SettingsSearchOverlay(
+        expanded = searchExpanded,
+        query = searchQuery,
+        openFresh = searchOpenFresh,
+        onFreshOpenConsumed = { searchOpenFresh = false },
+        onQueryChange = { searchQuery = it },
+        geekModeEnabled = searchGeekModeEnabled,
+        history = searchHistory,
+        onRecordHistory = { searchHistory = SettingsSearchHistory.record(prefs, it) },
+        onClearHistory = { searchHistory = SettingsSearchHistory.clear(prefs) },
+        onResultClick = { item, query ->
+            searchHistory = SettingsSearchHistory.record(prefs, query)
+            searchExpanded = false
+            if (!item.isPageEntry) {
+                SearchHighlightState.request(item.targetRoute, item.id)
+            }
+            navigator.navigate(item.targetRoute)
+        },
+        onDismissRequest = { searchExpanded = false },
+    )
 }
 
 private fun getSystemProperty(key: String): String? {

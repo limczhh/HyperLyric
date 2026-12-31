@@ -77,6 +77,7 @@ fun DynamicIslandNotificationSettingsPage() {
         itemIndexForSetting = { id ->
             when (id) {
                 "dyn_left_icon", "dyn_disable_split", "dyn_highlight_color", "dyn_limit_width",
+                "dyn_limit_width_max",
                 "dyn_focus_show", "dyn_notif_click", "dyn_show_progress",
                 "dyn_show_album_art", "dyn_focus_style", "dyn_song_info",
                 "dyn_song_info_highlight_color" -> 0
@@ -88,12 +89,14 @@ fun DynamicIslandNotificationSettingsPage() {
                 "dyn_disable_split" -> !(uiState.notificationType == 1 && uiState.islandLeftIconStyle in 0..2)
                 "dyn_highlight_color", "dyn_focus_show", "dyn_focus_style",
                 "dyn_song_info_highlight_color" -> uiState.notificationType != 1
+                "dyn_limit_width_max" -> !uiState.limitWidthEnabled
                 else -> false
             }
         },
         onPrepareSetting = { id ->
             val targetPage = when (id) {
-                "dyn_left_icon", "dyn_disable_split", "dyn_highlight_color", "dyn_limit_width" -> 0
+                "dyn_left_icon", "dyn_disable_split", "dyn_highlight_color", "dyn_limit_width",
+                "dyn_limit_width_max" -> 0
                 else -> 1
             }
             if (pagerState.currentPage != targetPage) {

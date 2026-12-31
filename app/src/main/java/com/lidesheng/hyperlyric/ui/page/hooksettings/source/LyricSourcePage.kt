@@ -102,9 +102,6 @@ fun LyricSourcePage() {
     val highlight = rememberSearchHighlightController(
         route = Route.LyricSource,
         listState = lyriconListState,
-        isSettingCollapsed = { id ->
-            id == "lyric_source_delay" && lyricSource != "lyricon"
-        },
     )
     val selectedSourceIndex = sourceIds.indexOf(lyricSource).coerceAtLeast(0)
     val isContentScrolled by remember(

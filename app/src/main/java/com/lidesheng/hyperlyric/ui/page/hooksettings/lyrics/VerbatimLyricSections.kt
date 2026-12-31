@@ -153,6 +153,7 @@ fun LazyListScope.verbatimLyricSections(
                         AnimatedVisibility(visible = wordMotionEnabled) {
                             Column {
                                 SwitchPreference(
+                                    modifier = Modifier.searchHighlightTarget("vl_latin_by_character"),
                                     title = stringResource(
                                         id = R.string.title_word_motion_latin_by_character
                                     ),

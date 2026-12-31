@@ -327,6 +327,7 @@ internal fun OpenAiTranslationSettingsPage() {
         listState = lazyListState,
         itemIndexForSetting = { id ->
             when (id) {
+                "ai_enable" -> 0
                 "ai_target_lang", "ai_skip_langs", "ai_skip_existing", "ai_force_override" -> 1
                 "ai_provider", "ai_base_url", "ai_api_key", "ai_model" -> 3
                 "ai_prompt", "ai_temperature", "ai_top_p", "ai_max_tokens" -> 4
@@ -349,6 +350,7 @@ internal fun OpenAiTranslationSettingsPage() {
                     .fillMaxWidth()
             ) {
                 SwitchPreference(
+                    modifier = Modifier.searchHighlightTarget("ai_enable"),
                     title = stringResource(R.string.title_enable),
                     checked = enabled,
                     onCheckedChange = {

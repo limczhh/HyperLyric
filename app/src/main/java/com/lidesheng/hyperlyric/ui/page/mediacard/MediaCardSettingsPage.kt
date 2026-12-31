@@ -154,13 +154,16 @@ fun MediaCardSettingsPage() {
         itemIndexForSetting = { id ->
             when (id) {
                 "mc_remove_island_whitelist" -> 1
-                "mc_switcher_notif_max", "mc_switcher_island_max" -> 3
+                "mc_switcher_notif_enable", "mc_switcher_notif_mode", "mc_switcher_notif_max",
+                "mc_switcher_island_enable", "mc_switcher_island_mode", "mc_switcher_island_max" -> 3
                 else -> null
             }
         },
         isSettingCollapsed = { id ->
             when (id) {
+                "mc_switcher_notif_mode" -> !mediaCardSwitcherEnabled
                 "mc_switcher_notif_max" -> !geekMode || !mediaCardSwitcherEnabled
+                "mc_switcher_island_mode" -> !islandMediaCardSwitcherEnabled
                 "mc_switcher_island_max" -> !geekMode || !islandMediaCardSwitcherEnabled
                 else -> false
             }
@@ -271,6 +274,7 @@ fun MediaCardSettingsPage() {
                     ) {
                         Column {
                             SwitchPreference(
+                                modifier = Modifier.searchHighlightTarget("mc_switcher_notif_enable"),
                                 title = stringResource(R.string.summary_notification_media_card_switcher),
                                 checked = mediaCardSwitcherEnabled,
                                 onCheckedChange = { enabled ->
@@ -288,6 +292,7 @@ fun MediaCardSettingsPage() {
                                         RootConstants.NOTIFICATION_MEDIA_CARD_SWITCHER_MODE_MULTI
                                     )
                                     AdaptiveOverlayDropdownPreference(
+                                        modifier = Modifier.searchHighlightTarget("mc_switcher_notif_mode"),
                                         title = stringResource(
                                             R.string.title_notification_media_card_switcher_mode
                                         ),
@@ -330,6 +335,7 @@ fun MediaCardSettingsPage() {
                             }
                             HorizontalDivider(modifier = Modifier.padding(horizontal = 16.dp))
                             SwitchPreference(
+                                modifier = Modifier.searchHighlightTarget("mc_switcher_island_enable"),
                                 title = stringResource(R.string.summary_remove_island_whitelist),
                                 checked = islandMediaCardSwitcherEnabled,
                                 onCheckedChange = { enabled ->
@@ -347,6 +353,7 @@ fun MediaCardSettingsPage() {
                                         RootConstants.ISLAND_MEDIA_CARD_SWITCHER_MODE_MULTI
                                     )
                                     AdaptiveOverlayDropdownPreference(
+                                        modifier = Modifier.searchHighlightTarget("mc_switcher_island_mode"),
                                         title = stringResource(
                                             R.string.title_notification_media_card_switcher_mode
                                         ),

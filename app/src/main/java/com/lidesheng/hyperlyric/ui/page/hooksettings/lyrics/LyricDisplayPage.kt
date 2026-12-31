@@ -43,6 +43,13 @@ import kotlinx.coroutines.withContext
 
 @Composable
 fun LyricDisplayPage(statusBarLyrics: Boolean = false) {
+    val context = LocalContext.current
+    val prefs = rememberHookPrefs(statusBarLyrics)
+    val geekMode = remember(context) {
+        context.getSharedPreferences(UIConstants.PREF_NAME, Context.MODE_PRIVATE)
+            .getBoolean(UIConstants.KEY_GEEK_MODE, UIConstants.DEFAULT_GEEK_MODE)
+    }
+    val colorSettings = remember(prefs) { LyricColorSettings.read(prefs) }
     val lazyListState = rememberLazyListState()
     val highlight = rememberSearchHighlightController(
         route = if (statusBarLyrics) Route.StatusBarLyricDisplay else Route.LyricDisplay,
@@ -52,13 +59,20 @@ fun LyricDisplayPage(statusBarLyrics: Boolean = false) {
                 "ld_multi_line_scale", "ld_fading_edge", "ld_text_color",
                 "ld_adaptive_bg", "ld_custom_font", "ld_narrow_latin",
                 "ld_font_weight", "ld_italic" -> 1
-                "ld_primary_size", "ld_primary_opacity", "ld_primary_color" -> 3
-                "ld_secondary_size_ratio", "ld_secondary_opacity", "ld_secondary_color" -> 5
+                "ld_primary_size", "ld_primary_opacity", "ld_primary_color",
+                "ld_primary_custom_color" -> 3
+                "ld_secondary_size_ratio", "ld_secondary_opacity", "ld_secondary_color",
+                "ld_secondary_custom_color" -> 5
                 else -> null
             }
         },
         isSettingCollapsed = { id ->
-            id == "ld_adaptive_bg" && statusBarLyrics
+            when (id) {
+                "ld_adaptive_bg" -> statusBarLyrics
+                "ld_primary_custom_color" -> !geekMode || !colorSettings.primary.usesCustomColor
+                "ld_secondary_custom_color" -> !geekMode || !colorSettings.secondary.usesCustomColor
+                else -> false
+            }
         },
     )
     LyricDisplaySettings(statusBarLyrics) { sections ->

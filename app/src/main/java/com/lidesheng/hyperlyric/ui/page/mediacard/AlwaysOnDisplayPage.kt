@@ -204,7 +204,7 @@ fun AlwaysOnDisplayPage() {
         SearchHighlightState.peekFor(Route.AlwaysOnDisplaySettings)?.settingId
     }
     val highlightTargetPage = when (pendingHighlightId) {
-        "aod_layout_style", "aod_custom_presets" -> 1
+        "aod_layout_style" -> 1
         "aod_disable_collapse" -> 0
         else -> pagerState.currentPage
     }
@@ -221,12 +221,8 @@ fun AlwaysOnDisplayPage() {
             when (id) {
                 "aod_disable_collapse" -> 0
                 "aod_layout_style" -> 0
-                "aod_custom_presets" -> 1
                 else -> null
             }
-        },
-        isSettingCollapsed = { id ->
-            id == "aod_custom_presets" && !geekMode
         },
     )
 
@@ -385,7 +381,6 @@ fun AlwaysOnDisplayPage() {
                                         keyPrefix = "aod_media",
                                         controller = layoutPresetController,
                                         hasCustomSpec = aodCustomLayoutSpec != null,
-                                        highlightId = "aod_custom_presets",
                                     )
                                 }
                             }

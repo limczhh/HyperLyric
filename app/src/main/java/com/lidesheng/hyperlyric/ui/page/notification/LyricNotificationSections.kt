@@ -41,6 +41,7 @@ fun LazyListScope.notificationOverviewSections(
         ) {
             Column {
                 SwitchPreference(
+                    modifier = Modifier.searchHighlightTarget("dyn_enable"),
                     title = stringResource(R.string.title_enable),
                     checked = state.dynamicIslandEnabled,
                     onCheckedChange = actions::onDynamicIslandToggle
@@ -203,6 +204,7 @@ private fun IslandSettingsCard(
             AnimatedVisibility(visible = state.limitWidthEnabled) {
                 var sliderDragValue by remember(state.maxWidth) { mutableIntStateOf(state.maxWidth) }
                 BasicComponent(
+                    modifier = Modifier.searchHighlightTarget("dyn_limit_width_max"),
                     title = stringResource(R.string.title_limit_width_desc),
                     summary = stringResource(R.string.summary_limit_width),
                     endActions = {

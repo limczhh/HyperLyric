@@ -358,7 +358,7 @@ fun NotificationCenterMediaCardPage() {
         "mcn_soft_tone", "mcn_color_anim", "mcn_bg_blur", "mcn_auto_invert" -> 0
         "mcn_cover_style", "mcn_hide_source", "mcn_hide_shadow", "mcn_disable_flip",
         "mcn_progress_style", "mcn_progress_glow", "mcn_thumb_style" -> 1
-        "mcn_layout_style", "mcn_align_left", "mcn_action_order", "mcn_layout_custom" -> 2
+        "mcn_layout_style", "mcn_align_left", "mcn_action_order" -> 2
         else -> pagerState.currentPage
     }
     val highlightTargetListState = when (highlightTargetPage) {
@@ -372,7 +372,6 @@ fun NotificationCenterMediaCardPage() {
         itemIndexForSetting = { id ->
             when (id) {
                 "mcn_align_left", "mcn_action_order" -> 2
-                "mcn_layout_custom" -> 3
                 else -> 0
             }
         },
@@ -395,7 +394,6 @@ fun NotificationCenterMediaCardPage() {
                     notificationBackgroundStyle != RootConstants.NOTIFICATION_MEDIA_BACKGROUND_STYLE_BLURRED_COVER
                 "mcn_auto_invert" ->
                     notificationBackgroundStyle != RootConstants.NOTIFICATION_MEDIA_BACKGROUND_STYLE_LINEAR_GRADIENT
-                "mcn_layout_custom" -> !geekUi
                 else -> false
             }
         },

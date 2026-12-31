@@ -11,6 +11,7 @@ import com.lidesheng.hyperlyric.R
 import com.lidesheng.hyperlyric.common.RootConstants
 import com.lidesheng.hyperlyric.common.ServiceConstants
 import com.lidesheng.hyperlyric.common.UIConstants
+import com.lidesheng.hyperlyric.common.color.LyricColorSettings
 import com.lidesheng.hyperlyric.common.enhancement.LyricEnhancementConstants
 import com.lidesheng.hyperlyric.ui.navigation.Route
 
@@ -156,8 +157,6 @@ object SettingsSearchIndex {
         val source = R.string.title_lyric_source
         pageEntry("lyric_source_page", SearchPageGroup.LYRIC_SOURCE, pathResIds = listOf(source))
         entry("lyric_source_select", SearchPageGroup.LYRIC_SOURCE, R.string.title_lyric_source, listOf(source, R.string.title_lyric_source), extraKeywords = listOf("Lyricon", "SuperLyric", "Metadata"))
-        entry("lyric_source_delay", SearchPageGroup.LYRIC_SOURCE, R.string.title_lyric_delay, listOf(source, R.string.title_lyric_delay), requiresGeekMode = true, extraKeywords = listOf("Lyricon", "offset", "偏移"))
-        entry("dyn_whitelist", SearchPageGroup.LYRIC_SOURCE, R.string.title_metadata_title_apps, listOf(source, R.string.title_metadata_title_apps), requiresGeekMode = true, extraKeywords = listOf("TITLE", "白名单", "Metadata"))
 
         // ==================== 超级岛（系统歌词/超级岛） ====================
         val island = R.string.title_super_island
@@ -217,9 +216,11 @@ object SettingsSearchIndex {
         entry("ld_primary_size", SearchPageGroup.LYRIC_DISPLAY, R.string.title_size, listOf(sys, text, primaryStyle, R.string.title_size))
         entry("ld_primary_opacity", SearchPageGroup.LYRIC_DISPLAY, R.string.title_primary_text_opacity, listOf(sys, text, primaryStyle, R.string.title_text_opacity), requiresGeekMode = true)
         entry("ld_primary_color", SearchPageGroup.LYRIC_DISPLAY, R.string.title_primary_text_color, listOf(sys, text, primaryStyle, R.string.title_text_color_short), requiresGeekMode = true)
+        entry("ld_primary_custom_color", SearchPageGroup.LYRIC_DISPLAY, R.string.title_custom_text_color, listOf(sys, text, primaryStyle, R.string.title_custom_text_color), requiresGeekMode = true, extraKeywords = listOf("自定义", "颜色", "主行"))
         entry("ld_secondary_size_ratio", SearchPageGroup.LYRIC_DISPLAY, R.string.title_text_size_ratio, listOf(sys, text, secondaryStyle, R.string.title_text_size_ratio))
         entry("ld_secondary_opacity", SearchPageGroup.LYRIC_DISPLAY, R.string.title_secondary_text_opacity, listOf(sys, text, secondaryStyle, R.string.title_text_opacity), requiresGeekMode = true)
         entry("ld_secondary_color", SearchPageGroup.LYRIC_DISPLAY, R.string.title_secondary_text_color, listOf(sys, text, secondaryStyle, R.string.title_text_color_short), requiresGeekMode = true)
+        entry("ld_secondary_custom_color", SearchPageGroup.LYRIC_DISPLAY, R.string.title_custom_text_color, listOf(sys, text, secondaryStyle, R.string.title_custom_text_color), requiresGeekMode = true, extraKeywords = listOf("自定义", "颜色", "副行"))
 
         // ==================== 歌词内容与布局 ====================
         val lyricContent = R.string.title_content_layout_lyric
@@ -255,6 +256,7 @@ object SettingsSearchIndex {
         entry("vl_highlight_opacity", SearchPageGroup.VERBATIM_LYRIC, R.string.title_word_highlight_opacity, listOf(sys, lyricContent, verbatim, R.string.title_word_highlight_opacity), requiresGeekMode = true)
         entry("vl_gradient", SearchPageGroup.VERBATIM_LYRIC, R.string.title_gradient_progress, listOf(sys, lyricContent, verbatim, R.string.title_gradient_progress))
         entry("vl_motion", SearchPageGroup.VERBATIM_LYRIC, R.string.title_word_motion, listOf(sys, lyricContent, verbatim, R.string.title_word_motion))
+        entry("vl_latin_by_character", SearchPageGroup.VERBATIM_LYRIC, R.string.title_word_motion_latin_by_character, listOf(sys, lyricContent, verbatim, R.string.title_word_motion_latin_by_character))
         entry("vl_cjk_lift", SearchPageGroup.VERBATIM_LYRIC, R.string.title_word_motion_cjk_lift, listOf(sys, lyricContent, verbatim, R.string.title_word_motion_cjk_lift), requiresGeekMode = true)
         entry("vl_cjk_wave", SearchPageGroup.VERBATIM_LYRIC, R.string.title_word_motion_cjk_wave, listOf(sys, lyricContent, verbatim, R.string.title_word_motion_cjk_wave), requiresGeekMode = true)
         entry("vl_latin_lift", SearchPageGroup.VERBATIM_LYRIC, R.string.title_word_motion_latin_lift, listOf(sys, lyricContent, verbatim, R.string.title_word_motion_latin_lift), requiresGeekMode = true)
@@ -265,9 +267,9 @@ object SettingsSearchIndex {
         // ==================== 歌词动画 ====================
         val anim = R.string.title_lyric_anim
         pageEntry("lyric_anim_page", SearchPageGroup.LYRIC_ANIMATION, pathResIds = listOf(sys, lyricContent, anim))
+        entry("anim_enable", SearchPageGroup.LYRIC_ANIMATION, R.string.title_enable, listOf(sys, lyricContent, anim, R.string.title_enable), extraKeywords = listOf("动画", "开关"))
         entry("anim_speed", SearchPageGroup.LYRIC_ANIMATION, R.string.title_anim_speed, listOf(sys, lyricContent, anim, R.string.title_anim_speed))
         entry("anim_style", SearchPageGroup.LYRIC_ANIMATION, R.string.title_anim_style, listOf(sys, lyricContent, anim, R.string.title_anim_style))
-        entry("anim_custom", SearchPageGroup.LYRIC_ANIMATION, R.string.title_anim_custom, listOf(sys, lyricContent, anim, R.string.title_anim_custom), requiresGeekMode = true)
 
         // ==================== 音乐信息 ====================
         val musicInfo = R.string.title_content_layout_music_info
@@ -289,6 +291,7 @@ object SettingsSearchIndex {
         val amll = R.string.title_amll_ttml
         pageEntry("lyric_enhancement_page", SearchPageGroup.LYRIC_ENHANCEMENT, pathResIds = listOf(sys, enhancement))
         pageEntry("ai_trans_page", SearchPageGroup.AI_TRANSLATION, pathResIds = listOf(sys, enhancement, aiTrans))
+        entry("ai_enable", SearchPageGroup.AI_TRANSLATION, R.string.title_enable, listOf(sys, enhancement, aiTrans, R.string.title_enable), extraKeywords = listOf("AI", "翻译", "开关"))
         entry("ai_target_lang", SearchPageGroup.AI_TRANSLATION, R.string.title_ai_translation_target_language, listOf(sys, enhancement, aiTrans, R.string.title_ai_translation_target_language))
         entry("ai_skip_langs", SearchPageGroup.AI_TRANSLATION, R.string.title_ai_translation_skip_languages, listOf(sys, enhancement, aiTrans, R.string.title_ai_translation_skip_languages))
         entry("ai_skip_existing", SearchPageGroup.AI_TRANSLATION, R.string.title_ai_translation_skip_existing, listOf(sys, enhancement, aiTrans, R.string.title_ai_translation_skip_existing))
@@ -305,6 +308,7 @@ object SettingsSearchIndex {
         entry("ai_cache_manage", SearchPageGroup.AI_TRANSLATION, R.string.title_lyric_enhancement_cache_manage, listOf(sys, enhancement, aiTrans, R.string.title_lyric_enhancement_cache_manage), targetRoute = Route.AiTranslationCache)
 
         pageEntry("amll_page", SearchPageGroup.AMLL_TTML, pathResIds = listOf(sys, enhancement, amll))
+        entry("amll_enable", SearchPageGroup.AMLL_TTML, R.string.title_enable, listOf(sys, enhancement, amll, R.string.title_enable), extraKeywords = listOf("AMLL", "开关"))
         entry("amll_probe", SearchPageGroup.AMLL_TTML, R.string.title_amll_platform_probe, listOf(sys, enhancement, amll, R.string.title_amll_platform_probe))
         entry("amll_base_url", SearchPageGroup.AMLL_TTML, R.string.title_amll_api_base_url, listOf(sys, enhancement, amll, R.string.title_amll_api_base_url))
         entry("amll_duet", SearchPageGroup.AMLL_TTML, R.string.title_amll_duet_performance, listOf(sys, enhancement, amll, R.string.title_amll_duet_performance))
@@ -317,7 +321,11 @@ object SettingsSearchIndex {
         // ==================== 媒体卡片 ====================
         pageEntry("media_card_page", SearchPageGroup.MEDIA_CARD, pathResIds = listOf(media))
         entry("mc_remove_island_whitelist", SearchPageGroup.MEDIA_CARD, R.string.title_remove_island_whitelist, listOf(media, R.string.title_remove_island_whitelist), extraKeywords = listOf("超级岛", "白名单"))
+        entry("mc_switcher_notif_enable", SearchPageGroup.MEDIA_CARD, R.string.summary_notification_media_card_switcher, listOf(media, R.string.title_notification_media_card_switcher, R.string.summary_notification_media_card_switcher), extraKeywords = listOf("通知中心", "切换", "开关"))
+        entry("mc_switcher_notif_mode", SearchPageGroup.MEDIA_CARD, R.string.title_notification_media_card_switcher_mode, listOf(media, R.string.summary_notification_media_card_switcher, R.string.title_notification_media_card_switcher_mode), extraKeywords = listOf("通知中心", "切换", "卡片"))
         entry("mc_switcher_notif_max", SearchPageGroup.MEDIA_CARD, R.string.title_notification_media_card_switcher_max_count, listOf(media, R.string.summary_notification_media_card_switcher, R.string.title_notification_media_card_switcher_max_count), requiresGeekMode = true, extraKeywords = listOf("通知中心", "上限"))
+        entry("mc_switcher_island_enable", SearchPageGroup.MEDIA_CARD, R.string.summary_remove_island_whitelist, listOf(media, R.string.title_notification_media_card_switcher, R.string.summary_remove_island_whitelist), extraKeywords = listOf("超级岛", "切换", "开关"))
+        entry("mc_switcher_island_mode", SearchPageGroup.MEDIA_CARD, R.string.title_notification_media_card_switcher_mode, listOf(media, R.string.summary_remove_island_whitelist, R.string.title_notification_media_card_switcher_mode), extraKeywords = listOf("超级岛", "切换", "卡片"))
         entry("mc_switcher_island_max", SearchPageGroup.MEDIA_CARD, R.string.title_notification_media_card_switcher_max_count, listOf(media, R.string.summary_remove_island_whitelist, R.string.title_notification_media_card_switcher_max_count), requiresGeekMode = true, extraKeywords = listOf("超级岛", "上限"))
 
         // 媒体卡片 / 通知中心
@@ -339,7 +347,6 @@ object SettingsSearchIndex {
         entry("mcn_bg_blur", SearchPageGroup.MEDIA_CARD_NOTIFICATION, R.string.title_notification_media_background_blur, listOf(media, mcNotif, R.string.title_notification_media_background_blur))
         entry("mcn_auto_invert", SearchPageGroup.MEDIA_CARD_NOTIFICATION, R.string.title_notification_media_background_auto_invert, listOf(media, mcNotif, R.string.title_notification_media_background_auto_invert))
         entry("mcn_layout_style", SearchPageGroup.MEDIA_CARD_NOTIFICATION, R.string.title_notification_media_layout_style, listOf(media, mcNotif, R.string.title_notification_media_layout_style))
-        entry("mcn_layout_custom", SearchPageGroup.MEDIA_CARD_NOTIFICATION, R.string.title_media_layout_custom, listOf(media, mcNotif, R.string.title_media_layout_custom), requiresGeekMode = true, extraKeywords = listOf("自定义", "布局", "预设", "编辑器", "custom", "layout", "preset"))
         entry("mcn_align_left", SearchPageGroup.MEDIA_CARD_NOTIFICATION, R.string.title_media_action_align_left, listOf(media, mcNotif, R.string.title_media_action_align_left))
         entry("mcn_action_order", SearchPageGroup.MEDIA_CARD_NOTIFICATION, R.string.title_media_action_order, listOf(media, mcNotif, R.string.title_media_action_order))
 
@@ -360,7 +367,6 @@ object SettingsSearchIndex {
         entry("mci_bg_blur", SearchPageGroup.MEDIA_CARD_SUPER_ISLAND, R.string.title_notification_media_background_blur, listOf(media, island, R.string.title_notification_media_background_blur))
         entry("mci_auto_invert", SearchPageGroup.MEDIA_CARD_SUPER_ISLAND, R.string.title_notification_media_background_auto_invert, listOf(media, island, R.string.title_notification_media_background_auto_invert))
         entry("mci_layout_style", SearchPageGroup.MEDIA_CARD_SUPER_ISLAND, R.string.title_notification_media_layout_style, listOf(media, island, R.string.title_notification_media_layout_style))
-        entry("mci_layout_custom", SearchPageGroup.MEDIA_CARD_SUPER_ISLAND, R.string.title_media_layout_custom, listOf(media, island, R.string.title_media_layout_custom), requiresGeekMode = true, extraKeywords = listOf("自定义", "布局", "预设", "编辑器", "custom", "layout", "preset"))
         entry("mci_align_left", SearchPageGroup.MEDIA_CARD_SUPER_ISLAND, R.string.title_media_action_align_left, listOf(media, island, R.string.title_media_action_align_left))
         entry("mci_action_order", SearchPageGroup.MEDIA_CARD_SUPER_ISLAND, R.string.title_media_action_order, listOf(media, island, R.string.title_media_action_order))
 
@@ -376,8 +382,7 @@ object SettingsSearchIndex {
         val aod = R.string.title_always_on_display
         pageEntry("mc_aod_page", SearchPageGroup.ALWAYS_ON_DISPLAY, pathResIds = listOf(media, aod))
         entry("aod_disable_collapse", SearchPageGroup.ALWAYS_ON_DISPLAY, R.string.title_disable_media_card_collapsing, listOf(media, aod, R.string.title_disable_media_card_collapsing))
-        entry("aod_layout_style", SearchPageGroup.ALWAYS_ON_DISPLAY, R.string.title_notification_media_layout_style, listOf(media, aod, R.string.tab_layout, R.string.title_notification_media_layout_style), requiresGeekMode = true)
-        entry("aod_custom_presets", SearchPageGroup.ALWAYS_ON_DISPLAY, R.string.title_media_layout_custom, listOf(media, aod, R.string.tab_layout, R.string.title_media_layout_custom), extraKeywords = listOf("自定义", "布局", "预设", "编辑器", "custom", "layout", "preset"), requiresGeekMode = true)
+        entry("aod_layout_style", SearchPageGroup.ALWAYS_ON_DISPLAY, R.string.title_notification_media_layout_style, listOf(media, aod, R.string.tab_layout, R.string.title_notification_media_layout_style))
 
         // ==================== 特殊功能 ====================
         val special = R.string.title_special_features
@@ -387,6 +392,7 @@ object SettingsSearchIndex {
         entry("app_disable_lyricon_central", SearchPageGroup.SPECIAL_FEATURES, R.string.disable_builtin_lyricon_central_title, listOf(special, R.string.disable_builtin_lyricon_central_title))
         entry("app_geek_mode", SearchPageGroup.SPECIAL_FEATURES, R.string.title_geek_mode, listOf(special, R.string.title_geek_mode))
         pageEntry("dyn_notif_page", SearchPageGroup.DYNAMIC_ISLAND_NOTIFICATION, pathResIds = listOf(special, dyn))
+        entry("dyn_enable", SearchPageGroup.DYNAMIC_ISLAND_NOTIFICATION, R.string.title_enable, listOf(special, dyn, R.string.title_enable), extraKeywords = listOf("通知型歌词", "开关"))
         entry("dyn_source", SearchPageGroup.DYNAMIC_ISLAND_NOTIFICATION, R.string.option_service_lyric_source_online, listOf(special, dyn, R.string.option_service_lyric_source_online))
         entry("dyn_autostart", SearchPageGroup.DYNAMIC_ISLAND_NOTIFICATION, R.string.title_autostart, listOf(special, dyn, R.string.title_autostart))
         entry("dyn_battery_opt", SearchPageGroup.DYNAMIC_ISLAND_NOTIFICATION, R.string.title_battery_optimization, listOf(special, dyn, R.string.title_battery_optimization))
@@ -395,6 +401,7 @@ object SettingsSearchIndex {
         entry("dyn_disable_split", SearchPageGroup.DYNAMIC_ISLAND_NOTIFICATION_SETTINGS, R.string.title_disable_lyric_split, listOf(special, dyn, R.string.title_notification_settings, R.string.title_disable_lyric_split))
         entry("dyn_highlight_color", SearchPageGroup.DYNAMIC_ISLAND_NOTIFICATION_SETTINGS, R.string.title_lyric_highlight_color, listOf(special, dyn, R.string.title_notification_settings, R.string.title_lyric_highlight_color))
         entry("dyn_limit_width", SearchPageGroup.DYNAMIC_ISLAND_NOTIFICATION_SETTINGS, R.string.title_limit_width, listOf(special, dyn, R.string.title_notification_settings, R.string.title_limit_width))
+        entry("dyn_limit_width_max", SearchPageGroup.DYNAMIC_ISLAND_NOTIFICATION_SETTINGS, R.string.title_limit_width_desc, listOf(special, dyn, R.string.title_notification_settings, R.string.title_limit_width, R.string.title_limit_width_desc), extraKeywords = listOf("最大宽度", "宽度", "width"))
         entry("dyn_focus_show", SearchPageGroup.DYNAMIC_ISLAND_NOTIFICATION_SETTINGS, R.string.title_focus_show_notification, listOf(special, dyn, R.string.title_notification_settings, R.string.title_focus_show_notification))
         entry("dyn_notif_click", SearchPageGroup.DYNAMIC_ISLAND_NOTIFICATION_SETTINGS, R.string.title_notification_click, listOf(special, dyn, R.string.title_notification_settings, R.string.title_notification_click))
         entry("dyn_show_progress", SearchPageGroup.DYNAMIC_ISLAND_NOTIFICATION_SETTINGS, R.string.title_progress_bar, listOf(special, dyn, R.string.title_notification_settings, R.string.title_progress_bar))
@@ -408,6 +415,7 @@ object SettingsSearchIndex {
         pageEntry("app_settings_page", SearchPageGroup.APP_SETTINGS, pathResIds = listOf(app))
         entry("app_exclude_recents", SearchPageGroup.APP_SETTINGS, R.string.title_exclude_from_recents, listOf(app, R.string.title_exclude_from_recents))
         entry("app_hide_icon", SearchPageGroup.APP_SETTINGS, R.string.title_hide_launcher_icon, listOf(app, R.string.title_hide_launcher_icon))
+        entry("app_update_restart_prompt", SearchPageGroup.APP_SETTINGS, R.string.title_update_restart_prompt, listOf(app, R.string.title_update_restart_prompt))
         entry("app_backup", SearchPageGroup.APP_SETTINGS, R.string.title_backup, listOf(app, R.string.title_backup))
         entry("app_restore", SearchPageGroup.APP_SETTINGS, R.string.title_restore, listOf(app, R.string.title_restore))
         entry("app_log_level", SearchPageGroup.APP_SETTINGS, R.string.title_log_level, listOf(app, R.string.title_log_level))
@@ -444,12 +452,40 @@ object SettingsSearchIndex {
         if (item.onlyWhenGeekModeOff && geekModeEnabled) return false
         if (prefs == null) return true
 
+        val wordEffect = prefs.getInt(
+            RootConstants.KEY_HOOK_WORD_EFFECT,
+            RootConstants.DEFAULT_HOOK_WORD_EFFECT,
+        )
+        val wordMotionEnabled = prefs.getBoolean(
+            RootConstants.KEY_HOOK_WORD_MOTION_ENABLED,
+            RootConstants.DEFAULT_HOOK_WORD_MOTION_ENABLED,
+        )
+        val notifProgressStyle = prefs.getInt(
+            RootConstants.KEY_HOOK_NOTIFICATION_MEDIA_PROGRESS_STYLE,
+            RootConstants.DEFAULT_HOOK_NOTIFICATION_MEDIA_PROGRESS_STYLE,
+        )
+        val islandProgressStyle = prefs.getInt(
+            RootConstants.KEY_HOOK_ISLAND_EXPANDED_MEDIA_PROGRESS_STYLE,
+            RootConstants.DEFAULT_HOOK_ISLAND_EXPANDED_MEDIA_PROGRESS_STYLE,
+        )
+        val notifBackgroundStyle = prefs.getInt(
+            RootConstants.KEY_HOOK_NOTIFICATION_MEDIA_BACKGROUND_STYLE,
+            RootConstants.DEFAULT_HOOK_NOTIFICATION_MEDIA_BACKGROUND_STYLE,
+        )
+        val islandBackgroundStyle = prefs.getInt(
+            RootConstants.KEY_HOOK_ISLAND_EXPANDED_MEDIA_BACKGROUND_STYLE,
+            RootConstants.DEFAULT_HOOK_ISLAND_EXPANDED_MEDIA_BACKGROUND_STYLE,
+        )
+        val notifAmbientFlowMode = prefs.getInt(
+            RootConstants.KEY_HOOK_NOTIFICATION_MEDIA_AMBIENT_FLOW_MODE,
+            RootConstants.DEFAULT_HOOK_NOTIFICATION_MEDIA_AMBIENT_FLOW_MODE,
+        )
+        val islandAmbientFlowMode = prefs.getInt(
+            RootConstants.KEY_HOOK_ISLAND_EXPANDED_MEDIA_AMBIENT_FLOW_MODE,
+            RootConstants.DEFAULT_HOOK_ISLAND_EXPANDED_MEDIA_AMBIENT_FLOW_MODE,
+        )
+
         return when (item.id) {
-            "lyric_source_delay" ->
-                (prefs.getString(
-                    RootConstants.KEY_HOOK_LYRIC_SOURCE,
-                    RootConstants.DEFAULT_HOOK_LYRIC_SOURCE,
-                ) ?: RootConstants.DEFAULT_HOOK_LYRIC_SOURCE) == "lyricon"
 
             "dyn_disable_split" -> {
                 val type = prefs.getInt(
@@ -504,6 +540,110 @@ object SettingsSearchIndex {
                 )
 
             "ld_adaptive_bg" -> item.targetRoute != Route.StatusBarLyricDisplay
+
+            "mc_switcher_notif_mode", "mc_switcher_notif_max" ->
+                prefs.getBoolean(
+                    RootConstants.KEY_HOOK_NOTIFICATION_MEDIA_CARD_SWITCHER_ENABLED,
+                    RootConstants.DEFAULT_HOOK_NOTIFICATION_MEDIA_CARD_SWITCHER_ENABLED,
+                )
+
+            "mc_switcher_island_mode", "mc_switcher_island_max" ->
+                prefs.getBoolean(
+                    RootConstants.KEY_HOOK_ISLAND_MEDIA_CARD_SWITCHER_ENABLED,
+                    RootConstants.DEFAULT_HOOK_ISLAND_MEDIA_CARD_SWITCHER_ENABLED,
+                )
+
+            "vl_latin_by_character" ->
+                wordEffect == RootConstants.WORD_EFFECT_HIGHLIGHT && wordMotionEnabled
+
+            "vl_highlight_opacity", "vl_gradient", "vl_motion" ->
+                wordEffect == RootConstants.WORD_EFFECT_HIGHLIGHT
+
+            "vl_cjk_lift", "vl_cjk_wave", "vl_latin_lift", "vl_latin_wave" ->
+                wordEffect == RootConstants.WORD_EFFECT_HIGHLIGHT && wordMotionEnabled
+
+            "vl_reveal_anim", "vl_anim_speed" ->
+                wordEffect == RootConstants.WORD_EFFECT_REVEAL
+
+            "island_left", "island_right" ->
+                prefs.getInt(
+                    RootConstants.KEY_HOOK_LYRIC_MODE,
+                    RootConstants.DEFAULT_HOOK_LYRIC_MODE,
+                ) != 1
+
+            "ld_primary_custom_color" ->
+                LyricColorSettings.read(prefs).primary.usesCustomColor
+
+            "ld_secondary_custom_color" ->
+                LyricColorSettings.read(prefs).secondary.usesCustomColor
+
+            "theme_monet" ->
+                prefs.getInt(
+                    UIConstants.KEY_THEME_MODE,
+                    UIConstants.DEFAULT_THEME_MODE,
+                ) >= 3
+
+            "mcc_custom_actions" ->
+                prefs.getBoolean(
+                    RootConstants.KEY_HOOK_CONTROL_CENTER_MEDIA_SQUARE_COVER,
+                    RootConstants.DEFAULT_HOOK_CONTROL_CENTER_MEDIA_SQUARE_COVER,
+                )
+
+            "mcn_progress_glow" ->
+                notifProgressStyle == RootConstants.NOTIFICATION_MEDIA_PROGRESS_STYLE_DEFAULT
+
+            "mcn_thumb_style" ->
+                notifProgressStyle == RootConstants.NOTIFICATION_MEDIA_PROGRESS_STYLE_WAVE
+
+            "mcn_bg_theme", "mcn_ambient_flow" ->
+                notifBackgroundStyle == RootConstants.NOTIFICATION_MEDIA_BACKGROUND_STYLE_DEFAULT
+
+            "mcn_remove_flow_pause" ->
+                notifBackgroundStyle == RootConstants.NOTIFICATION_MEDIA_BACKGROUND_STYLE_DEFAULT &&
+                    notifAmbientFlowMode != RootConstants.NOTIFICATION_MEDIA_AMBIENT_FLOW_MODE_DISABLED
+
+            "mcn_soft_tone" ->
+                notifBackgroundStyle == RootConstants.NOTIFICATION_MEDIA_BACKGROUND_STYLE_SOFT_COVER
+
+            "mcn_color_anim" ->
+                notifBackgroundStyle != RootConstants.NOTIFICATION_MEDIA_BACKGROUND_STYLE_DEFAULT
+
+            "mcn_bg_blur" ->
+                notifBackgroundStyle == RootConstants.NOTIFICATION_MEDIA_BACKGROUND_STYLE_BLURRED_COVER
+
+            "mcn_auto_invert" ->
+                notifBackgroundStyle == RootConstants.NOTIFICATION_MEDIA_BACKGROUND_STYLE_LINEAR_GRADIENT
+
+            "mci_progress_glow" ->
+                islandProgressStyle == RootConstants.ISLAND_EXPANDED_MEDIA_PROGRESS_STYLE_DEFAULT
+
+            "mci_thumb_style" ->
+                islandProgressStyle == RootConstants.ISLAND_EXPANDED_MEDIA_PROGRESS_STYLE_WAVE
+
+            "mci_bg_theme", "mci_ambient_flow" ->
+                islandBackgroundStyle == RootConstants.ISLAND_EXPANDED_MEDIA_BACKGROUND_STYLE_DEFAULT
+
+            "mci_remove_flow_pause" ->
+                islandBackgroundStyle == RootConstants.ISLAND_EXPANDED_MEDIA_BACKGROUND_STYLE_DEFAULT &&
+                    islandAmbientFlowMode != RootConstants.ISLAND_EXPANDED_MEDIA_AMBIENT_FLOW_MODE_DISABLED
+
+            "mci_soft_tone" ->
+                islandBackgroundStyle == RootConstants.ISLAND_EXPANDED_MEDIA_BACKGROUND_STYLE_SOFT_COVER
+
+            "mci_color_anim" ->
+                islandBackgroundStyle != RootConstants.ISLAND_EXPANDED_MEDIA_BACKGROUND_STYLE_DEFAULT
+
+            "mci_bg_blur" ->
+                islandBackgroundStyle == RootConstants.ISLAND_EXPANDED_MEDIA_BACKGROUND_STYLE_BLURRED_COVER
+
+            "mci_auto_invert" ->
+                islandBackgroundStyle == RootConstants.ISLAND_EXPANDED_MEDIA_BACKGROUND_STYLE_LINEAR_GRADIENT
+
+            "dyn_limit_width_max" ->
+                prefs.getBoolean(
+                    ServiceConstants.KEY_NOTIFICATION_ISLAND_LIMIT_WIDTH,
+                    ServiceConstants.DEFAULT_NOTIFICATION_ISLAND_LIMIT_WIDTH,
+                )
 
             else -> true
         }

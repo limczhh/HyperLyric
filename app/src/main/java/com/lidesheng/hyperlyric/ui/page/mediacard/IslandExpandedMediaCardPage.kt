@@ -353,7 +353,7 @@ fun IslandExpandedMediaCardPage() {
         "mci_soft_tone", "mci_color_anim", "mci_bg_blur", "mci_auto_invert" -> 0
         "mci_cover_style", "mci_hide_source", "mci_disable_flip",
         "mci_progress_style", "mci_progress_glow", "mci_thumb_style" -> 1
-        "mci_layout_style", "mci_align_left", "mci_action_order", "mci_layout_custom" -> 2
+        "mci_layout_style", "mci_align_left", "mci_action_order" -> 2
         else -> pagerState.currentPage
     }
     val highlightTargetListState = when (highlightTargetPage) {
@@ -367,7 +367,6 @@ fun IslandExpandedMediaCardPage() {
         itemIndexForSetting = { id ->
             when (id) {
                 "mci_align_left", "mci_action_order" -> 2
-                "mci_layout_custom" -> 3
                 else -> 0
             }
         },
@@ -390,7 +389,6 @@ fun IslandExpandedMediaCardPage() {
                     islandExpandedBackgroundStyle != RootConstants.ISLAND_EXPANDED_MEDIA_BACKGROUND_STYLE_BLURRED_COVER
                 "mci_auto_invert" ->
                     islandExpandedBackgroundStyle != RootConstants.ISLAND_EXPANDED_MEDIA_BACKGROUND_STYLE_LINEAR_GRADIENT
-                "mci_layout_custom" -> !geekUi
                 else -> false
             }
         },

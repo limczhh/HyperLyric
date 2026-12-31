@@ -295,8 +295,8 @@ fun LyricAnimationPage() {
         listState = lazyListState,
         itemIndexForSetting = { id ->
             when (id) {
+                "anim_enable" -> 0
                 "anim_speed", "anim_style" -> 1
-                "anim_custom" -> 2
                 else -> null
             }
         }
@@ -340,6 +340,7 @@ fun LyricAnimationPage() {
                     ) {
                         Column {
                             SwitchPreference(
+                                modifier = Modifier.searchHighlightTarget("anim_enable"),
                                 title = stringResource(id = R.string.title_enable),
                                 checked = animEnable,
                                 onCheckedChange = { enabled ->
@@ -390,7 +391,6 @@ fun LyricAnimationPage() {
                         Box(modifier = Modifier.fillMaxWidth()) {
                             SmallTitle(
                                 text = stringResource(id = R.string.title_anim_custom),
-                                modifier = Modifier.searchHighlightTarget("anim_custom"),
                             )
                             Text(
                                 text = stringResource(id = if (editingList) R.string.cancel else R.string.action_edit),

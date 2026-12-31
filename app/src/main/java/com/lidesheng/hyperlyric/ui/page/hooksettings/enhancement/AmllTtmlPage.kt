@@ -129,6 +129,7 @@ internal fun AmllTtmlSettingsPage() {
         listState = lazyListState,
         itemIndexForSetting = { id ->
             when (id) {
+                "amll_enable" -> 0
                 "amll_probe", "amll_base_url", "amll_duet", "amll_show_author",
                 "amll_ready_playlist", "amll_database" -> 1
                 "amll_cache_limit", "amll_cache_manage" -> 3
@@ -151,6 +152,7 @@ internal fun AmllTtmlSettingsPage() {
                     .fillMaxWidth()
             ) {
                 SwitchPreference(
+                    modifier = Modifier.searchHighlightTarget("amll_enable"),
                     title = stringResource(R.string.title_enable),
                     checked = enabled,
                     onCheckedChange = {
