@@ -1,0 +1,205 @@
+name: PR Check
+
+on:
+  pull_request:
+    branches: ["main"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: pr-check-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  changes:
+    name: Detect Changes & Check Headers
+    runs-on: ubuntu-latest
+    outputs:
+      build: ${{ steps.filter.outputs.build }}
+
+    steps:
+      - name: 拉取代码 Checkout
+        uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+
+      - name: 检测改动范围与新增文件协议头 Detect Changed Paths and Check Headers
+        id: filter
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        shell: bash
+        run: |
+          set -euo pipefail
+
+          if [[ "$EVENT_NAME" != "pull_request" ]]; then
+            echo "build=true" >> "$GITHUB_OUTPUT"
+            echo "非 PR 事件（$EVENT_NAME），默认执行完整构建与校验。"
+            exit 0
+          fi
+
+          CHANGED_FILES="$(git diff --name-only "$BASE_SHA" "$HEAD_SHA")"
+          echo "=== 本次 PR 变更文件 ==="
+          echo "$CHANGED_FILES"
+
+          if echo "$CHANGED_FILES" | grep -qE '^(app/|build\.gradle\.kts$|settings\.gradle\.kts$|gradle\.properties$|gradle/|gradlew(\.bat)?$|\.github/workflows/pr-check\.yml$)'; then
+            echo "build=true" >> "$GITHUB_OUTPUT"
+            echo "检测到构建或代码相关改动，将执行单测、Debug 与 Release R8 校验。"
+          else
+            echo "build=false" >> "$GITHUB_OUTPUT"
+            echo "仅包含文档或非构建文件改动，跳过 Android 编译与单测。"
+          fi
+
+          # 轻量提醒：检查本次 PR 新增的 .kt 文件是否包含 SPDX / Copyright 协议头（仅 warning，不阻塞）
+          ADDED_KT_FILES="$(git diff --diff-filter=A --name-only "$BASE_SHA" "$HEAD_SHA" -- 'app/src/*.kt' 'app/src/**/*.kt' || true)"
+          if [[ -n "$ADDED_KT_FILES" ]]; then
+            while IFS= read -r file; do
+              [[ -z "$file" || ! -f "$file" ]] && continue
+              if ! head -n 15 "$file" | grep -qE 'SPDX-License-Identifier|Copyright|Licensed'; then
+                echo "::warning file=${file},line=1::新增原创 Kotlin 文件建议在顶部添加 SPDX 协议头（// Copyright 2026, HyperLyric contributors 与 // SPDX-License-Identifier: GPL-3.0-or-later）"
+              fi
+            done <<< "$ADDED_KT_FILES"
+          fi
+
+  test_and_debug:
+    name: Unit Tests & Debug APK
+    needs: changes
+    if: needs.changes.outputs.build == 'true'
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: 拉取代码 Checkout
+        uses: actions/checkout@v7
+
+      - name: 安装 JDK Setup Java
+        uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: '21'
+
+      - name: 安装 Android SDK Setup Android SDK
+        uses: android-actions/setup-android@v4
+        with:
+          packages: 'platforms;android-37.0 build-tools;36.0.0 platform-tools'
+
+      - name: 配置 Gradle Setup Gradle
+        uses: gradle/actions/setup-gradle@v6
+        with:
+          gradle-version: wrapper
+          cache-read-only: true
+
+      - name: 授权脚本 Grant Permission
+        run: chmod +x ./gradlew
+
+      - name: 运行单测并构建 Debug APK Test and Build Debug
+        env:
+          GITHUB_ACTOR: ${{ github.actor }}
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: ./gradlew testDebugUnitTest assembleDebug --build-cache
+
+      - name: 定位 Debug APK Locate Debug APK
+        id: debug_apk
+        shell: bash
+        run: |
+          set -euo pipefail
+          mapfile -t files < <(find app/build/outputs/apk/debug -maxdepth 1 -type f -name '*.apk' -print | sort)
+          if [[ "${#files[@]}" -ne 1 ]]; then
+            echo "::error::Debug APK 数量不是 1，实际为 ${#files[@]}"
+            printf '%s\n' "${files[@]}"
+            exit 1
+          fi
+          echo "apk=${files[0]}" >> "$GITHUB_OUTPUT"
+
+      - name: 上传 Debug APK 预览包 Upload Debug APK
+        uses: actions/upload-artifact@v7
+        with:
+          path: ${{ steps.debug_apk.outputs.apk }}
+          archive: false
+          retention-days: 7
+          if-no-files-found: error
+
+      - name: 失败时上传单测报告 Upload Unit Test Report on Failure
+        if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: unit-test-report
+          path: app/build/reports/tests/testDebugUnitTest/
+          retention-days: 7
+          if-no-files-found: ignore
+
+  release_verify:
+    name: Release R8 & Shrink Verify
+    needs: changes
+    if: needs.changes.outputs.build == 'true'
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: 拉取代码 Checkout
+        uses: actions/checkout@v7
+
+      - name: 安装 JDK Setup Java
+        uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: '21'
+
+      - name: 安装 Android SDK Setup Android SDK
+        uses: android-actions/setup-android@v4
+        with:
+          packages: 'platforms;android-37.0 build-tools;36.0.0 platform-tools'
+
+      - name: 配置 Gradle Setup Gradle
+        uses: gradle/actions/setup-gradle@v6
+        with:
+          gradle-version: wrapper
+          cache-read-only: true
+
+      - name: 授权脚本 Grant Permission
+        run: chmod +x ./gradlew
+
+      - name: 校验未签名 Release 构建（R8 / 混淆 / 资源收缩） Verify Unsigned Release Build
+        env:
+          GITHUB_ACTOR: ${{ github.actor }}
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: ./gradlew assembleRelease --build-cache
+
+  pr_gate:
+    name: PR Check Gate
+    needs: [changes, test_and_debug, release_verify]
+    if: always()
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: 汇总检查结果 Summarize PR Check Results
+        env:
+          CHANGES_RESULT: ${{ needs.changes.result }}
+          BUILD_REQUIRED: ${{ needs.changes.outputs.build }}
+          TEST_DEBUG_RESULT: ${{ needs.test_and_debug.result }}
+          RELEASE_VERIFY_RESULT: ${{ needs.release_verify.result }}
+        shell: bash
+        run: |
+          set -euo pipefail
+
+          echo "changes: $CHANGES_RESULT (build=$BUILD_REQUIRED)"
+          echo "test_and_debug: $TEST_DEBUG_RESULT"
+          echo "release_verify: $RELEASE_VERIFY_RESULT"
+
+          if [[ "$CHANGES_RESULT" != "success" ]]; then
+            echo "::error::变更检测阶段失败"
+            exit 1
+          fi
+
+          if [[ "$BUILD_REQUIRED" != "true" ]]; then
+            echo "纯文档或非构建改动，PR Check Gate 通过。"
+            exit 0
+          fi
+
+          if [[ "$TEST_DEBUG_RESULT" != "success" || "$RELEASE_VERIFY_RESULT" != "success" ]]; then
+            echo "::error::Android 构建或单元测试未通过"
+            exit 1
+          fi
+
+          echo "所有 PR 检查均已通过。"
