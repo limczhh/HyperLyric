@@ -7,7 +7,7 @@ import android.view.View;
 import android.view.ViewGroup;
 import android.widget.SeekBar;
 import android.widget.TextView;
-import com.lidesheng.hyperlyric.root.mediacard.progress.view.SquigglySeekBar;
+import com.lidesheng.hyperlyric.common.media.progress.SquigglySeekBar;
 import androidx.constraintlayout.widget.ConstraintLayout;
 import androidx.constraintlayout.widget.ConstraintSet;
 import java.lang.reflect.Constructor;
