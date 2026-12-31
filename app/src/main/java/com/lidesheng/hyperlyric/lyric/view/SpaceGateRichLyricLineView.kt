@@ -7,10 +7,9 @@
 package com.lidesheng.hyperlyric.lyric.view
 
 import android.annotation.SuppressLint
-import android.animation.Animator
-import android.animation.AnimatorListenerAdapter
 import android.content.Context
 import android.graphics.Canvas
+import android.text.TextPaint
 import android.view.Gravity
 import android.view.View
 import android.widget.LinearLayout
@@ -24,6 +23,7 @@ import com.lidesheng.hyperlyric.lyric.policy.METADATA_SPLIT_OVERFLOW
 import com.lidesheng.hyperlyric.lyric.policy.METADATA_SPLIT_SAFE_LEFT_WIDTH_PX
 import com.lidesheng.hyperlyric.lyric.policy.METADATA_SPLIT_SECONDARY_PLACEHOLDER
 import com.lidesheng.hyperlyric.lyric.model.LyricMetadata
+import com.lidesheng.hyperlyric.lyric.model.LyricLine
 import com.lidesheng.hyperlyric.lyric.model.interfaces.IRichLyricLine
 import com.lidesheng.hyperlyric.lyric.view.line.SpaceGateLyricLineView
 import com.lidesheng.hyperlyric.lyric.view.animation.LyricSwitchAnimator
@@ -80,8 +80,18 @@ class SpaceGateRichLyricLineView(
     var rawSecondaryLine: IRichLyricLine? = null
     private var currentMainText: String? = null
     private var secondaryIsNextLinePreview = false
+    private class IncomingPreviewOverlay(
+        val text: String,
+        val paint: TextPaint,
+        val baseAlpha: Int,
+        val startX: Float,
+        val baselineY: Float,
+        var translationY: Float,
+        var alpha: Float
+    )
+
     private var nextLineTransitionRunning = false
-    private var nextLineTransitionGeneration = 0
+    private var incomingPreview: IncomingPreviewOverlay? = null
 
     var line: IRichLyricLine?
         get() = rawLine
@@ -379,10 +389,30 @@ class SpaceGateRichLyricLineView(
         if (renderScale != 1.0f) {
             canvas.withScale(renderScale, renderScale, 0f, height / 2f) {
                 super.dispatchDraw(this)
+                drawIncomingPreview(this)
             }
         } else {
             super.dispatchDraw(canvas)
+            drawIncomingPreview(canvas)
         }
+    }
+
+    private fun drawIncomingPreview(canvas: Canvas) {
+        val overlay = incomingPreview ?: return
+        if (overlay.alpha <= 0f) return
+        val saveCount = canvas.save()
+        canvas.clipRect(
+            secondary.left.toFloat(),
+            0f,
+            secondary.right.toFloat(),
+            height.toFloat() / renderScale.coerceAtLeast(0.01f) + overlay.translationY + secondary.height
+        )
+        canvas.translate(
+            secondary.left + overlay.startX,
+            secondary.top + overlay.translationY
+        )
+        canvas.drawText(overlay.text, 0f, overlay.baselineY, overlay.paint)
+        canvas.restoreToCount(saveCount)
     }
 
     fun setRenderScale(scale: Float) {
@@ -443,6 +473,8 @@ class SpaceGateRichLyricLineView(
 
     internal val committedLine: IRichLyricLine? get() = oldLine
     internal val committedSecondaryLine: IRichLyricLine? get() = oldSecondaryLine
+    internal val isTransitionOrPreflightPending: Boolean
+        get() = nextLineTransitionRunning || preflightReadyGeneration == lineGeneration
     private val mainContent = LyricRowContent(main = true)
     private val secondaryContent = LyricRowContent(main = false)
     private var mainNeedsSynchronization = false
@@ -530,7 +562,7 @@ class SpaceGateRichLyricLineView(
                 secondary.model.text == mainResult.line.text &&
                 isAttachedToWindow && main.height > 0 && secondary.height > 0
         if (shouldPromote) {
-            animateNextLinePromotion(mainResult.line.text, mainResult.line.isAlignedRight)
+            animateNextLinePromotion(mainResult.line, secResult.line, effectiveAlwaysShowSecondary)
             return
         }
 
@@ -624,80 +656,80 @@ class SpaceGateRichLyricLineView(
         }
     }
 
-    private fun animateNextLinePromotion(nextMainText: String?, nextMainAlignedRight: Boolean) {
-        val generation = ++nextLineTransitionGeneration
+    private fun animateNextLinePromotion(
+        nextMainLine: LyricLine,
+        nextSecondaryLine: LyricLine?,
+        showNextSecondary: Boolean
+    ) {
         nextLineTransitionRunning = true
-        val targetTranslationY = (main.top - secondary.top).toFloat()
-        val secondaryTextStartX = secondary.currentTextStartX()
-        val targetMainTextStartX = main.textStartX(nextMainText, nextMainAlignedRight)
-        val targetTranslationX = (main.left - secondary.left).toFloat() +
-                targetMainTextStartX - secondaryTextStartX
-        val targetScale = (main.textSize / secondary.textSize).coerceIn(0.5f, 2f)
-
-        main.animate().cancel()
-        secondary.animate().cancel()
-        secondary.pivotX = secondaryTextStartX
-        secondary.pivotY = 0f
-        main.animate()
-            .alpha(0f)
-            .translationY(-main.height * 0.65f)
-            .setDuration(NEXT_LINE_PROMOTION_DURATION)
-            .start()
-        secondary.animate()
-            .translationX(targetTranslationX)
-            .translationY(targetTranslationY)
-            .scaleX(targetScale)
-            .scaleY(targetScale)
-            .setDuration(NEXT_LINE_PROMOTION_DURATION)
-            .setListener(object : AnimatorListenerAdapter() {
-                override fun onAnimationEnd(animation: Animator) {
-                    if (generation != nextLineTransitionGeneration) return
-                    finishNextLinePromotion()
-                }
-            })
-            .start()
-    }
-
-    private fun finishNextLinePromotion() {
-        clearNextLineTransitionState()
-        nextLineTransitionRunning = false
-        refreshLines(allowNextLinePromotion = false, bypassIdentityCheck = true)
-        if (secondaryIsNextLinePreview) {
-            secondary.alpha = 0f
-            secondary.animate()
-                .alpha(1f)
-                .setDuration(NEXT_LINE_PREVIEW_FADE_DURATION)
-                .setListener(null)
-                .start()
+        val targetMainWidth = main.measureLineWidth(nextMainLine)
+        val targetMainStartX = main.textStartX(nextMainLine.text, nextMainLine.isAlignedRight)
+        val geometry = LyricSwitchAnimator.resolveNextLinePromotionGeometry(
+            mainLeft = main.left,
+            mainTop = main.top,
+            mainAvailableWidth = main.measuredWidth.toFloat(),
+            mainTextSize = main.textSize,
+            mainBaselineInView = main.currentBaselineInView(),
+            currentMainTextWidth = main.lineWidth,
+            currentMainTextStartX = main.currentTextStartX(),
+            currentMainAlignRight = main.model.isAlignedRight || main.rightIfPossible,
+            currentMainAlignCenter = main.centerIfPossible,
+            targetMainTextWidth = targetMainWidth,
+            targetMainTextStartX = targetMainStartX,
+            targetMainAlignRight = nextMainLine.isAlignedRight || main.rightIfPossible,
+            targetMainAlignCenter = main.centerIfPossible,
+            secondaryLeft = secondary.left,
+            secondaryTop = secondary.top,
+            secondaryTextSize = secondary.textSize,
+            secondaryBaselineInView = secondary.currentBaselineInView(),
+            secondaryTextWidth = secondary.lineWidth,
+            secondaryTextStartX = secondary.currentTextStartX()
+        )
+        val incomingText = if (showNextSecondary) {
+            nextSecondaryLine?.text?.takeIf { it.isNotBlank() }
+        } else {
+            null
         }
+        val overlay = incomingText?.let { text ->
+            val paint = TextPaint(secondary.textPaint)
+            IncomingPreviewOverlay(
+                text = text,
+                paint = paint,
+                baseAlpha = paint.alpha,
+                startX = secondary.textStartX(text, nextSecondaryLine?.isAlignedRight == true || rightAlignment(rawSecondaryLine?.metadata ?: line?.metadata)),
+                baselineY = secondary.currentBaselineInView(),
+                translationY = geometry.incomingStartOffsetY,
+                alpha = 0f
+            ).also { it.paint.alpha = 0 }
+        }
+        incomingPreview = overlay
+        LyricSwitchAnimator.promoteNextLine(
+            main = main,
+            secondary = secondary,
+            geometry = geometry,
+            onIncomingProgress = overlay?.let { target ->
+                { translationY, alpha ->
+                    target.translationY = translationY
+                    target.alpha = alpha
+                    target.paint.alpha = (target.baseAlpha * alpha).toInt().coerceIn(0, 255)
+                    postInvalidateOnAnimation()
+                }
+            },
+            onCommit = {
+                incomingPreview = null
+                nextLineTransitionRunning = false
+                refreshLines(allowNextLinePromotion = false, bypassIdentityCheck = true)
+            }
+        )
     }
 
     private fun cancelNextLinePromotion() {
-        nextLineTransitionGeneration++
-        main.animate().setListener(null)
-        secondary.animate().setListener(null)
-        main.animate().cancel()
-        secondary.animate().cancel()
+        val hadOverlay = incomingPreview != null
+        incomingPreview = null
         nextLineTransitionRunning = false
-        clearNextLineTransitionState()
-    }
-
-    private fun clearNextLineTransitionState() {
-        main.alpha = 1f
-        main.translationX = 0f
-        main.translationY = 0f
-        main.scaleX = 1f
-        main.scaleY = 1f
-        secondary.alpha = 1f
-        secondary.translationX = 0f
-        secondary.translationY = 0f
-        secondary.scaleX = 1f
-        secondary.scaleY = 1f
-    }
-
-    private companion object {
-        const val NEXT_LINE_PROMOTION_DURATION = 220L
-        const val NEXT_LINE_PREVIEW_FADE_DURATION = 140L
+        LyricSwitchAnimator.cancelAnimation(main)
+        LyricSwitchAnimator.cancelAnimation(secondary)
+        if (hadOverlay) invalidate()
     }
 }
 

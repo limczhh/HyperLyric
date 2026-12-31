@@ -87,7 +87,8 @@ internal object IslandLyricContentAssembler {
         } else {
             0L
         }
-        val isPendingSameTransition = pendingTransitionSignatures[view] == signature
+        val isPendingSameTransition = pendingTransitionSignatures[view] == signature ||
+                pendingInternalPresentation(view)?.let(::presentationSignature) == targetLineSignature
         if (!force && IslandSlotContentSignatureCache.get(view) == signature &&
             (appliedLineSignature(view) == targetLineSignature || isPendingSameTransition)
         ) {
@@ -96,7 +97,7 @@ internal object IslandLyricContentAssembler {
                 useSharedMarqueeClock,
                 marqueeClockOriginActiveTimeMs
             )
-            // Keep the outgoing row untouched while its exit phase is still running.
+            // Keep the outgoing row untouched while its exit phase or next-line promotion is running.
             if (!isPendingSameTransition) {
                 applyPlaybackSnapshot(view, playbackActive, playbackClock)
             }
@@ -576,6 +577,24 @@ internal object IslandLyricContentAssembler {
     private fun appliedPresentation(view: View): LyricPresentation? = when (view) {
         is RichLyricLineView -> LyricPresentation(view.committedLine, view.committedSecondaryLine)
         is SpaceGateRichLyricLineView -> LyricPresentation(view.committedLine, view.committedSecondaryLine)
+        else -> null
+    }
+
+    private fun pendingInternalPresentation(view: View): LyricPresentation? = when (view) {
+        is RichLyricLineView ->
+            if (view.isTransitionOrPreflightPending) {
+                LyricPresentation(view.rawLine, view.rawSecondaryLine)
+            } else {
+                null
+            }
+
+        is SpaceGateRichLyricLineView ->
+            if (view.isTransitionOrPreflightPending) {
+                LyricPresentation(view.rawLine, view.rawSecondaryLine)
+            } else {
+                null
+            }
+
         else -> null
     }
 

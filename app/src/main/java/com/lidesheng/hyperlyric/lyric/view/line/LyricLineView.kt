@@ -378,7 +378,15 @@ open class LyricLineView(context: Context, attrs: AttributeSet? = null) :
     fun currentTextStartX(): Float = resolveTextStartX(lineWidth, _model.isAlignedRight)
 
     fun textStartX(text: String?, isAlignedRight: Boolean): Float =
-        resolveTextStartX(textPaint.measureText(text.orEmpty()), isAlignedRight)
+        resolveTextStartX(
+            measureLyricTextWidth(textPaint, text.orEmpty(), drawingClipBounds),
+            isAlignedRight
+        )
+
+    fun currentBaselineInView(): Float {
+        val fm = textPaint.fontMetrics
+        return height / 2f - (fm.descent + fm.ascent) / 2f
+    }
 
     fun setTextSize(size: Float) {
         val needsUpdate = textPaint.textSize != size || syncRenderer.bgPaint.textSize != size
