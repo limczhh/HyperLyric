@@ -11,6 +11,9 @@ import android.net.Uri
 import android.os.Binder
 import android.os.Bundle
 import com.lidesheng.hyperlyric.common.enhancement.LyricEnhancementCacheResultChannel
+import com.lidesheng.hyperlyric.common.history.ListeningHistoryCodec
+import com.lidesheng.hyperlyric.common.history.ListeningHistoryReportChannel
+import com.lidesheng.hyperlyric.data.history.ListeningHistoryStore
 import com.lidesheng.hyperlyric.common.source.ConfigRepository
 import com.lidesheng.hyperlyric.common.source.MetadataReportChannel
 import com.lidesheng.hyperlyric.common.source.MetadataSource
@@ -75,6 +78,15 @@ class LyricEnhancementCacheResultProvider : ContentProvider() {
                 if (pkg.isBlank()) return result(false)
                 ConfigRepository.recordActivePackage(context.applicationContext, pkg)
                 return result(true)
+            }
+
+            ListeningHistoryReportChannel.METHOD_RECORD_PLAY_EVENT -> {
+                if (!isSystemUiCaller(context)) return result(false)
+                val encoded = extras?.getString(ListeningHistoryReportChannel.EXTRA_PAYLOAD)
+                val payload = ListeningHistoryCodec.decode(encoded) ?: return result(false)
+                val saved = ListeningHistoryStore.getInstance(context.applicationContext)
+                    .recordEvent(payload)
+                return result(saved)
             }
 
             else -> return super.call(method, arg, extras)

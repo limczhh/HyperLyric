@@ -25,6 +25,10 @@ import com.lidesheng.hyperlyric.root.media.LyricColorBindingUpdate
 import com.lidesheng.hyperlyric.root.lyricenhancement.LyricEnhancementController
 import com.lidesheng.hyperlyric.root.lyricenhancement.LyricEnhancementCoordinator
 import com.lidesheng.hyperlyric.root.utils.CoverColorHelper
+import com.lidesheng.hyperlyric.common.history.ListeningHistoryPolicy
+import com.lidesheng.hyperlyric.common.history.ListeningHistoryReportChannel
+import com.lidesheng.hyperlyric.root.history.AudioOutputResolver
+import com.lidesheng.hyperlyric.root.history.ListeningHistoryTracker
 import com.lidesheng.hyperlyric.root.utils.HookLogger
 import kotlin.math.abs
 
@@ -40,6 +44,24 @@ internal class RootLyricSink(
         renderer = renderer,
         mainHandler = mainHandler,
         coordinator = lyricEnhancementCoordinator,
+    )
+    private val listeningHistoryTracker = ListeningHistoryTracker(
+        audioOutputProvider = { AudioOutputResolver.resolve(context) },
+        onCommit = { payload ->
+            HookLogger.d(
+                TAG,
+                "听歌记录结算: title=${payload.title}, playedMs=${payload.playedMs}, " +
+                    "effective=${payload.isEffective}, completed=${payload.isCompleted}, " +
+                    "lines=${payload.lyricLines.size}, output=${payload.outputDeviceType}"
+            )
+            ListeningHistoryReportChannel.submitPlayEvent(context, payload)
+        },
+        schedulePauseFlush = { delayMs, runnable ->
+            mainHandler.postDelayed(runnable, delayMs)
+        },
+        cancelPauseFlush = { runnable ->
+            mainHandler.removeCallbacks(runnable)
+        },
     )
     @Volatile
     private var closed = false
@@ -61,6 +83,7 @@ internal class RootLyricSink(
             reason = "delayed_retry"
         )
         refreshResolvedMediaInfo()
+        syncHistoryColors()
         renderer.updateTextColors()
         renderer.updateMetadata()
     }
@@ -71,6 +94,7 @@ internal class RootLyricSink(
             reason = "active_sessions_changed"
         )
         refreshResolvedMediaInfo()
+        syncHistoryColors()
         renderer.updateMetadata()
     }
     private val activeSessionsObserver: () -> Unit = {
@@ -131,6 +155,10 @@ internal class RootLyricSink(
             // state path alive so timing/current-line state is reset, but do not throw away an
             // accepted enhancement before the following metadata event identifies the media item.
             // If that identity changes, onMetadata commits the raw Song below.
+            listeningHistoryTracker.onSongChanged(
+                song = ownedSong,
+                packageName = LyriconDataBridge.currentLyricPackageName,
+            )
             LyriconDataBridge.refreshSongEvent()
             renderer.updateLyricLine()
             return
@@ -158,19 +186,27 @@ internal class RootLyricSink(
         if (song == null) {
             endColorBinding()
             LyriconDataBridge.currentResolvedMediaInfo = null
+            listeningHistoryTracker.onSongChanged(song = null)
         } else {
             refreshResolvedMediaInfo(sourceMetadata = null)
+            listeningHistoryTracker.onSongChanged(
+                song = ownedSong,
+                packageName = LyriconDataBridge.currentLyricPackageName,
+            )
+            syncHistoryColors()
         }
     }
 
     override fun onLyricLine(line: IRichLyricLine) {
         if (closed) return
+        listeningHistoryTracker.onDirectLyricText(line.text)
         LyriconDataBridge.updateLyricLine(line)
         renderer.updateLyricLine()
     }
 
     override fun onPlainText(text: String?) {
         if (closed) return
+        listeningHistoryTracker.onDirectLyricText(text)
         LyriconDataBridge.updateLyric(text)
         renderer.updateLyricLine()
     }
@@ -187,6 +223,7 @@ internal class RootLyricSink(
         lastDispatchedPosition = Long.MIN_VALUE
         lastDispatchedPlaybackSpeed = Float.NaN
         currentPlaybackSpeed = 1f
+        listeningHistoryTracker.onStop()
         lyricEnhancementController.onStop()
         endColorBinding()
         LyriconDataBridge.clearState()
@@ -263,6 +300,14 @@ internal class RootLyricSink(
         LyriconDataBridge.currentSongName = LyriconDataBridge.currentSong?.name
             ?.takeIf { it.isNotBlank() }
             ?: mediaInfo.title.takeIf { it.isNotBlank() }
+        listeningHistoryTracker.onMetadata(
+            title = mediaInfo.title.takeIf { it.isNotBlank() } ?: LyriconDataBridge.currentSong?.name,
+            artist = mediaInfo.artist.takeIf { it.isNotBlank() } ?: LyriconDataBridge.currentSong?.artist,
+            album = mediaInfo.album.takeIf { it.isNotBlank() } ?: LyriconDataBridge.currentSong?.album,
+            durationMs = mediaInfo.duration.takeIf { it > 0L } ?: (LyriconDataBridge.currentSong?.duration ?: 0L),
+            packageName = packageName.takeIf { it.isNotBlank() } ?: mediaInfo.identity.packageName,
+            song = LyriconDataBridge.currentSong,
+        )
         lyricEnhancementController.afterResolvedMediaInfo(
             mediaInfo = mediaInfo,
             sourcePackageName = sourcePackageName,
@@ -316,6 +361,10 @@ internal class RootLyricSink(
             playbackSpeed = currentPlaybackSpeed,
             isActive = isActive
         )
+        listeningHistoryTracker.onPlaybackStateChanged(
+            isPlaying = isPlaying,
+            playbackSpeed = currentPlaybackSpeed,
+        )
         if (!isPlaying) cancelPendingPositionDispatch()
         if (isActive) {
             handleColorBindingUpdate(
@@ -348,6 +397,10 @@ internal class RootLyricSink(
         if (lyricChanged) {
             renderer.updateLyricLine()
         }
+        listeningHistoryTracker.onPositionChanged(
+            positionMs = position,
+            playbackSpeed = resolvedSpeed,
+        )
         val sample = PositionSample(position, resolvedSpeed)
         if (playbackAdvancing) {
             dispatchPositionThrottled(sample, now)
@@ -448,11 +501,32 @@ internal class RootLyricSink(
                     "package=${colorSession.packageName}, " +
                     "tokenHash=${colorSession.sessionToken.hashCode()}"
         }
+        syncHistoryColors(colorSession)
         if (update.stateChanged) {
             SlotContentCoordinator.invalidateContent()
             IslandMusicWaveColorHooker.refresh()
             renderer.updateTextColors()
         }
+    }
+
+    private fun syncHistoryColors(
+        session: CoverColorHelper.ColorSession? = CoverColorHelper.currentSession(),
+    ) {
+        if (!ListeningHistoryPolicy.isEnabled()) return
+        val activeSession = session ?: return
+        val palette = CoverColorHelper.getCachedColors(useGradient = true, session = activeSession)
+            ?: run {
+                val mediaInfo = LyriconDataBridge.currentResolvedMediaInfo ?: return
+                val request = CoverColorHelper.ensureArtworkColors(mediaInfo) ?: return
+                CoverColorHelper.getCachedColors(useGradient = true, request = request)
+                    ?: CoverColorHelper.getCachedColors(useGradient = true, session = activeSession)
+            }
+            ?: return
+        val colors = palette.second.takeIf { it.isNotEmpty() } ?: palette.first
+        if (colors.isEmpty()) return
+        val primary = colors[0]
+        val secondary = colors.getOrNull(1)
+        listeningHistoryTracker.onColorsUpdated(primary, secondary)
     }
 
     private fun endColorBinding() {
@@ -477,6 +551,7 @@ internal class RootLyricSink(
 
     override fun close() {
         closed = true
+        listeningHistoryTracker.close()
         lyricEnhancementController.close()
         MediaMetadataHelper.removeActiveSessionsObserver(activeSessionsObserver)
         mainHandler.removeCallbacks(sessionBindingRefreshRunnable)
