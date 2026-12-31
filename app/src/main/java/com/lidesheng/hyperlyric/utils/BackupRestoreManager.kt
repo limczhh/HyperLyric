@@ -14,6 +14,7 @@ import com.lidesheng.hyperlyric.common.ServiceConstants
 import com.lidesheng.hyperlyric.common.SyllablePreferencePolicy
 import com.lidesheng.hyperlyric.common.UIConstants
 import com.lidesheng.hyperlyric.common.media.asset.MediaCustomAssetStore
+import com.lidesheng.hyperlyric.data.history.ListeningHistoryStore
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import org.json.JSONObject
@@ -46,11 +47,14 @@ object BackupRestoreManager {
     private const val ENTRY_CONFIG = "config.json"
     private const val DIR_ASSETS = "assets/"
     private const val DIR_FONTS = "fonts/"
+    private const val ENTRY_LISTENING_HISTORY_DB = "history/listening_history.db"
     private const val ASSET_FILE_SUFFIX = ".asset"
     private const val MAX_CONFIG_BYTES = 4 * 1024 * 1024
     private const val MAX_ASSET_BYTES = 512 * 1024
     private const val MAX_FONT_BYTES = 32L * 1024 * 1024
+    private const val MAX_HISTORY_DB_BYTES = 128L * 1024 * 1024
     private const val MAX_ZIP_ENTRIES = 256
+    private val SQLITE_HEADER = "SQLite format 3\u0000".toByteArray(Charsets.US_ASCII)
 
     data class RestoreResult(
         val success: Boolean,
@@ -65,6 +69,9 @@ object BackupRestoreManager {
             val configJson = buildHostConfig(prefs)
             val assetEntries = MediaCustomAssetStore.collectAllLocalPayloads(context)
             val fontFiles = collectLocalFontFiles(context)
+            val historySnapshot = File(context.cacheDir, "hl_backup_history_${System.nanoTime()}.db")
+            val hasListeningHistory = ListeningHistoryStore.getInstance(context)
+                .exportSnapshotTo(historySnapshot)
 
             val manifest = JSONObject().apply {
                 put("version", BACKUP_VERSION)
@@ -72,6 +79,7 @@ object BackupRestoreManager {
                 put("timestamp", timestamp)
                 put("assetCount", assetEntries.size)
                 put("fontCount", fontFiles.size)
+                put("hasListeningHistory", hasListeningHistory)
             }
             val configDoc = JSONObject().apply {
                 put("version", BACKUP_VERSION)
@@ -79,27 +87,42 @@ object BackupRestoreManager {
                 put("config", configJson)
             }
 
-            ZipOutputStream(outputStream).use { zos ->
-                writeTextEntry(zos, ENTRY_MANIFEST, manifest.toString(2))
-                writeTextEntry(zos, ENTRY_CONFIG, configDoc.toString(2))
+            try {
+                ZipOutputStream(outputStream).use { zos ->
+                    writeTextEntry(zos, ENTRY_MANIFEST, manifest.toString(2))
+                    writeTextEntry(zos, ENTRY_CONFIG, configDoc.toString(2))
 
-                assetEntries.forEach { (assetId, payload) ->
-                    writeTextEntry(zos, "$DIR_ASSETS$assetId$ASSET_FILE_SUFFIX", payload)
-                }
-
-                val buffer = ByteArray(16 * 1024)
-                fontFiles.forEach { fontFile ->
-                    zos.putNextEntry(ZipEntry("$DIR_FONTS${fontFile.name}"))
-                    fontFile.inputStream().use { input ->
-                        while (true) {
-                            val read = input.read(buffer)
-                            if (read <= 0) break
-                            zos.write(buffer, 0, read)
-                        }
+                    assetEntries.forEach { (assetId, payload) ->
+                        writeTextEntry(zos, "$DIR_ASSETS$assetId$ASSET_FILE_SUFFIX", payload)
                     }
-                    zos.closeEntry()
+
+                    val buffer = ByteArray(16 * 1024)
+                    fontFiles.forEach { fontFile ->
+                        zos.putNextEntry(ZipEntry("$DIR_FONTS${fontFile.name}"))
+                        fontFile.inputStream().use { input ->
+                            while (true) {
+                                val read = input.read(buffer)
+                                if (read <= 0) break
+                                zos.write(buffer, 0, read)
+                            }
+                        }
+                        zos.closeEntry()
+                    }
+                    if (hasListeningHistory && historySnapshot.exists()) {
+                        zos.putNextEntry(ZipEntry(ENTRY_LISTENING_HISTORY_DB))
+                        historySnapshot.inputStream().use { input ->
+                            while (true) {
+                                val read = input.read(buffer)
+                                if (read <= 0) break
+                                zos.write(buffer, 0, read)
+                            }
+                        }
+                        zos.closeEntry()
+                    }
+                    zos.finish()
                 }
-                zos.finish()
+            } finally {
+                historySnapshot.delete()
             }
         }
 
@@ -146,6 +169,7 @@ object BackupRestoreManager {
         var configJsonText: String? = null
         val restoredAssets = LinkedHashMap<String, String>()
         val stagedFonts = LinkedHashMap<String, File>()
+        var stagedHistoryDb: File? = null
         val stageDir = File(context.cacheDir, "hl_restore_fonts_${System.nanoTime()}").apply { mkdirs() }
         val buffer = ByteArray(16 * 1024)
 
@@ -175,6 +199,39 @@ object BackupRestoreManager {
                                 val payload = readEntryText(zis, MAX_ASSET_BYTES)?.trim()
                                 if (!payload.isNullOrEmpty() && MediaCustomAssetStore.isValidEncodedPayload(payload)) {
                                     restoredAssets[assetId] = payload
+                                }
+                            }
+                        }
+                        name == ENTRY_LISTENING_HISTORY_DB -> {
+                            val staged = File(stageDir, "listening_history.db")
+                            var written = 0L
+                            var exceeded = false
+                            val writeOk = runCatching {
+                                FileOutputStream(staged).use { fos ->
+                                    while (true) {
+                                        val n = zis.read(buffer)
+                                        if (n <= 0) break
+                                        written += n
+                                        if (written > MAX_HISTORY_DB_BYTES) {
+                                            exceeded = true
+                                            break
+                                        }
+                                        fos.write(buffer, 0, n)
+                                    }
+                                }
+                                true
+                            }.getOrDefault(false)
+                            if (!writeOk || exceeded || written < SQLITE_HEADER.size) {
+                                staged.delete()
+                            } else {
+                                val header = ByteArray(SQLITE_HEADER.size)
+                                val headerOk = runCatching {
+                                    staged.inputStream().use { it.read(header) == SQLITE_HEADER.size }
+                                }.getOrDefault(false) && header.contentEquals(SQLITE_HEADER)
+                                if (headerOk) {
+                                    stagedHistoryDb = staged
+                                } else {
+                                    staged.delete()
                                 }
                             }
                         }
@@ -239,6 +296,9 @@ object BackupRestoreManager {
             CustomFontStore.clearLocalCache()
             if (committedFonts > 0) {
                 CustomFontStore.syncAllLocalFontsToRemote(context, overwrite = true)
+            }
+            stagedHistoryDb?.let { historyFile ->
+                ListeningHistoryStore.getInstance(context).importFromBackupFile(historyFile)
             }
 
             return RestoreResult(success = true)

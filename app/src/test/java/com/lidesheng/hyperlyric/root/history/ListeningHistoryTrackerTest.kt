@@ -192,4 +192,21 @@ class ListeningHistoryTrackerTest {
         val decoded = ListeningHistoryCodec.decode(encoded)
         assertEquals(h.committed.single(), decoded)
     }
+
+    @Test
+    fun activeTrackMatchAndColorPresenceGuardAgainstStaleColors() {
+        val h = Harness()
+        assertFalse(h.tracker.hasActiveColors())
+        assertFalse(h.tracker.matchesActiveTrack("晴天"))
+
+        h.tracker.onPlaybackStateChanged(isPlaying = true)
+        h.tracker.onMetadata("晴天", "周杰伦", "叶惠美", 269_000L, "com.netease.cloudmusic")
+
+        assertTrue(h.tracker.matchesActiveTrack("  晴天 "))
+        assertFalse(h.tracker.matchesActiveTrack("七里香"))
+        assertFalse(h.tracker.hasActiveColors())
+
+        h.tracker.onColorsUpdated(0xFFE60012.toInt(), 0xFF112233.toInt())
+        assertTrue(h.tracker.hasActiveColors())
+    }
 }

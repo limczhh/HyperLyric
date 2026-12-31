@@ -268,6 +268,82 @@ class ListeningHistoryStore internal constructor(
         }
     }
 
+    /**
+     * 将当前听歌记录数据库执行 WAL checkpoint 后拷贝到目标文件，供备份打包使用。
+     * 若当前尚无听歌记录数据库则返回 false。
+     */
+    fun exportSnapshotTo(destFile: File): Boolean = synchronized(lock) {
+        if (!dbFile.exists() || dbFile.length() <= 0L) return@synchronized false
+        val db = openDatabaseLocked() ?: return@synchronized false
+        runCatching {
+            db.rawQuery("PRAGMA wal_checkpoint(TRUNCATE)", null).use { cursor ->
+                cursor.moveToFirst()
+            }
+            destFile.parentFile?.mkdirs()
+            dbFile.copyTo(destFile, overwrite = true)
+            destFile.exists() && destFile.length() > 0L
+        }.onFailure { error ->
+            LogManager.w(TAG, "导出听歌记录数据库快照失败", error)
+            destFile.delete()
+        }.getOrDefault(false)
+    }
+
+    /**
+     * 校验并用备份文件原子替换当前听歌记录数据库。
+     */
+    fun importFromBackupFile(sourceFile: File): Boolean {
+        if (!sourceFile.exists() || sourceFile.length() <= 0L) return false
+        if (!isValidHistoryDatabase(sourceFile)) {
+            LogManager.w(TAG, "备份中的听歌记录数据库校验未通过，已跳过恢复")
+            return false
+        }
+        return synchronized(lock) {
+            runCatching {
+                try { database?.close() } catch (_: Throwable) {}
+                database = null
+
+                if (!directory.exists()) {
+                    directory.mkdirs()
+                }
+                File(directory, "$DB_FILE_NAME-wal").delete()
+                File(directory, "$DB_FILE_NAME-shm").delete()
+
+                val tmpFile = File(directory, "$DB_FILE_NAME.restore.tmp")
+                sourceFile.copyTo(tmpFile, overwrite = true)
+                if (!tmpFile.renameTo(dbFile)) {
+                    tmpFile.copyTo(dbFile, overwrite = true)
+                    tmpFile.delete()
+                }
+                openDatabaseLocked() != null
+            }.onFailure { error ->
+                LogManager.w(TAG, "恢复听歌记录数据库失败", error)
+            }.getOrDefault(false)
+        }
+    }
+
+    private fun isValidHistoryDatabase(file: File): Boolean {
+        return runCatching {
+            SQLiteDatabase.openDatabase(
+                file.absolutePath,
+                null,
+                SQLiteDatabase.OPEN_READONLY,
+            ).use { db ->
+                val tables = HashSet<String>()
+                db.rawQuery(
+                    "SELECT name FROM sqlite_master WHERE type = 'table'",
+                    null,
+                ).use { cursor ->
+                    while (cursor.moveToNext()) {
+                        tables.add(cursor.getString(0))
+                    }
+                }
+                tables.contains("tracks") &&
+                    tables.contains("track_lyric_lines") &&
+                    tables.contains("play_events")
+            }
+        }.getOrDefault(false)
+    }
+
     override fun close() {
         synchronized(lock) {
             try { database?.close() } catch (_: Throwable) {}

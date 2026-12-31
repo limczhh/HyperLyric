@@ -87,6 +87,20 @@ internal class RootLyricSink(
         renderer.updateTextColors()
         renderer.updateMetadata()
     }
+    private val historyLateColorRefreshRunnable = Runnable {
+        if (closed || !ListeningHistoryPolicy.isEnabled() || listeningHistoryTracker.hasActiveColors()) {
+            return@Runnable
+        }
+        refreshResolvedMediaInfo()
+        syncHistoryColors()
+    }
+    private val historyFinalColorRefreshRunnable = Runnable {
+        if (closed || !ListeningHistoryPolicy.isEnabled() || listeningHistoryTracker.hasActiveColors()) {
+            return@Runnable
+        }
+        refreshResolvedMediaInfo()
+        syncHistoryColors()
+    }
     private val sessionBindingRefreshRunnable = Runnable {
         if (closed) return@Runnable
         handleColorBindingUpdate(
@@ -119,6 +133,8 @@ internal class RootLyricSink(
         const val SPEED_CHANGE_EPSILON = 0.01f
         const val INFERRED_SPEED_BLEND = 0.75f
         const val ARTWORK_COLOR_REFRESH_DELAY_MS = 100L
+        const val HISTORY_LATE_COLOR_REFRESH_DELAY_MS = 1_500L
+        const val HISTORY_FINAL_COLOR_REFRESH_DELAY_MS = 4_000L
     }
 
     private data class PositionSample(val position: Long, val playbackSpeed: Float)
@@ -193,7 +209,6 @@ internal class RootLyricSink(
                 song = ownedSong,
                 packageName = LyriconDataBridge.currentLyricPackageName,
             )
-            syncHistoryColors()
         }
     }
 
@@ -513,14 +528,15 @@ internal class RootLyricSink(
         session: CoverColorHelper.ColorSession? = CoverColorHelper.currentSession(),
     ) {
         if (!ListeningHistoryPolicy.isEnabled()) return
-        val activeSession = session ?: return
-        val palette = CoverColorHelper.getCachedColors(useGradient = true, session = activeSession)
-            ?: run {
-                val mediaInfo = LyriconDataBridge.currentResolvedMediaInfo ?: return
-                val request = CoverColorHelper.ensureArtworkColors(mediaInfo) ?: return
-                CoverColorHelper.getCachedColors(useGradient = true, request = request)
-                    ?: CoverColorHelper.getCachedColors(useGradient = true, session = activeSession)
-            }
+        if (session == null) return
+        val mediaInfo = LyriconDataBridge.currentResolvedMediaInfo ?: return
+        // 没封面时宁愿不取色也不要沿用上一首的缓存色
+        if (mediaInfo.albumArt?.takeUnless { it.isRecycled } == null) return
+        // 切歌瞬间 MediaSession 元数据若仍停留在上一首，拒绝串色
+        if (!listeningHistoryTracker.matchesActiveTrack(mediaInfo.title)) return
+        // 始终先走 ensureArtworkColors 比对封面指纹，避免同播放器切歌命中旧缓存
+        val request = CoverColorHelper.ensureArtworkColors(mediaInfo) ?: return
+        val palette = CoverColorHelper.getCachedColors(useGradient = true, request = request)
             ?: return
         val colors = palette.second.takeIf { it.isNotEmpty() } ?: palette.first
         if (colors.isEmpty()) return
@@ -543,10 +559,24 @@ internal class RootLyricSink(
             artworkColorRefreshRunnable,
             ARTWORK_COLOR_REFRESH_DELAY_MS
         )
+        if (ListeningHistoryPolicy.isEnabled()) {
+            mainHandler.removeCallbacks(historyLateColorRefreshRunnable)
+            mainHandler.removeCallbacks(historyFinalColorRefreshRunnable)
+            mainHandler.postDelayed(
+                historyLateColorRefreshRunnable,
+                HISTORY_LATE_COLOR_REFRESH_DELAY_MS
+            )
+            mainHandler.postDelayed(
+                historyFinalColorRefreshRunnable,
+                HISTORY_FINAL_COLOR_REFRESH_DELAY_MS
+            )
+        }
     }
 
     private fun cancelArtworkColorRefresh() {
         mainHandler.removeCallbacks(artworkColorRefreshRunnable)
+        mainHandler.removeCallbacks(historyLateColorRefreshRunnable)
+        mainHandler.removeCallbacks(historyFinalColorRefreshRunnable)
     }
 
     override fun close() {

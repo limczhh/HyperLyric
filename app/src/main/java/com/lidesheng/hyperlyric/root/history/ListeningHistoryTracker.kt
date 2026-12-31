@@ -256,6 +256,16 @@ internal class ListeningHistoryTracker(
         if (secondaryColor != null) session.secondaryColor = secondaryColor
     }
 
+    fun hasActiveColors(): Boolean = activeSession?.primaryColor != null
+
+    fun matchesActiveTrack(title: String?): Boolean {
+        val session = activeSession ?: return false
+        val incoming = TrackKeyNormalizer.normalizeText(title)
+        if (incoming.isEmpty()) return false
+        val active = TrackKeyNormalizer.normalizeText(session.title)
+        return active.isNotEmpty() && active == incoming
+    }
+
     fun onPlaybackStateChanged(isPlaying: Boolean, playbackSpeed: Float = Float.NaN) {
         if (closed) return
         val nowElapsed = elapsedRealtimeMs()
