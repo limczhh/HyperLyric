@@ -21,7 +21,7 @@ retrofitSerializationConverter = "1.0.0"
 libxposed = "102.0.0"
 hiddenapibypass = "4.3"
 shizuku = "13.1.5"
-superlyricapi = "4.0"
+superlyricapi = "5.0"
 lyricon = "0.1.85"
 reorderable = "3.1.0"
 

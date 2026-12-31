@@ -167,6 +167,12 @@ private fun LazyListScope.superIslandHelpSections(onOpenDownloadLink: (String) -
                             onOpenDownloadLink("https://github.com/HChenX/SuperLyric")
                         }
                     )
+                    TagComponent(
+                        text = stringResource(R.string.tag_download_superlyricx),
+                        onClick = {
+                            onOpenDownloadLink("https://github.com/HChenX/SuperLyricX")
+                        }
+                    )
                 }
             }
         }

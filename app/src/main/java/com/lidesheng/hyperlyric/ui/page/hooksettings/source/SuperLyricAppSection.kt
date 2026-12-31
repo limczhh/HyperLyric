@@ -3,9 +3,6 @@
 
 package com.lidesheng.hyperlyric.ui.page.hooksettings.source
 
-import com.lidesheng.hyperlyric.ui.utils.pageContentPadding
-import android.content.pm.PackageManager
-import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -41,14 +38,15 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.lidesheng.hyperlyric.R
-import top.yukonga.miuix.kmp.basic.BasicComponent
+import com.lidesheng.hyperlyric.common.source.ConfigRepository
 import com.lidesheng.hyperlyric.ui.component.rememberEntryTransitionContentReady
 import com.lidesheng.hyperlyric.ui.state.SuperLyricApp
 import com.lidesheng.hyperlyric.ui.state.SuperLyricAppManager
+import com.lidesheng.hyperlyric.ui.utils.pageContentPadding
 import com.lidesheng.hyperlyric.ui.utils.pageScrollModifiers
 import kotlinx.coroutines.launch
+import top.yukonga.miuix.kmp.basic.BasicComponent
 import top.yukonga.miuix.kmp.basic.Card
-import top.yukonga.miuix.kmp.basic.HorizontalDivider
 import top.yukonga.miuix.kmp.basic.Icon
 import top.yukonga.miuix.kmp.basic.InfiniteProgressIndicator
 import top.yukonga.miuix.kmp.basic.PullToRefresh
@@ -66,16 +64,6 @@ import top.yukonga.miuix.kmp.theme.MiuixTheme
 private val APP_ICON_SIZE = 40.dp
 private val APP_ICON_SHAPE = RoundedCornerShape(8.dp)
 private val APP_CARD_BOTTOM_PADDING = 12.dp
-private const val SUPERLYRIC_PACKAGE_NAME = "com.hchen.superlyric"
-
-private fun isSuperLyricInstalled(context: android.content.Context): Boolean {
-    return try {
-        context.packageManager.getPackageInfo(SUPERLYRIC_PACKAGE_NAME, 0)
-        true
-    } catch (e: PackageManager.NameNotFoundException) {
-        false
-    }
-}
 
 @Composable
 internal fun SuperLyricAppSection(
@@ -91,10 +79,15 @@ internal fun SuperLyricAppSection(
 
     LaunchedEffect(Unit) {
         launch {
-            if (!initialLoadCompleted && !SuperLyricAppManager.uiState.value.hasLoaded) {
-                SuperLyricAppManager.loadApps(context.applicationContext)
-            }
+            SuperLyricAppManager.loadApps(context.applicationContext)
             initialLoadCompleted = true
+        }
+    }
+
+    val detectedPackages by ConfigRepository.detectedSuperLyricPackagesState.collectAsStateWithLifecycle()
+    LaunchedEffect(detectedPackages) {
+        if (initialLoadCompleted && SuperLyricAppManager.uiState.value.hasLoaded) {
+            SuperLyricAppManager.loadApps(context.applicationContext)
         }
     }
 
@@ -152,14 +145,7 @@ internal fun SuperLyricAppSection(
                 refreshTexts = refreshTexts,
                 modifier = Modifier.fillMaxSize()
             ) {
-                val top = innerPadding.calculateTopPadding()
-                val bottom = innerPadding.calculateBottomPadding()
                 val contentPadding = pageContentPadding(innerPadding, extraBottom = 0.dp)
-                val isInstalled = if (uiState.hasLoaded) {
-                    uiState.superLyricInstalled
-                } else {
-                    remember { isSuperLyricInstalled(context) }
-                }
                 LazyColumn(
                     state = listState,
                     modifier = Modifier.pageScrollModifiers(
@@ -172,8 +158,8 @@ internal fun SuperLyricAppSection(
                     item(key = "lyric_source_prompt", contentType = "source_prompt") {
                         promptContent()
                     }
-                    if (!isInstalled) {
-                        item(key = "superlyric_not_installed", contentType = "not_installed") {
+                    if (!uiState.isEnvironmentReady) {
+                        item(key = "superlyric_not_connected", contentType = "not_connected") {
                             Column(
                                 modifier = Modifier.fillParentMaxSize()
                             ) {
@@ -201,13 +187,13 @@ internal fun SuperLyricAppSection(
                                             modifier = Modifier.size(64.dp)
                                         )
                                         Text(
-                                            text = stringResource(R.string.title_superlyric_not_installed),
+                                            text = stringResource(R.string.title_superlyric_not_connected),
                                             style = MiuixTheme.textStyles.headline1,
                                             color = emptyColor,
                                             textAlign = TextAlign.Center
                                         )
                                         Text(
-                                            text = stringResource(R.string.summary_superlyric_not_installed),
+                                            text = stringResource(R.string.summary_superlyric_not_connected),
                                             style = MiuixTheme.textStyles.footnote2,
                                             color = emptyColor.copy(alpha = 0.7f),
                                             textAlign = TextAlign.Center
@@ -216,7 +202,7 @@ internal fun SuperLyricAppSection(
                                 }
                             }
                         }
-                    } else if (uiState.apiApps.isEmpty() && uiState.hookApps.isEmpty()) {
+                    } else if (uiState.apiApps.isEmpty() && uiState.detectedApps.isEmpty()) {
                         item(key = "superlyric_empty", contentType = "empty_state") {
                             Column(
                                 modifier = Modifier.fillParentMaxSize()
@@ -267,9 +253,9 @@ internal fun SuperLyricAppSection(
                             apps = uiState.apiApps
                         )
                         superLyricAppGroup(
-                            titleRes = R.string.title_superlyric_hook_apps,
-                            keyPrefix = "superlyric_hook",
-                            apps = uiState.hookApps
+                            titleRes = R.string.title_superlyric_detected_apps,
+                            keyPrefix = "superlyric_detected",
+                            apps = uiState.detectedApps
                         )
                     }
                 }
@@ -299,40 +285,31 @@ private fun LazyListScope.superLyricAppGroup(
 
 @Composable
 private fun SuperLyricAppItem(app: SuperLyricApp) {
-    var expanded by remember(app.packageName) { mutableStateOf(false) }
-    val versionName = app.apiVersionName ?: app.versionName ?: stringResource(R.string.unknown)
-    val versionCode = app.apiVersionCode ?: app.versionCode
+    val summary = if (app.apiVersionName != null && app.apiVersionCode != null) {
+        stringResource(
+            R.string.format_superlyric_api_version,
+            app.apiVersionName,
+            app.apiVersionCode
+        )
+    } else {
+        stringResource(
+            R.string.format_version_code,
+            app.versionName ?: stringResource(R.string.unknown),
+            app.versionCode
+        )
+    }
 
     Card(
         modifier = Modifier
             .padding(horizontal = 12.dp)
             .padding(bottom = APP_CARD_BOTTOM_PADDING)
-            .fillMaxWidth(),
-        onClick = { expanded = !expanded },
-        showIndication = false
+            .fillMaxWidth()
     ) {
         BasicComponent(
             title = app.label,
-            summary = stringResource(
-                R.string.format_version_code,
-                versionName,
-                versionCode
-            ),
+            summary = summary,
             startAction = { SuperLyricAppIcon(app) }
         )
-        AnimatedVisibility(visible = expanded) {
-            Column(modifier = Modifier.padding(bottom = 16.dp)) {
-                HorizontalDivider(modifier = Modifier.padding(horizontal = 16.dp))
-                Text(
-                    text = stringResource(app.usageResId),
-                    color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
-                    style = MiuixTheme.textStyles.body2,
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(start = 16.dp, end = 16.dp, top = 10.dp)
-                )
-            }
-        }
     }
 }
 

@@ -11,9 +11,9 @@ import android.net.Uri
 import android.os.Binder
 import android.os.Bundle
 import com.lidesheng.hyperlyric.common.enhancement.LyricEnhancementCacheResultChannel
+import com.lidesheng.hyperlyric.common.source.ConfigRepository
 import com.lidesheng.hyperlyric.common.source.MetadataReportChannel
 import com.lidesheng.hyperlyric.common.source.MetadataSource
-import com.lidesheng.hyperlyric.common.source.ConfigRepository
 
 /** App-process endpoint for bounded cache-operation results submitted by SystemUI. */
 class LyricEnhancementCacheResultProvider : ContentProvider() {
@@ -57,6 +57,15 @@ class LyricEnhancementCacheResultProvider : ContentProvider() {
                 } else {
                     ConfigRepository.recordDetectedMetadataPackage(context.applicationContext, pkg, tier)
                 }
+                return result(true)
+            }
+
+            MetadataReportChannel.METHOD_REPORT_SUPERLYRIC_PACKAGE -> {
+                if (!isSystemUiCaller(context)) return result(false)
+                val pkg = extras?.getString(MetadataReportChannel.EXTRA_PACKAGE_NAME).orEmpty()
+                if (pkg.isBlank()) return result(false)
+                ConfigRepository.init(context.applicationContext)
+                ConfigRepository.recordDetectedSuperLyricPackage(context.applicationContext, pkg)
                 return result(true)
             }
 

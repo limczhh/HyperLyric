@@ -7,6 +7,7 @@ object ServiceConstants {
     // ================= NOTIFICATION KEYS =================
     const val KEY_NOTIFICATION_WHITELIST = "key_notification_whitelist_packages"
     const val KEY_METADATA_DETECTED_PACKAGES = "key_metadata_detected_packages"
+    const val KEY_SUPERLYRIC_DETECTED_PACKAGES = "key_superlyric_detected_packages"
     const val KEY_NOTIFICATION_TYPE = "key_notification_type"
     const val KEY_NOTIFICATION_FOCUS_STYLE = "key_focus_notification_type"
     const val KEY_ISLAND_LEFT_ICON = "key_island_left_icon"

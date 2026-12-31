@@ -93,7 +93,10 @@ class LiveLyricService : NotificationListenerService() {
         superLyricSource.initialize(
             app = application,
             listenerComponent = componentName,
-            logger = LogManager
+            logger = LogManager,
+            onDetectedPackage = { pkg ->
+                ConfigRepository.recordDetectedSuperLyricPackage(this, pkg)
+            }
         )
         metadataSource = MetadataSource(
             context = this,

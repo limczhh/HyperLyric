@@ -9,7 +9,6 @@ import androidx.core.content.edit
 import com.lidesheng.hyperlyric.common.PrefsBridge
 import com.lidesheng.hyperlyric.common.ServiceConstants
 import com.lidesheng.hyperlyric.common.UIConstants
-import com.lidesheng.hyperlyric.common.source.MetadataSource
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
 
@@ -21,6 +20,9 @@ object ConfigRepository {
     private val _detectedMetadataTiersState = MutableStateFlow<Map<String, MetadataSource.Tier>>(emptyMap())
     val detectedMetadataTiersState = _detectedMetadataTiersState.asStateFlow()
 
+    private val _detectedSuperLyricPackagesState = MutableStateFlow<Set<String>>(emptySet())
+    val detectedSuperLyricPackagesState = _detectedSuperLyricPackagesState.asStateFlow()
+
     private val _lastActivePackageState = MutableStateFlow("")
     val lastActivePackageState = _lastActivePackageState.asStateFlow()
 
@@ -29,6 +31,11 @@ object ConfigRepository {
         _whitelistState.value = prefs.getStringSet(ServiceConstants.KEY_NOTIFICATION_WHITELIST, emptySet())?.toSet() ?: emptySet()
         val rawDetected = prefs.getStringSet(ServiceConstants.KEY_METADATA_DETECTED_PACKAGES, emptySet()).orEmpty()
         _detectedMetadataTiersState.value = decodeDetectedMap(rawDetected)
+        _detectedSuperLyricPackagesState.value = prefs
+            .getStringSet(ServiceConstants.KEY_SUPERLYRIC_DETECTED_PACKAGES, emptySet())
+            .orEmpty()
+            .mapNotNull { it.trim().takeIf(String::isNotEmpty) }
+            .toSet()
         _lastActivePackageState.value = prefs.getString(KEY_LAST_ACTIVE_PACKAGE, "").orEmpty()
     }
 
@@ -87,23 +94,50 @@ object ConfigRepository {
     }
 
     /**
+     * 记录运行时通过 SuperLyric 通道实际推送过歌词的音乐应用包名。
+     */
+    fun recordDetectedSuperLyricPackage(context: Context, packageName: String) {
+        val normalized = packageName.trim()
+        if (normalized.isEmpty() || normalized.equals("unknown", ignoreCase = true)) return
+        val currentSet = _detectedSuperLyricPackagesState.value
+        if (normalized in currentSet) return
+        saveDetectedSuperLyricPackages(context, currentSet + normalized)
+    }
+
+    /**
      * 自动清理已卸载的包名；无应用列表权限（只能看到极少数包）时跳过，避免误删。
      */
     fun pruneUninstalledDetectedPackages(context: Context) {
         val currentMap = _detectedMetadataTiersState.value
         if (currentMap.isEmpty()) return
-        val installedPackages = runCatching {
-            context.packageManager.getInstalledPackages(PackageManager.MATCH_DISABLED_COMPONENTS)
-                .map { it.packageName }
-                .toSet()
-        }.getOrNull() ?: return
-        // Android 11+ 无 QUERY_ALL_PACKAGES 时只能看到自身与少数 declared 包，此时不做差集清理
-        if (installedPackages.size <= 5) return
-
+        val installedPackages = queryInstalledPackageNames(context) ?: return
         val filtered = currentMap.filterKeys { it in installedPackages }
         if (filtered.size != currentMap.size) {
             saveDetectedMap(context, filtered)
         }
+    }
+
+    /**
+     * 自动清理已卸载的 SuperLyric 动态锁定包名；无应用列表权限时跳过，避免误删。
+     */
+    fun pruneUninstalledSuperLyricPackages(context: Context) {
+        val currentSet = _detectedSuperLyricPackagesState.value
+        if (currentSet.isEmpty()) return
+        val installedPackages = queryInstalledPackageNames(context) ?: return
+        val filtered = currentSet.filterTo(LinkedHashSet()) { it in installedPackages }
+        if (filtered.size != currentSet.size) {
+            saveDetectedSuperLyricPackages(context, filtered)
+        }
+    }
+
+    private fun queryInstalledPackageNames(context: Context): Set<String>? {
+        val installedPackages = runCatching {
+            context.packageManager.getInstalledPackages(PackageManager.MATCH_DISABLED_COMPONENTS)
+                .map { it.packageName }
+                .toSet()
+        }.getOrNull() ?: return null
+        // Android 11+ 无 QUERY_ALL_PACKAGES 时只能看到自身与少数 declared 包，此时不做差集清理
+        return installedPackages.takeIf { it.size > 5 }
     }
 
     private fun saveWhitelist(context: Context, set: Set<String>) {
@@ -121,6 +155,14 @@ object ConfigRepository {
             putStringSet(ServiceConstants.KEY_METADATA_DETECTED_PACKAGES, encoded)
         }
         PrefsBridge.putStringSet(ServiceConstants.KEY_METADATA_DETECTED_PACKAGES, encoded)
+    }
+
+    private fun saveDetectedSuperLyricPackages(context: Context, set: Set<String>) {
+        _detectedSuperLyricPackagesState.value = set
+        context.getSharedPreferences(UIConstants.PREF_NAME, Context.MODE_PRIVATE).edit {
+            putStringSet(ServiceConstants.KEY_SUPERLYRIC_DETECTED_PACKAGES, set)
+        }
+        PrefsBridge.putStringSet(ServiceConstants.KEY_SUPERLYRIC_DETECTED_PACKAGES, set)
     }
 
     private fun encodeDetectedMap(map: Map<String, MetadataSource.Tier>): Set<String> {

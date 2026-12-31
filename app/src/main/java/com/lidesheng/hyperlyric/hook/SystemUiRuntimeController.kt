@@ -128,7 +128,13 @@ internal class SystemUiRuntimeController(
                 logger = HookLogger,
                 centralReadyWaiter = { ready -> LyriconCentralHost.whenReady { ready() } }
             )
-            superLyricSource.initialize(app = app, logger = HookLogger)
+            superLyricSource.initialize(
+                app = app,
+                logger = HookLogger,
+                onDetectedPackage = { pkg ->
+                    MetadataReportChannel.reportSuperLyricPackage(app, pkg)
+                }
+            )
             val infoSource = MetadataSource(
                 context = app,
                 logger = HookLogger,

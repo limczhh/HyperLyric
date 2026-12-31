@@ -7,14 +7,16 @@ import android.content.Context
 import android.content.pm.PackageInfo
 import android.content.pm.PackageManager
 import android.graphics.Bitmap
+import android.os.Bundle
 import android.util.LruCache
-import androidx.annotation.StringRes
 import androidx.compose.runtime.Immutable
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.core.content.pm.PackageInfoCompat
 import androidx.core.graphics.drawable.toBitmap
-import com.lidesheng.hyperlyric.R
+import com.hchen.superlyricapi.SuperLyric
+import com.lidesheng.hyperlyric.common.source.ConfigRepository
+import com.lidesheng.hyperlyric.common.source.SuperLyricSource
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -35,7 +37,6 @@ data class SuperLyricApp(
     val versionName: String?,
     val versionCode: String,
     val lastUpdateTime: Long,
-    @param:StringRes val usageResId: Int,
     val apiVersionName: String? = null,
     val apiVersionCode: String? = null
 )
@@ -43,25 +44,18 @@ data class SuperLyricApp(
 @Immutable
 data class SuperLyricAppUiState(
     val apiApps: List<SuperLyricApp> = emptyList(),
-    val hookApps: List<SuperLyricApp> = emptyList(),
+    val detectedApps: List<SuperLyricApp> = emptyList(),
     val hasLoaded: Boolean = false,
     val isInitialLoading: Boolean = false,
     val isRefreshing: Boolean = false,
-    val superLyricInstalled: Boolean = false,
-    val superLyricVersionName: String? = null,
-    val superLyricVersionCode: Long? = null,
-    val isV42OrHigher: Boolean = false
-)
+    val serviceStatus: SuperLyric.ServiceStatus = SuperLyric.ServiceStatus.UNAVAILABLE,
+    val serverApiVersion: Int = 0
+) {
+    val isEnvironmentReady: Boolean
+        get() = SuperLyricSource.isServiceStatusReady(serviceStatus)
+}
 
 object SuperLyricAppManager {
-
-    private const val SUPERLYRIC_PACKAGE_NAME = "com.hchen.superlyric"
-    private const val SUPERLYRIC_V42_VERSION_CODE = 2026111400L
-
-    private data class AppDefinition(
-        val packageName: String,
-        @param:StringRes val usageResId: Int
-    )
 
     private data class ApiVersion(
         val name: String,
@@ -70,11 +64,9 @@ object SuperLyricAppManager {
 
     private data class ScanResult(
         val apiApps: List<SuperLyricApp>,
-        val hookApps: List<SuperLyricApp>,
-        val superLyricInstalled: Boolean,
-        val superLyricVersionName: String?,
-        val superLyricVersionCode: Long?,
-        val isV42OrHigher: Boolean
+        val detectedApps: List<SuperLyricApp>,
+        val serviceStatus: SuperLyric.ServiceStatus,
+        val serverApiVersion: Int
     )
 
     private const val ICON_CACHE_SIZE_KB = 8 * 1024
@@ -87,57 +79,6 @@ object SuperLyricAppManager {
             return (value.width * value.height * 4 / 1024).coerceAtLeast(1)
         }
     }
-
-    private val legacyAppDefinitions = listOf(
-        AppDefinition("remix.myplayer", R.string.superlyric_usage_aplayer),
-        AppDefinition("com.apple.android.music", R.string.superlyric_usage_apple_music),
-        AppDefinition("cn.aqzscn.stream_music", R.string.superlyric_usage_yinliu),
-        AppDefinition("cn.wenyu.bodian", R.string.superlyric_usage_bodian),
-        AppDefinition("org.akanework.gramophone", R.string.superlyric_usage_gramophone),
-        AppDefinition("com.heytap.music", R.string.superlyric_usage_oppo),
-        AppDefinition("com.hiby.music", R.string.superlyric_usage_hiby),
-        AppDefinition("com.hihonor.cloudmusic", R.string.superlyric_usage_honor),
-        AppDefinition("com.huawei.music", R.string.superlyric_usage_huawei),
-        AppDefinition("org.kde.kdeconnect_tp", R.string.superlyric_usage_kde),
-        AppDefinition("com.kugou.android", R.string.superlyric_usage_kugou),
-        AppDefinition("com.kugou.android.lite", R.string.superlyric_usage_kugou_lite),
-        AppDefinition("cn.kuwo.player", R.string.superlyric_usage_kuwo),
-        AppDefinition("com.lalilu.lmusic", R.string.superlyric_usage_lmusic),
-        AppDefinition("cn.toside.music.mobile", R.string.superlyric_usage_lx_music),
-        AppDefinition("com.meizu.media.music", R.string.superlyric_usage_meizu),
-        AppDefinition("com.mimicry.mymusic", R.string.superlyric_usage_mimicry),
-        AppDefinition("com.miui.player", R.string.superlyric_usage_xiaomi),
-        AppDefinition("cmccwm.mobilemusic", R.string.superlyric_usage_migu),
-        AppDefinition("fun.upup.musicfree", R.string.superlyric_usage_musicfree),
-        AppDefinition("com.netease.cloudmusic", R.string.superlyric_usage_netease),
-        AppDefinition("com.oppo.music", R.string.superlyric_usage_oppo),
-        AppDefinition("com.maxmpz.audioplayer", R.string.superlyric_usage_poweramp),
-        AppDefinition("com.xuncorp.qinalt.music", R.string.superlyric_usage_qingyan),
-        AppDefinition("com.luna.music", R.string.superlyric_usage_qishui),
-        AppDefinition("com.tencent.qqmusic", R.string.superlyric_usage_qq),
-        AppDefinition("com.r.rplayer", R.string.superlyric_usage_rplayer),
-        AppDefinition("com.salt.music", R.string.superlyric_usage_salt),
-        AppDefinition("com.xuncorp.suvine.music", R.string.superlyric_usage_suvine),
-        AppDefinition("app.symfonik.music.player", R.string.superlyric_usage_symfonium),
-        AppDefinition("com.spotify.music", R.string.superlyric_usage_spotify)
-    ).associateBy(AppDefinition::packageName)
-
-    private val v42AppDefinitions = listOf(
-        AppDefinition("com.apple.android.music", R.string.superlyric_v42_usage_apple_music),
-        AppDefinition("cn.wenyu.bodian", R.string.superlyric_v42_usage_bodian),
-        AppDefinition("com.kugou.android", R.string.superlyric_v42_usage_kugou),
-        AppDefinition("com.kugou.android.lite", R.string.superlyric_v42_usage_kugou_lite),
-        AppDefinition("cn.kuwo.player", R.string.superlyric_v42_usage_kuwo),
-        AppDefinition("cn.kuwo.kwmusiccar", R.string.superlyric_usage_kuwo_car),
-        AppDefinition("com.miui.player", R.string.superlyric_usage_miui),
-        AppDefinition("cmccwm.mobilemusic", R.string.superlyric_v42_usage_migu),
-        AppDefinition("com.netease.cloudmusic", R.string.superlyric_v42_usage_netease),
-        AppDefinition("com.maxmpz.audioplayer", R.string.superlyric_v42_usage_poweramp),
-        AppDefinition("com.luna.music", R.string.superlyric_v42_usage_qishui),
-        AppDefinition("com.tencent.qqmusic", R.string.superlyric_v42_usage_qq),
-        AppDefinition("com.salt.music", R.string.superlyric_v42_usage_salt),
-        AppDefinition("com.spotify.music", R.string.superlyric_v42_usage_spotify)
-    ).associateBy(AppDefinition::packageName)
 
     fun getCachedIcon(app: SuperLyricApp, targetSizePx: Int): ImageBitmap? {
         return iconCache.get(iconCacheKey(app, targetSizePx))
@@ -186,11 +127,9 @@ object SuperLyricAppManager {
                 mutableUiState.update { state ->
                     state.copy(
                         apiApps = apps.apiApps,
-                        hookApps = apps.hookApps,
-                        superLyricInstalled = apps.superLyricInstalled,
-                        superLyricVersionName = apps.superLyricVersionName,
-                        superLyricVersionCode = apps.superLyricVersionCode,
-                        isV42OrHigher = apps.isV42OrHigher,
+                        detectedApps = apps.detectedApps,
+                        serviceStatus = apps.serviceStatus,
+                        serverApiVersion = apps.serverApiVersion,
                         hasLoaded = true,
                         isInitialLoading = false,
                         isRefreshing = false
@@ -211,54 +150,62 @@ object SuperLyricAppManager {
 
     private suspend fun scanApps(context: Context): ScanResult {
         return withContext(Dispatchers.IO) {
-            val packageManager = context.packageManager
-            val superLyricPackageInfo = try {
-                packageManager.getPackageInfo(SUPERLYRIC_PACKAGE_NAME, 0)
-            } catch (_: PackageManager.NameNotFoundException) {
-                null
+            val appContext = context.applicationContext
+            val packageManager = appContext.packageManager
+            val serviceStatus = runCatching { SuperLyric.status() }
+                .getOrDefault(SuperLyric.ServiceStatus.UNAVAILABLE)
+            val serverApiVersion = if (SuperLyricSource.isServiceStatusReady(serviceStatus)) {
+                runCatching { SuperLyric.serverApiVersion() }.getOrDefault(0)
+            } else {
+                0
             }
-            val superLyricInstalled = superLyricPackageInfo != null
-            val superLyricVersionName = superLyricPackageInfo?.versionName
-            val superLyricVersionCode = superLyricPackageInfo?.let { PackageInfoCompat.getLongVersionCode(it) }
-            val isV42OrHigher = (superLyricVersionCode ?: 0L) >= SUPERLYRIC_V42_VERSION_CODE
-            val activeDefinitions = if (isV42OrHigher) v42AppDefinitions else legacyAppDefinitions
+
+            ConfigRepository.init(appContext)
+            ConfigRepository.pruneUninstalledSuperLyricPackages(appContext)
+            val detectedPackages = ConfigRepository.detectedSuperLyricPackagesState.value
 
             @Suppress("DEPRECATION")
             val packageInfos = packageManager.getInstalledPackages(PackageManager.GET_META_DATA)
+            val installedByPackage = HashMap<String, PackageInfo>(packageInfos.size)
             val apiApps = mutableListOf<SuperLyricApp>()
-            val hookApps = mutableListOf<SuperLyricApp>()
+            val apiPackageNames = HashSet<String>()
 
             packageInfos.forEach { packageInfo ->
-                activeDefinitions[packageInfo.packageName]?.let { definition ->
-                    processPackage(packageManager, packageInfo, definition.usageResId)?.let(hookApps::add)
-                }
-
+                installedByPackage[packageInfo.packageName] = packageInfo
                 getApiVersion(packageInfo)?.let { apiVersion ->
-                    val usageResId = if (isV42OrHigher) {
-                        R.string.superlyric_v42_usage_api
-                    } else {
-                        R.string.superlyric_usage_api
-                    }
                     processPackage(
-                        packageManager,
-                        packageInfo,
-                        usageResId,
-                        apiVersion
-                    )?.let(apiApps::add)
+                        packageManager = packageManager,
+                        packageInfo = packageInfo,
+                        apiVersion = apiVersion
+                    )?.let { app ->
+                        apiApps.add(app)
+                        apiPackageNames.add(app.packageName)
+                    }
                 }
+            }
+
+            // 原生支持 API 的应用只出现在「API 支持列表」里，避免重复展示
+            val detectedApps = mutableListOf<SuperLyricApp>()
+            detectedPackages.forEach { pkg ->
+                if (pkg in apiPackageNames) return@forEach
+                val packageInfo = installedByPackage[pkg] ?: runCatching {
+                    packageManager.getPackageInfo(pkg, 0)
+                }.getOrNull() ?: return@forEach
+                processPackage(
+                    packageManager = packageManager,
+                    packageInfo = packageInfo
+                )?.let(detectedApps::add)
             }
 
             ScanResult(
                 apiApps = apiApps.sortedWith { first, second ->
                     collator.compare(first.label, second.label)
                 },
-                hookApps = hookApps.sortedWith { first, second ->
+                detectedApps = detectedApps.sortedWith { first, second ->
                     collator.compare(first.label, second.label)
                 },
-                superLyricInstalled = superLyricInstalled,
-                superLyricVersionName = superLyricVersionName,
-                superLyricVersionCode = superLyricVersionCode,
-                isV42OrHigher = isV42OrHigher
+                serviceStatus = serviceStatus,
+                serverApiVersion = serverApiVersion
             )
         }
     }
@@ -266,7 +213,6 @@ object SuperLyricAppManager {
     private fun processPackage(
         packageManager: PackageManager,
         packageInfo: PackageInfo,
-        @StringRes usageResId: Int,
         apiVersion: ApiVersion? = null
     ): SuperLyricApp? {
         return try {
@@ -278,8 +224,7 @@ object SuperLyricAppManager {
                 versionCode = PackageInfoCompat.getLongVersionCode(packageInfo).toString(),
                 apiVersionName = apiVersion?.name,
                 apiVersionCode = apiVersion?.code,
-                lastUpdateTime = packageInfo.lastUpdateTime,
-                usageResId = usageResId
+                lastUpdateTime = packageInfo.lastUpdateTime
             )
         } catch (_: Exception) {
             null
@@ -295,10 +240,19 @@ object SuperLyricAppManager {
         ) {
             return null
         }
+        val versionName = readMetaDataString(metaData, "superlyricapi_version_name") ?: "0"
+        val versionCode = readMetaDataString(metaData, "superlyricapi_version_code") ?: "0"
         return ApiVersion(
-            name = metaData.getFloat("superlyricapi_version_name").toString(),
-            code = metaData.getInt("superlyricapi_version_code").toString()
+            name = versionName,
+            code = versionCode
         )
+    }
+
+    @Suppress("DEPRECATION")
+    private fun readMetaDataString(metaData: Bundle, key: String): String? {
+        if (!metaData.containsKey(key)) return null
+        val value = metaData.get(key) ?: return null
+        return value.toString().trim().takeIf { it.isNotEmpty() }
     }
 
     private fun hasXposedModule(apkPath: String): Boolean {
