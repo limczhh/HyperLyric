@@ -28,7 +28,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.systemBars
 import androidx.compose.foundation.layout.union
 import androidx.compose.foundation.layout.windowInsetsPadding
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.text.input.TextFieldLineLimits
@@ -104,14 +103,16 @@ import top.yukonga.miuix.kmp.glass.GlassTopAppBarDefaults
 import top.yukonga.miuix.kmp.glass.glass
 import top.yukonga.miuix.kmp.glass.glassShadow
 import top.yukonga.miuix.kmp.icon.MiuixIcons
-import top.yukonga.miuix.kmp.icon.symbol.Close1
-import top.yukonga.miuix.kmp.icon.symbol.Error2
+import top.yukonga.miuix.kmp.icon.symbol.Close
+import top.yukonga.miuix.kmp.icon.symbol.Error
 import top.yukonga.miuix.kmp.icon.symbol.Search
 import top.yukonga.miuix.kmp.material.EdgeStroke
 import top.yukonga.miuix.kmp.material.GlassDefaults
 import top.yukonga.miuix.kmp.material.GlassMaterial
 import top.yukonga.miuix.kmp.material.GlassShadow
+import top.yukonga.miuix.kmp.material.GlassCapsule
 import top.yukonga.miuix.kmp.material.GlassShape
+import top.yukonga.miuix.kmp.squircle.rememberSquircleShape
 import top.yukonga.miuix.kmp.material.GlassStyle
 import top.yukonga.miuix.kmp.material.isRuntimeShaderSupported
 import top.yukonga.miuix.kmp.symbol.VariableSymbol
@@ -172,7 +173,7 @@ private val SearchOverlayProgressiveGradient = ProgressiveBlur.Top.copy(curve = 
 /**
  * Shared full-screen search overlay used by both Settings Search and Poetry Search.
  *
- * Mirrors Miuix v0.9.5-rc06 `GlassSearchOverlay` motion, progressive blur band, and
+ * Mirrors Miuix v0.9.5-rc08 `GlassSearchOverlay` motion, progressive blur band, and
  * `ScrollSearchPillBackground` layering while supporting external query write-back,
  * `ImeAction.Search`, and overscroll-triggered glass transition.
  */
@@ -258,7 +259,7 @@ fun AppSearchOverlay(
 
     val cancelDescription = stringResource(R.string.cancel)
     val searchIcon = remember { MiuixIcons.Symbol.Search.toImageVector(defaultSize = 20.dp) }
-    val closeIcon = remember { MiuixIcons.Symbol.Close1.toImageVector() }
+    val closeIcon = remember { MiuixIcons.Symbol.Close.toImageVector() }
 
     val colors = MiuixTheme.colorScheme
     val hintColor = colors.onSurfaceContainerHigh
@@ -395,7 +396,7 @@ fun AppSearchOverlay(
             )
 
             // Search bar & cancel button — aligned with Miuix GlassSearchOverlay scrolling pill transition.
-            val pillShape = remember { GlassShape(GlassSearchOverlayDefaults.BarHeight / 2) }
+            val pillShape = rememberSquircleShape(GlassCapsule)
             val glassMaterial = if (contentBackdrop != null) GlassSearchOverlayDefaults.material() else null
             val glassStroke = if (contentBackdrop != null) GlassSearchOverlayDefaults.stroke() else null
             val glassShadow = if (contentBackdrop != null) GlassSearchOverlayDefaults.shadow() else null
@@ -444,7 +445,7 @@ fun AppSearchOverlay(
                                 .fillMaxSize()
                                 .then(
                                     if (pillMaterialProgress == null) {
-                                        Modifier.background(restingPillFill, CircleShape)
+                                        Modifier.background(restingPillFill, pillShape)
                                     } else {
                                         Modifier
                                     },
@@ -542,7 +543,7 @@ fun AppSearchOverlay(
                             .size(GlassSearchOverlayDefaults.BarHeight)
                             .then(
                                 if (pillMaterialProgress == null) {
-                                    Modifier.background(restingPillFill, CircleShape)
+                                    Modifier.background(restingPillFill, pillShape)
                                 } else {
                                     Modifier
                                 },
@@ -565,7 +566,7 @@ fun AppSearchOverlay(
 fun SearchEmptyState(
     text: String,
     modifier: Modifier = Modifier,
-    symbol: VariableSymbol = MiuixIcons.Symbol.Error2,
+    symbol: VariableSymbol = MiuixIcons.Symbol.Error,
 ) {
     val emptyColor = MiuixTheme.colorScheme.onSurfaceSecondary
     Box(

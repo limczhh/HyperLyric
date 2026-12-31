@@ -71,7 +71,7 @@ import top.yukonga.miuix.kmp.glass.GlassSearchOverlay
 import top.yukonga.miuix.kmp.glass.GlassSearchOverlayDefaults
 import top.yukonga.miuix.kmp.icon.MiuixIcons
 import top.yukonga.miuix.kmp.icon.symbol.Delete
-import top.yukonga.miuix.kmp.icon.symbol.Error2
+import top.yukonga.miuix.kmp.icon.symbol.Error
 import top.yukonga.miuix.kmp.icon.symbol.NoContent
 import top.yukonga.miuix.kmp.icon.symbol.Search
 import top.yukonga.miuix.kmp.preference.ArrowPreference
@@ -367,7 +367,7 @@ private fun LyricEnhancementCachePageContent(
             when (val current = state) {
                 CachePageState.Loading -> cacheStatusItem("loading", loadingText, true)
                 CachePageState.Empty -> cacheCenteredStateItem("empty", MiuixIcons.Symbol.NoContent, emptyText)
-                is CachePageState.Failure -> cacheCenteredStateItem("failure", MiuixIcons.Symbol.Error2, current.message)
+                is CachePageState.Failure -> cacheCenteredStateItem("failure", MiuixIcons.Symbol.Error, current.message)
 
                 is CachePageState.Entries -> {
                     items(current.entries, key = { it.id }) { entry ->

@@ -122,9 +122,6 @@ import com.lidesheng.hyperlyric.common.media.layout.MediaLayoutElement
 import com.lidesheng.hyperlyric.common.media.layout.MediaTextSpec
 import com.lidesheng.hyperlyric.ui.component.AdaptiveIconButton
 import com.lidesheng.hyperlyric.ui.component.AdaptiveTopBarIcon
-import com.lidesheng.hyperlyric.ui.component.icon.MultipleFiles
-import com.lidesheng.hyperlyric.ui.component.icon.Show
-import com.lidesheng.hyperlyric.ui.component.icon.Viewfinder
 import com.lidesheng.hyperlyric.ui.component.adaptiveBackIcon
 import com.lidesheng.hyperlyric.ui.component.adaptiveFloatingSurface
 import com.lidesheng.hyperlyric.ui.component.dialog.AdaptiveDialog
@@ -166,7 +163,7 @@ import top.yukonga.miuix.kmp.glass.glassPopupAnchor
 import top.yukonga.miuix.kmp.glass.glassPopupAnchorContent
 import top.yukonga.miuix.kmp.glass.rememberGlassPopupAnchor
 import top.yukonga.miuix.kmp.icon.MiuixIcons
-import top.yukonga.miuix.kmp.icon.symbol.Close1
+import top.yukonga.miuix.kmp.icon.symbol.Close
 import top.yukonga.miuix.kmp.icon.symbol.ControlCenter
 import top.yukonga.miuix.kmp.icon.symbol.GridView
 import top.yukonga.miuix.kmp.icon.symbol.Import
@@ -174,9 +171,13 @@ import top.yukonga.miuix.kmp.icon.symbol.MultiSelect
 import top.yukonga.miuix.kmp.icon.symbol.Redo
 import top.yukonga.miuix.kmp.icon.symbol.Save
 import top.yukonga.miuix.kmp.icon.symbol.ScreenSize
+import top.yukonga.miuix.kmp.icon.symbol.MultipleFiles
+import top.yukonga.miuix.kmp.icon.symbol.Show
 import top.yukonga.miuix.kmp.icon.symbol.Undo
+import top.yukonga.miuix.kmp.icon.symbol.Viewfinder
 import top.yukonga.miuix.kmp.material.GlassShadows
-import top.yukonga.miuix.kmp.material.GlassShape
+import top.yukonga.miuix.kmp.material.GlassCapsule
+import top.yukonga.miuix.kmp.squircle.rememberSquircleShape
 import top.yukonga.miuix.kmp.material.isRuntimeShaderSupported
 import top.yukonga.miuix.kmp.symbol.toImageVector
 import top.yukonga.miuix.kmp.theme.MiuixTheme
@@ -1039,7 +1040,7 @@ fun MediaCardLayoutEditorPage(route: Route.MediaCardLayoutEditor) {
                     }
 
                     // 区域 2：48dp 整条玻璃悬浮胶囊行（材质与模糊采样对齐标准 GlassTopAppBarDefaults）
-                    val statusBarShape = remember { GlassShape(24.dp) }
+                    val statusBarShape = rememberSquircleShape(GlassCapsule)
                     val statusBarFill = GlassTopAppBarDefaults.buttonFill()
                     val statusBarMaterial = GlassTopAppBarDefaults.buttonMaterial()
                     val statusBarStroke = GlassTopAppBarDefaults.buttonStroke()
@@ -1061,7 +1062,7 @@ fun MediaCardLayoutEditorPage(route: Route.MediaCardLayoutEditor) {
                                 if (headerBlurBackdrop != null) {
                                     Modifier.background(
                                         color = statusBarFill.copy(alpha = 0.36f),
-                                        shape = RoundedCornerShape(24.dp),
+                                        shape = statusBarShape,
                                     )
                                 } else {
                                     Modifier
@@ -1109,7 +1110,7 @@ fun MediaCardLayoutEditorPage(route: Route.MediaCardLayoutEditor) {
                                 minHeight = 36.dp,
                             ) {
                                 AdaptiveTopBarIcon(
-                                    symbol = MiuixIcons.Symbol.Close1,
+                                    symbol = MiuixIcons.Symbol.Close,
                                     contentDescription = stringResource(R.string.action_media_canvas_clear_selection),
                                     tint = primaryContent,
                                 )

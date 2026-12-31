@@ -38,12 +38,10 @@ import com.lidesheng.hyperlyric.ui.component.AppSearchOverlay
 import com.lidesheng.hyperlyric.ui.component.AppSearchOverlayDefaults
 import com.lidesheng.hyperlyric.ui.component.SearchEmptyState
 import com.lidesheng.hyperlyric.ui.component.buildSearchHighlightedText
-import com.lidesheng.hyperlyric.ui.component.Font
 import com.lidesheng.hyperlyric.ui.component.HomeEntryIconLyricColor
 import com.lidesheng.hyperlyric.ui.component.HomeEntryIconLyricSourceColor
 import com.lidesheng.hyperlyric.ui.component.HomeEntryIconMediaCardColor
 import com.lidesheng.hyperlyric.ui.component.HomeEntryIconSettingsColor
-import com.lidesheng.hyperlyric.ui.component.InfoFill
 import com.lidesheng.hyperlyric.ui.component.RoundedIconBadge
 import com.lidesheng.hyperlyric.ui.utils.LocalGlassStyle
 import top.yukonga.miuix.kmp.basic.Badge
@@ -52,12 +50,14 @@ import top.yukonga.miuix.kmp.basic.Card
 import top.yukonga.miuix.kmp.basic.SmallTitle
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.icon.MiuixIcons
-import top.yukonga.miuix.kmp.icon.symbol.AppSettings
+import top.yukonga.miuix.kmp.icon.symbol.SettingsFill
 import top.yukonga.miuix.kmp.icon.symbol.CloudFill
 import top.yukonga.miuix.kmp.icon.symbol.Edit
 import top.yukonga.miuix.kmp.icon.symbol.EditSubtitle
-import top.yukonga.miuix.kmp.icon.symbol.MoreSettings
-import top.yukonga.miuix.kmp.icon.symbol.Music2
+import top.yukonga.miuix.kmp.icon.symbol.Font
+import top.yukonga.miuix.kmp.icon.symbol.InfoFill
+import top.yukonga.miuix.kmp.icon.symbol.MoreCircleFill
+import top.yukonga.miuix.kmp.icon.symbol.MusicNote
 import top.yukonga.miuix.kmp.icon.symbol.NotificationsStatusBar
 import top.yukonga.miuix.kmp.icon.symbol.Rocket
 import top.yukonga.miuix.kmp.symbol.VariableSymbol
@@ -393,13 +393,13 @@ private fun SearchDisplayCategory.badgeSpec(): SearchGroupBadgeSpec = when (this
         SearchGroupBadgeSpec(drawableRes = R.drawable.ic_status_bar_24, containerColor = HomeEntryIconLyricColor)
 
     SearchDisplayCategory.LYRIC_DISPLAY ->
-        SearchGroupBadgeSpec(symbol = Font, containerColor = HomeEntryIconLyricColor)
+        SearchGroupBadgeSpec(symbol = MiuixIcons.Symbol.Font, containerColor = HomeEntryIconLyricColor)
 
     SearchDisplayCategory.LYRIC_CONTENT ->
         SearchGroupBadgeSpec(symbol = MiuixIcons.Symbol.EditSubtitle, containerColor = HomeEntryIconLyricColor)
 
     SearchDisplayCategory.MUSIC_INFO ->
-        SearchGroupBadgeSpec(symbol = MiuixIcons.Symbol.Music2, containerColor = HomeEntryIconLyricColor)
+        SearchGroupBadgeSpec(symbol = MiuixIcons.Symbol.MusicNote, containerColor = HomeEntryIconLyricColor)
 
     SearchDisplayCategory.LYRIC_ENHANCEMENT ->
         SearchGroupBadgeSpec(symbol = MiuixIcons.Symbol.Rocket, containerColor = HomeEntryIconLyricColor)
@@ -408,11 +408,11 @@ private fun SearchDisplayCategory.badgeSpec(): SearchGroupBadgeSpec = when (this
         SearchGroupBadgeSpec(symbol = MiuixIcons.Symbol.NotificationsStatusBar, containerColor = HomeEntryIconMediaCardColor)
 
     SearchDisplayCategory.SPECIAL_FEATURES ->
-        SearchGroupBadgeSpec(symbol = MiuixIcons.Symbol.MoreSettings, containerColor = HomeEntryIconSettingsColor)
+        SearchGroupBadgeSpec(symbol = MiuixIcons.Symbol.MoreCircleFill, containerColor = HomeEntryIconSettingsColor)
 
     SearchDisplayCategory.APP_SETTINGS ->
-        SearchGroupBadgeSpec(symbol = MiuixIcons.Symbol.AppSettings, containerColor = HomeEntryIconSettingsColor)
+        SearchGroupBadgeSpec(symbol = MiuixIcons.Symbol.SettingsFill, containerColor = HomeEntryIconSettingsColor)
 
     SearchDisplayCategory.ABOUT ->
-        SearchGroupBadgeSpec(symbol = InfoFill, containerColor = HomeEntryIconSettingsColor)
+        SearchGroupBadgeSpec(symbol = MiuixIcons.Symbol.InfoFill, containerColor = HomeEntryIconSettingsColor)
 }

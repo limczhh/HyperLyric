@@ -68,7 +68,6 @@ import com.lidesheng.hyperlyric.root.RootApplication
 import com.lidesheng.hyperlyric.utils.ShellUtils
 import com.lidesheng.hyperlyric.service.LiveLyricService
 import com.lidesheng.hyperlyric.ui.component.dialog.SimpleDialog
-import com.lidesheng.hyperlyric.ui.component.InfoFill
 import com.lidesheng.hyperlyric.ui.navigation.LocalNavigator
 import com.lidesheng.hyperlyric.ui.navigation.Route
 import com.lidesheng.hyperlyric.ui.search.SearchHighlightState
@@ -117,8 +116,8 @@ import top.yukonga.miuix.kmp.material.edgeStroke
 import top.yukonga.miuix.kmp.blur.layerBackdrop
 import top.yukonga.miuix.kmp.blur.textureBlur
 import top.yukonga.miuix.kmp.icon.MiuixIcons
-import top.yukonga.miuix.kmp.icon.symbol.HomeScreen
-import top.yukonga.miuix.kmp.symbol.SymbolCategory
+import top.yukonga.miuix.kmp.icon.symbol.HomeFill
+import top.yukonga.miuix.kmp.icon.symbol.InfoFill
 import top.yukonga.miuix.kmp.symbol.VariableSymbol
 import top.yukonga.miuix.kmp.symbol.toImageVector
 import top.yukonga.miuix.kmp.interfaces.ExperimentalScrollBarApi
@@ -318,8 +317,8 @@ fun MainPage() {
     val aboutLabel = stringResource(R.string.about)
     val navItems = remember(homeLabel, aboutLabel) {
         listOf(
-            NavigationItem(homeLabel, MiuixIcons.Symbol.HomeScreen.toImageVector()),
-            NavigationItem(aboutLabel, InfoFill.toImageVector())
+            NavigationItem(homeLabel, MiuixIcons.Symbol.HomeFill.toImageVector()),
+            NavigationItem(aboutLabel, MiuixIcons.Symbol.InfoFill.toImageVector())
         )
     }
 

@@ -12,7 +12,6 @@ import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.core.graphics.drawable.toBitmap
 import com.lidesheng.hyperlyric.R
-import com.lidesheng.hyperlyric.ui.component.icon.GeminiColor
 import com.lidesheng.hyperlyric.utils.LogManager
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
@@ -23,6 +22,10 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
+import top.yukonga.miuix.kmp.icon.MiuixIcons
+import top.yukonga.miuix.kmp.icon.symbol.Translate
+import top.yukonga.miuix.kmp.icon.symbol.XiaomiOneFingerLink
+import top.yukonga.miuix.kmp.symbol.VariableSymbol
 import java.text.Collator
 import java.util.Locale
 
@@ -30,6 +33,7 @@ import java.util.Locale
 data class ModuleTag(
     val iconRes: Int? = null,
     val imageVector: ImageVector? = null,
+    val symbol: VariableSymbol? = null,
     val title: String? = null,
     val titleRes: Int = -1,
     val isRainbow: Boolean = false
@@ -212,12 +216,12 @@ object LyricProviderManager {
     private fun getPredefinedTag(key: String): ModuleTag? {
         return when (key) {
             $$"$syllable" -> ModuleTag(
-                imageVector = GeminiColor,
+                symbol = MiuixIcons.Symbol.XiaomiOneFingerLink,
                 titleRes = R.string.module_tag_syllable,
                 isRainbow = true
             )
             $$"$translation" -> ModuleTag(
-                iconRes = R.drawable.translate_24px,
+                symbol = MiuixIcons.Symbol.Translate,
                 titleRes = R.string.module_tag_translation
             )
             $$"$bluetooth" -> ModuleTag(titleRes = R.string.module_tag_bluetooth)

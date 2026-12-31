@@ -56,7 +56,7 @@ import top.yukonga.miuix.kmp.basic.rememberPullToRefreshState
 import top.yukonga.miuix.kmp.blur.LayerBackdrop
 import top.yukonga.miuix.kmp.blur.layerBackdrop
 import top.yukonga.miuix.kmp.icon.MiuixIcons
-import com.lidesheng.hyperlyric.ui.component.icon.InstallationPackageCleanup
+import top.yukonga.miuix.kmp.icon.symbol.InstallationPackageCleanup
 import top.yukonga.miuix.kmp.symbol.rememberSymbolPainter
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 

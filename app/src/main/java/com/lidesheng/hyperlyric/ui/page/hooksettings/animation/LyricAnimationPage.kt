@@ -90,7 +90,7 @@ import top.yukonga.miuix.kmp.blur.layerBackdrop
 import top.yukonga.miuix.kmp.glass.GlassIconButton
 import top.yukonga.miuix.kmp.icon.MiuixIcons
 import top.yukonga.miuix.kmp.symbol.toImageVector
-import top.yukonga.miuix.kmp.icon.symbol.Close1
+import top.yukonga.miuix.kmp.icon.symbol.Close
 import top.yukonga.miuix.kmp.icon.symbol.Delete
 import top.yukonga.miuix.kmp.icon.symbol.Edit
 import top.yukonga.miuix.kmp.icon.symbol.Ok
@@ -488,7 +488,7 @@ fun LyricAnimationPage() {
         onDismissRequest = { closeSheet() },
         startAction = {
             AdaptiveBottomSheetIconButton(
-                symbol = MiuixIcons.Symbol.Close1,
+                symbol = MiuixIcons.Symbol.Close,
                 contentDescription = stringResource(id = R.string.cancel),
                 onClick = { closeSheet() },
                 modifier = Modifier.padding(start = 12.dp)

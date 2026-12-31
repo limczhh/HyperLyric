@@ -28,7 +28,7 @@ import top.yukonga.miuix.kmp.basic.SnackbarHost
 import top.yukonga.miuix.kmp.basic.SnackbarHostState
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.icon.MiuixIcons
-import top.yukonga.miuix.kmp.icon.symbol.Close1
+import top.yukonga.miuix.kmp.icon.symbol.Close
 import top.yukonga.miuix.kmp.icon.symbol.Ok
 import top.yukonga.miuix.kmp.preference.ArrowPreference
 import top.yukonga.miuix.kmp.theme.MiuixTheme
@@ -77,7 +77,7 @@ fun DynamicIslandPermissionSheet(
         title = stringResource(R.string.sheet_permission_title),
         startAction = {
             AdaptiveBottomSheetIconButton(
-                symbol = MiuixIcons.Symbol.Close1,
+                symbol = MiuixIcons.Symbol.Close,
                 contentDescription = stringResource(R.string.close),
                 onClick = onDismissRequest
             )

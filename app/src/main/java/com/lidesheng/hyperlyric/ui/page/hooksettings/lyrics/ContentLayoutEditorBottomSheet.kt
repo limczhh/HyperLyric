@@ -31,7 +31,7 @@ import com.lidesheng.hyperlyric.ui.component.AdaptiveTopBarIcon
 import com.lidesheng.hyperlyric.ui.component.adaptiveBottomSheetCardColors
 import top.yukonga.miuix.kmp.basic.Card
 import top.yukonga.miuix.kmp.icon.MiuixIcons
-import top.yukonga.miuix.kmp.icon.symbol.Close1
+import top.yukonga.miuix.kmp.icon.symbol.Close
 import top.yukonga.miuix.kmp.icon.symbol.Ok
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 
@@ -87,7 +87,7 @@ internal fun ContentLayoutEditorBottomSheet(
             else listState.firstVisibleItemScrollOffset.toFloat()
         },
         startAction = {
-            AdaptiveBottomSheetIconButton(symbol = MiuixIcons.Symbol.Close1, contentDescription = stringResource(id = R.string.cancel), onClick = { onDismiss() })
+            AdaptiveBottomSheetIconButton(symbol = MiuixIcons.Symbol.Close, contentDescription = stringResource(id = R.string.cancel), onClick = { onDismiss() })
         },
         endAction = {
             AdaptiveIconButton(

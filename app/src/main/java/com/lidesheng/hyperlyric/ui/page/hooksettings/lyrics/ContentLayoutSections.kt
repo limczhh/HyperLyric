@@ -44,7 +44,7 @@ import top.yukonga.miuix.kmp.basic.HorizontalDivider
 import top.yukonga.miuix.kmp.basic.SmallTitle
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.icon.MiuixIcons
-import top.yukonga.miuix.kmp.icon.symbol.Close1
+import top.yukonga.miuix.kmp.icon.symbol.Close
 import top.yukonga.miuix.kmp.icon.symbol.Ok
 import top.yukonga.miuix.kmp.preference.ArrowPreference
 import com.lidesheng.hyperlyric.ui.component.AdaptiveOverlayDropdownPreference
@@ -703,7 +703,7 @@ internal fun LyricContentDisplayBottomSheet(
             else listState.firstVisibleItemScrollOffset.toFloat()
         },
         startAction = {
-            AdaptiveBottomSheetIconButton(symbol = MiuixIcons.Symbol.Close1, contentDescription = stringResource(id = R.string.cancel), onClick = { onDismiss() })
+            AdaptiveBottomSheetIconButton(symbol = MiuixIcons.Symbol.Close, contentDescription = stringResource(id = R.string.cancel), onClick = { onDismiss() })
         },
         endAction = {
             AdaptiveIconButton(

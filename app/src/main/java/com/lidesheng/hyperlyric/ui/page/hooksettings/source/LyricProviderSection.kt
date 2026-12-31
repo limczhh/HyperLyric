@@ -50,7 +50,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import top.yukonga.miuix.kmp.basic.Icon
 import top.yukonga.miuix.kmp.icon.MiuixIcons
-import com.lidesheng.hyperlyric.ui.component.icon.InstallationPackageCleanup
+import top.yukonga.miuix.kmp.icon.symbol.InstallationPackageCleanup
 import top.yukonga.miuix.kmp.symbol.rememberSymbolPainter
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -406,6 +406,7 @@ private fun ModuleTagsFlow(tags: List<ModuleTag>) {
                 text = title,
                 iconRes = tag.iconRes,
                 imageVector = tag.imageVector,
+                symbol = tag.symbol,
                 isRainbow = tag.isRainbow,
                 modifier = Modifier.padding(end = 10.dp)
             )

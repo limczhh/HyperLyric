@@ -44,7 +44,7 @@ import androidx.compose.ui.unit.dp
 import com.lidesheng.hyperlyric.R
 import com.lidesheng.hyperlyric.common.source.MetadataSource
 import com.lidesheng.hyperlyric.common.source.ConfigRepository
-import com.lidesheng.hyperlyric.ui.component.icon.InstallationPackageCleanup
+import top.yukonga.miuix.kmp.icon.symbol.InstallationPackageCleanup
 import com.lidesheng.hyperlyric.ui.utils.pageContentPadding
 import com.lidesheng.hyperlyric.ui.utils.pageScrollModifiers
 import kotlinx.coroutines.Dispatchers

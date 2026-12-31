@@ -112,7 +112,7 @@ import top.yukonga.miuix.kmp.blur.Backdrop
 import top.yukonga.miuix.kmp.color.api.toHsv
 import top.yukonga.miuix.kmp.color.space.Hsv
 import top.yukonga.miuix.kmp.icon.MiuixIcons
-import top.yukonga.miuix.kmp.icon.symbol.NextSetCircleBottom
+import top.yukonga.miuix.kmp.icon.symbol.NextSmall
 import top.yukonga.miuix.kmp.preference.ArrowPreference
 import top.yukonga.miuix.kmp.preference.SwitchPreference
 import top.yukonga.miuix.kmp.symbol.toImageVector
@@ -1546,7 +1546,7 @@ private fun CircularDPadControl(
         }
 
         val ringOffset = (outerSize + innerSize) / 4f
-        val arrowIcon = MiuixIcons.Symbol.NextSetCircleBottom.toImageVector()
+        val arrowIcon = MiuixIcons.Symbol.NextSmall.toImageVector()
         val arrowSize = 22.dp
 
         Icon(

@@ -20,10 +20,10 @@ import top.yukonga.miuix.kmp.basic.Card
 import top.yukonga.miuix.kmp.basic.CardDefaults
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.icon.MiuixIcons
-import top.yukonga.miuix.kmp.icon.symbol.AppSettings
+import top.yukonga.miuix.kmp.icon.symbol.SettingsFill
 import top.yukonga.miuix.kmp.icon.symbol.CloudFill
 import top.yukonga.miuix.kmp.icon.symbol.Edit
-import top.yukonga.miuix.kmp.icon.symbol.MoreSettings
+import top.yukonga.miuix.kmp.icon.symbol.MoreCircleFill
 import top.yukonga.miuix.kmp.icon.symbol.NotificationsStatusBar
 import top.yukonga.miuix.kmp.nav.transition.navTransitionSource
 import top.yukonga.miuix.kmp.preference.ArrowPreference
@@ -144,7 +144,7 @@ fun LazyListScope.homePageSections(
         ) {
             ArrowPreference(
                 title = stringResource(R.string.title_special_features),
-                startAction = { RoundedIconBadge(MiuixIcons.Symbol.MoreSettings, HomeEntryIconSettingsColor) },
+                startAction = { RoundedIconBadge(MiuixIcons.Symbol.MoreCircleFill, HomeEntryIconSettingsColor) },
                 onClick = onSpecialFeaturesClick,
             )
         }
@@ -160,7 +160,7 @@ fun LazyListScope.homePageSections(
             ArrowPreference(
                 title = stringResource(R.string.title_app_settings),
                 summary = stringResource(R.string.summary_app_settings),
-                startAction = { RoundedIconBadge(MiuixIcons.Symbol.AppSettings, HomeEntryIconSettingsColor) },
+                startAction = { RoundedIconBadge(MiuixIcons.Symbol.SettingsFill, HomeEntryIconSettingsColor) },
                 onClick = onAppSettingsClick,
             )
         }

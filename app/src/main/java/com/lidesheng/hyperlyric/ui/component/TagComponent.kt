@@ -20,6 +20,8 @@ import top.yukonga.miuix.kmp.basic.Card
 import top.yukonga.miuix.kmp.basic.CardDefaults
 import top.yukonga.miuix.kmp.basic.Icon
 import top.yukonga.miuix.kmp.basic.Text
+import top.yukonga.miuix.kmp.symbol.VariableSymbol
+import top.yukonga.miuix.kmp.symbol.rememberSymbolPainter
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 import top.yukonga.miuix.kmp.utils.PressFeedbackType
 
@@ -33,6 +35,7 @@ fun TagComponent(
     modifier: Modifier = Modifier,
     iconRes: Int? = null,
     imageVector: ImageVector? = null,
+    symbol: VariableSymbol? = null,
     isRainbow: Boolean = false,
     containerColor: Color = MiuixTheme.colorScheme.surface,
     contentColor: Color = if (isRainbow) MiuixTheme.colorScheme.primary else MiuixTheme.colorScheme.onSurfaceVariantSummary,
@@ -51,6 +54,14 @@ fun TagComponent(
             if (iconRes != null) {
                 Icon(
                     painter = painterResource(id = iconRes),
+                    contentDescription = null,
+                    modifier = Modifier.size(16.dp),
+                    tint = contentColor
+                )
+                Spacer(modifier = Modifier.width(4.dp))
+            } else if (symbol != null) {
+                Icon(
+                    painter = rememberSymbolPainter(symbol = symbol, defaultSize = 16.dp),
                     contentDescription = null,
                     modifier = Modifier.size(16.dp),
                     tint = contentColor
