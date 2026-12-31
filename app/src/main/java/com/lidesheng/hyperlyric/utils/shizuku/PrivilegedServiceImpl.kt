@@ -150,16 +150,16 @@ class PrivilegedServiceImpl : IPrivilegedService.Stub() {
 
     private fun logD(message: String) {
         LogManager.d(TAG, message)
-        logCallback?.let { runCatching { it.log(0, TAG, message) } }
+        logCallback?.let { try { it.log(0, TAG, message) } catch (_: Throwable) {} }
     }
 
     private fun logW(message: String) {
         LogManager.w(TAG, message)
-        logCallback?.let { runCatching { it.log(2, TAG, message) } }
+        logCallback?.let { try { it.log(2, TAG, message) } catch (_: Throwable) {} }
     }
 
     private fun logE(message: String) {
         LogManager.e(TAG, message)
-        logCallback?.let { runCatching { it.log(3, TAG, message) } }
+        logCallback?.let { try { it.log(3, TAG, message) } catch (_: Throwable) {} }
     }
 }

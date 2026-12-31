@@ -36,7 +36,7 @@ object MediaMetadataHelper {
 
     private val activeSessionsListener = MediaSessionManager.OnActiveSessionsChangedListener { controllers ->
         activeControllers = controllers.orEmpty()
-        activeSessionsObservers.forEach { observer -> runCatching { observer() } }
+        activeSessionsObservers.forEach { observer -> try { observer() } catch (_: Throwable) {} }
     }
 
     internal fun addActiveSessionsObserver(observer: () -> Unit) {
@@ -277,14 +277,13 @@ object MediaMetadataHelper {
             mediaSessionManager = manager
             activeControllers = runCatching { manager.getActiveSessions(null) }.getOrDefault(emptyList())
             val registerListener: () -> Unit = {
-                runCatching {
+                try {
                     manager.addOnActiveSessionsChangedListener(
                         activeSessionsListener,
                         null,
                         mainHandler
                     )
-                }
-                Unit
+                } catch (_: Throwable) {}
             }
             if (Looper.myLooper() == Looper.getMainLooper()) {
                 registerListener()

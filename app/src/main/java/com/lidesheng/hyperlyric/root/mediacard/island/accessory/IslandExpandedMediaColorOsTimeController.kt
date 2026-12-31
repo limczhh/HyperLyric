@@ -42,7 +42,7 @@ internal object IslandExpandedMediaColorOsTimeController {
 
     private fun apply(view: View?, horizontalGravity: Int) {
         val textView = view as? TextView ?: return
-        states.getOrPut(textView) { TimeTextState.capture(textView) }
+        if (textView !in states) states[textView] = TimeTextState.capture(textView)
         val verticalGravity = textView.gravity and Gravity.VERTICAL_GRAVITY_MASK
         textView.gravity = horizontalGravity or
             if (verticalGravity == 0) Gravity.CENTER_VERTICAL else verticalGravity

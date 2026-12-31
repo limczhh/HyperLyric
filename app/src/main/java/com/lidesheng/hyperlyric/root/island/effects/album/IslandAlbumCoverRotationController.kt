@@ -114,7 +114,7 @@ internal object IslandAlbumCoverRotationController {
         boundToken = null
         controllerCallback = null
         if (controller != null && callback != null) {
-            runCatching { controller.unregisterCallback(callback) }
+            try { controller.unregisterCallback(callback) } catch (_: Throwable) {}
         }
     }
 

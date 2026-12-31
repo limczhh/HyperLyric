@@ -273,7 +273,7 @@ internal object HookRuntimeRegistry : ManagedHookBridge {
                     }
                 } catch (error: Throwable) {
                     consumedOldHandle?.let { handle ->
-                        runCatching { handle.unhook() }
+                        try { handle.unhook() } catch (_: Throwable) {}
                     }
                     hotReloadFailure = hotReloadFailure ?: error
                     throw error

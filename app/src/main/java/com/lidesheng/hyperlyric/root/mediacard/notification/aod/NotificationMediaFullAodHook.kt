@@ -20,7 +20,7 @@ internal class NotificationMediaFullAodHook(
     override fun intercept(chain: Chain): Any? {
         val controller = chain.thisObject ?: return chain.proceed()
         val enteringFullAod = chain.args.firstOrNull() as? Boolean == true
-        runCatching { onStateChanged(controller, enteringFullAod) }
+        try { onStateChanged(controller, enteringFullAod) } catch (_: Throwable) {}
         val result = if (enteringFullAod && keepExpanded()) {
             chain.proceed(arrayOf<Any?>(false))
         } else {

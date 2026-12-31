@@ -194,7 +194,7 @@ object MediaCustomAssetStore {
         }
         assets.forEach { (assetId, payload) ->
             val target = localAssetFile(context, assetId) ?: return@forEach
-            runCatching { target.writeText(payload, Charsets.UTF_8) }
+            try { target.writeText(payload, Charsets.UTF_8) } catch (_: Throwable) {}
         }
         clearMemoryCache()
         syncAllLocalAssetsToRemote(context, overwrite = true)
@@ -286,13 +286,13 @@ object MediaCustomAssetStore {
             }
         }
         if (overwrite) {
-            runCatching {
+            try {
                 service.listRemoteFiles().forEach { name ->
                     if (name.startsWith(REMOTE_FILE_PREFIX) && name !in keepRemoteNames) {
                         service.deleteRemoteFile(name)
                     }
                 }
-            }
+            } catch (_: Throwable) {}
         }
     }
 
@@ -309,7 +309,7 @@ object MediaCustomAssetStore {
             true
         }.getOrDefault(false)
         if (!ok) {
-            runCatching { service.deleteRemoteFile(remoteName) }
+            try { service.deleteRemoteFile(remoteName) } catch (_: Throwable) {}
         }
         return ok
     }
@@ -414,13 +414,13 @@ object MediaCustomAssetStore {
 
         val service = RootApplication.xposedService
         if (service != null) {
-            runCatching {
+            try {
                 service.listRemoteFiles().forEach { name ->
                     if (name.startsWith(REMOTE_FILE_PREFIX) && name !in keepRemoteNames) {
                         service.deleteRemoteFile(name)
                     }
                 }
-            }
+            } catch (_: Throwable) {}
         }
 
         if (deletedCount > 0) {

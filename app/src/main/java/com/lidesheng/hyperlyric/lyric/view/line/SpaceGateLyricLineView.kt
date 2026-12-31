@@ -878,7 +878,7 @@ open class SpaceGateLyricLineView(context: Context, attrs: AttributeSet? = null)
 
     private fun getSpaceGateVirtualWidth(): Int {
         if (!spaceGateEnabled) return measuredWidth
-        if (isRightSide) this else siblingView ?: return measuredWidth
+        if (!isRightSide && siblingView == null) return measuredWidth
 
         val sibling = siblingView
         val (leftView, rightView) = if (isRightSide) {

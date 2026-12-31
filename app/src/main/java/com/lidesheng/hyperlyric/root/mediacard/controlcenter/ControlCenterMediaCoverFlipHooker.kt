@@ -143,7 +143,7 @@ internal object ControlCenterMediaCoverFlipHooker {
             }
             return handles
         } catch (error: Throwable) {
-            handles.asReversed().forEach { runCatching { it.unhook() } }
+            handles.asReversed().forEach { try { it.unhook() } catch (_: Throwable) {} }
             throw error
         }
     }

@@ -236,7 +236,7 @@ object UnlockFocusWhitelist {
     class AuthResultHooker : Hooker {
         override fun intercept(chain: Chain): Any? {
             // hook 存在即代表功能开启，直接执行注入逻辑
-            runCatching {
+            try {
                 val thisObj = chain.thisObject
                 thisObj.javaClass.declaredFields.forEach { f ->
                     if (f.name.contains("authBundle")) {
@@ -244,7 +244,7 @@ object UnlockFocusWhitelist {
                         (f.get(thisObj) as? Bundle)?.putInt("result_code", 0)
                     }
                 }
-            }
+            } catch (_: Throwable) {}
             return chain.proceed()
         }
     }

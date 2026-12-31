@@ -165,14 +165,14 @@ internal object IslandExpandedMediaMusicWaveController {
         }
 
         fun setLottieJson(view: ImageView, assetKey: String?, lottieJson: String?) {
-            runCatching {
+            try {
                 if (assetKey != null && !lottieJson.isNullOrBlank()) {
                     setAnimationFromJsonMethod.invoke(view, lottieJson, "hl_wave_$assetKey")
                 } else {
                     setAnimationFromJsonMethod.invoke(view, loadMusicWaveJson(view.context), MUSIC_WAVE_CACHE_KEY)
                 }
                 setRepeatCountMethod.invoke(view, -1)
-            }
+            } catch (_: Throwable) {}
         }
 
         fun setColor(view: ImageView, color: Int) {
@@ -190,7 +190,7 @@ internal object IslandExpandedMediaMusicWaveController {
         }
 
         fun release(view: ImageView) {
-            runCatching { cancelAnimationMethod.invoke(view) }
+            try { cancelAnimationMethod.invoke(view) } catch (_: Throwable) {}
             (view.parent as? ViewGroup)?.removeView(view)
         }
 

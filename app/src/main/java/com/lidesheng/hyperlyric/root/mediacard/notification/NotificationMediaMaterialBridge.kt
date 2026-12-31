@@ -71,7 +71,7 @@ internal object NotificationMediaMaterialBridge {
             true
         }.onFailure { error ->
             handles.forEach { handle ->
-                runCatching { handle.unhook() }
+                try { handle.unhook() } catch (_: Throwable) {}
                 HookRuntimeContext.forgetHook(module, handle)
             }
             HookLogger.w(TAG, "通知中心原生材质接口不可用", error)

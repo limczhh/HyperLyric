@@ -162,7 +162,7 @@ internal object ControlCenterMediaActionSource {
             })
             handles[controller] = installed
         } catch (error: Throwable) {
-            installed.asReversed().forEach { runCatching { it.unhook() } }
+            installed.asReversed().forEach { try { it.unhook() } catch (_: Throwable) {} }
             HookLogger.w("ControlCenterMediaLayout", "接入通知媒体动作失败", error)
         }
     }

@@ -159,7 +159,7 @@ object CustomFontStore {
             true
         }.getOrDefault(false)
         if (!ok) {
-            runCatching { service.deleteRemoteFile(remoteName) }
+            try { service.deleteRemoteFile(remoteName) } catch (_: Throwable) {}
         }
         return ok
     }
@@ -306,13 +306,13 @@ object CustomFontStore {
             fileName != null && fileName !in keepNames
         }
         val service = RootApplication.xposedService ?: return
-        runCatching {
+        try {
             service.listRemoteFiles().forEach { name ->
                 if (name.startsWith(REMOTE_FILE_PREFIX) && name !in keepNames) {
                     service.deleteRemoteFile(name)
                 }
             }
-        }
+        } catch (_: Throwable) {}
     }
 
     private fun resolveDisplayName(context: Context, uri: Uri): String {

@@ -136,8 +136,8 @@ class MetadataSource(
             pendingRemovals.values.forEach { handler.removeCallbacks(it) }
             pendingRemovals.clear()
             reportedTiers.clear()
-            run.listener?.let { runCatching { manager.removeOnActiveSessionsChangedListener(it) } }
-            run.sessions.values.forEach { runCatching { it.controller.unregisterCallback(it.callback) } }
+            run.listener?.let { try { manager.removeOnActiveSessionsChangedListener(it) } catch (_: Throwable) {} }
+            run.sessions.values.forEach { try { it.controller.unregisterCallback(it.callback) } catch (_: Throwable) {} }
             run.sessions.clear()
         }
         if (Looper.myLooper() == Looper.getMainLooper()) cleanup() else handler.post { cleanup() }
@@ -150,7 +150,7 @@ class MetadataSource(
         val sessions = run.sessions
         val tokens = controllers.map { it.sessionToken }.toSet()
         sessions.keys.filter { it !in tokens }.forEach { token ->
-            sessions.remove(token)?.let { runCatching { it.controller.unregisterCallback(it.callback) } }
+            sessions.remove(token)?.let { try { it.controller.unregisterCallback(it.callback) } catch (_: Throwable) {} }
             owner.remove(token)
         }
         controllers.forEach { controller ->
@@ -173,7 +173,7 @@ class MetadataSource(
                         if (activeRun === run && sessions[token]?.controller === controller) {
                             run.destroyedTokens += token
                             sessions.remove(token)
-                            runCatching { controller.unregisterCallback(this) }
+                            try { controller.unregisterCallback(this) } catch (_: Throwable) {}
                             owner.remove(token)
                         }
                     }

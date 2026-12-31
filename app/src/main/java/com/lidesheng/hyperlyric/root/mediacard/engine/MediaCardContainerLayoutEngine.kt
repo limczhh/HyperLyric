@@ -152,7 +152,7 @@ internal object MediaCardContainerLayoutEngine {
             val parent = player.parent as? View
             if (parent != null && parent.javaClass.name == MediaCardHeightHooks.MEDIA_HEADER_VIEW_CLASS) {
                 ViewSlots.findFieldCached(parent.javaClass, "mediaLockScreenHeight")?.let { field ->
-                    runCatching { field.setInt(parent, customH) }
+                    try { field.setInt(parent, customH) } catch (_: Throwable) {}
                 }
             }
         }
@@ -608,9 +608,8 @@ internal object MediaCardContainerLayoutEngine {
                         }
                         val result = chain.proceed()
                         if (container != null && isManagedPlayer(container)) {
-                            val palettePrimary = holder?.let {
-                                IslandExpandedMediaForegroundStyler.appliedPalette(it)?.primary
-                            }
+                            val palettePrimary =
+                                IslandExpandedMediaForegroundStyler.appliedPalette(holder)?.primary
                             val explicitDark = palettePrimary?.let {
                                 ColorUtils.calculateLuminance(it) > 0.45
                             }

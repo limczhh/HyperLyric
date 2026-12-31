@@ -56,7 +56,7 @@ class ControlCenterMediaCustomActionsTest {
             layout(row, actions.expandedWidth(row, 160))
             val ordered = (0 until row.childCount).map(row::getChildAt).sortedBy { it.left }
             assertEquals(5, ordered.size)
-            ordered.zipWithNext { left, right -> assertEquals(gap, right.left - left.right) }
+            for (i in 0 until ordered.lastIndex) { assertEquals(gap, ordered[i + 1].left - ordered[i].right) }
             assertEquals(native, ordered.subList(1, 4))
             assertEquals(row.width / 2, (native[1].left + native[1].right) / 2)
             assertEquals(customCount, ordered.filter { it !in native }.count { it.visibility == View.VISIBLE })

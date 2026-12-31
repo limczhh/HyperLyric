@@ -97,34 +97,32 @@ object MediaVectorAssetRenderer {
                         val pathData = attr(parser, "pathData")
                         if (!pathData.isNullOrBlank()) {
                             val path = PathParser.createPathFromPathData(pathData)
-                            if (path != null) {
-                                val fillType = attr(parser, "fillType")?.lowercase()
-                                path.fillType = if (fillType == "evenodd") {
-                                    Path.FillType.EVEN_ODD
-                                } else {
-                                    Path.FillType.WINDING
-                                }
-                                val currentMatrix = matrixStack.last()
-                                path.transform(currentMatrix)
-                                val fillColor = parseColor(attr(parser, "fillColor"), svgHexOrder = false)
-                                val fillAlpha = attrFloat(parser, "fillAlpha") ?: 1f
-                                val strokeColor = parseColor(attr(parser, "strokeColor"), svgHexOrder = false)
-                                val strokeAlpha = attrFloat(parser, "strokeAlpha") ?: 1f
-                                val strokeWidth = (attrFloat(parser, "strokeWidth") ?: 0f) *
-                                    matrixScaleFactor(currentMatrix)
-                                val cap = parseStrokeCap(attr(parser, "strokeLineCap"))
-                                val join = parseStrokeJoin(attr(parser, "strokeLineJoin"))
-                                drawCommands += DrawCommand(
-                                    path = path,
-                                    fillColor = fillColor,
-                                    fillAlpha = fillAlpha,
-                                    strokeColor = strokeColor,
-                                    strokeAlpha = strokeAlpha,
-                                    strokeWidth = strokeWidth,
-                                    strokeCap = cap,
-                                    strokeJoin = join,
-                                )
+                            val fillType = attr(parser, "fillType")?.lowercase()
+                            path.fillType = if (fillType == "evenodd") {
+                                Path.FillType.EVEN_ODD
+                            } else {
+                                Path.FillType.WINDING
                             }
+                            val currentMatrix = matrixStack.last()
+                            path.transform(currentMatrix)
+                            val fillColor = parseColor(attr(parser, "fillColor"), svgHexOrder = false)
+                            val fillAlpha = attrFloat(parser, "fillAlpha") ?: 1f
+                            val strokeColor = parseColor(attr(parser, "strokeColor"), svgHexOrder = false)
+                            val strokeAlpha = attrFloat(parser, "strokeAlpha") ?: 1f
+                            val strokeWidth = (attrFloat(parser, "strokeWidth") ?: 0f) *
+                                matrixScaleFactor(currentMatrix)
+                            val cap = parseStrokeCap(attr(parser, "strokeLineCap"))
+                            val join = parseStrokeJoin(attr(parser, "strokeLineJoin"))
+                            drawCommands += DrawCommand(
+                                path = path,
+                                fillColor = fillColor,
+                                fillAlpha = fillAlpha,
+                                strokeColor = strokeColor,
+                                strokeAlpha = strokeAlpha,
+                                strokeWidth = strokeWidth,
+                                strokeCap = cap,
+                                strokeJoin = join,
+                            )
                         }
                     }
                 }

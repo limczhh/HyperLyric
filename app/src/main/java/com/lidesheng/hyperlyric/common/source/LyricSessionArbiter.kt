@@ -238,11 +238,11 @@ internal class LyricSessionArbiter(
             handler.removeCallbacks(sample)
             sampling = null
             if (screenReceiverRegistered) {
-                runCatching { appContext.unregisterReceiver(screenReceiver) }
+                try { appContext.unregisterReceiver(screenReceiver) } catch (_: Throwable) {}
                 screenReceiverRegistered = false
             }
-            if (listenerRegistered) runCatching { manager.removeOnActiveSessionsChangedListener(listener) }
-            sessions.values.forEach { runCatching { it.controller.unregisterCallback(it.callback) } }
+            if (listenerRegistered) try { manager.removeOnActiveSessionsChangedListener(listener) } catch (_: Throwable) {}
+            sessions.values.forEach { try { it.controller.unregisterCallback(it.callback) } catch (_: Throwable) {} }
             sessions.clear()
             destroyedTokens.clear()
             slots.clear()
@@ -312,7 +312,7 @@ internal class LyricSessionArbiter(
     }
 
     private fun removeSession(token: MediaSession.Token) {
-        sessions.remove(token)?.let { runCatching { it.controller.unregisterCallback(it.callback) } }
+        sessions.remove(token)?.let { try { it.controller.unregisterCallback(it.callback) } catch (_: Throwable) {} }
         order.remove(token)
         slots.entries.filter { it.value.token == token }.map { it.key }.forEach {
             slots.remove(it)

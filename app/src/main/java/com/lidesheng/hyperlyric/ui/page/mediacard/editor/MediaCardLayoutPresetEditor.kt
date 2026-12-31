@@ -264,9 +264,9 @@ internal class MediaCardLayoutPresetController(
                 MediaCardLayoutSpecCodec.encodeExport(snapshot, assets)
             }
             withContext(Dispatchers.IO) {
-                runCatching {
+                try {
                     context.contentResolver.openOutputStream(uri)?.bufferedWriter()?.use { it.write(json) }
-                }
+                } catch (_: Throwable) {}
             }
         }
     }

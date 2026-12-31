@@ -82,7 +82,7 @@ class SourceManager(
             session.invalidate()
             activeSession = null
             activeSource = null
-            runCatching { source.stop() }
+            try { source.stop() } catch (_: Throwable) {}
             sink.onStop()
             logger.e("SourceManager", "歌词源启动失败: source=${source.id}", e)
         }

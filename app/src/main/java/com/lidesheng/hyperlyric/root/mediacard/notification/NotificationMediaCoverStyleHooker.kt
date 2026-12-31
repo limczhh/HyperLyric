@@ -104,7 +104,7 @@ object NotificationMediaCoverStyleHooker {
         if (handles.size != methods.size) {
             handles.forEach { handle ->
                 HookRuntimeContext.forgetHook(xposedModule, handle)
-                runCatching { handle.unhook() }
+                try { handle.unhook() } catch (_: Throwable) {}
             }
             hookedClassLoaders.remove(classLoader)
             HookLogger.w(TAG, "通知中心媒体卡片 Hook 安装不完整")

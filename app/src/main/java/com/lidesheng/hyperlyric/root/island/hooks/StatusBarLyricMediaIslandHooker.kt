@@ -179,7 +179,7 @@ internal object StatusBarLyricMediaIslandCoordinator {
 
     fun onControllerReady(controller: Any) {
         synchronized(lock) {
-            entriesByController.getOrPut(controller) { mutableMapOf() }
+            if (controller !in entriesByController) entriesByController[controller] = mutableMapOf()
         }
         reconcile()
     }

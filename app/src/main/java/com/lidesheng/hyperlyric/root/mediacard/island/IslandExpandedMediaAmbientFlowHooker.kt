@@ -150,7 +150,7 @@ object IslandExpandedMediaAmbientFlowHooker {
         if (installedHandles.size != api.hookMethods.size) {
             installedHandles.forEach { handle ->
                 HookRuntimeContext.forgetHook(xposedModule, handle)
-                runCatching { handle.unhook() }
+                try { handle.unhook() } catch (_: Throwable) {}
             }
             hookedClassLoaders.remove(classLoader)
             HookLogger.w(TAG, "展开态媒体流光 Hook 不完整，已移除全部 Hook")
@@ -262,11 +262,11 @@ object IslandExpandedMediaAmbientFlowHooker {
                 val result = chain.proceed()
                 if (action == Action.ATTACH || action == Action.BIND) {
                     activeBinders.add(binder)
-                    runCatching {
+                    try {
                         IslandAlbumCoverStyleHooker.onPlaybackStateChanged(
                             requireNotNull(nativeApi).isPlaying(binder)
                         )
-                    }
+                    } catch (_: Throwable) {}
                 }
                 return result
             }
@@ -1656,16 +1656,16 @@ object IslandExpandedMediaAmbientFlowHooker {
             val trackPosition = trackPositionField.get(seekBar) as? FloatArray ?: return
             if (trackPosition.isEmpty()) return
             trackPosition[0] = trackPositionX
-            runCatching {
-                val shader = seekBarRuntimeShaderField.get(seekBar) ?: return@runCatching
-                val setFloatUniform = shader.javaClass.methods.find { method ->
+            try {
+                val shader = seekBarRuntimeShaderField.get(seekBar)
+                val setFloatUniform = shader?.javaClass?.methods?.find { method ->
                     method.name == "setFloatUniform" &&
                             method.parameterCount == 2 &&
                             method.parameterTypes[0] == String::class.java &&
                             method.parameterTypes[1] == FloatArray::class.java
-                } ?: return@runCatching
-                setFloatUniform.invoke(shader, "uTrackPosition", trackPosition)
-            }
+                }
+                setFloatUniform?.invoke(shader, "uTrackPosition", trackPosition)
+            } catch (_: Throwable) {}
             seekBar.requestLayout()
             seekBar.invalidate()
         }

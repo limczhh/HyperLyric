@@ -367,7 +367,7 @@ internal class SqliteLyricEnhancementCache(
     }
 
     override fun close() = synchronized(lock) {
-        runCatching { database?.close() }
+        try { database?.close() } catch (_: Throwable) {}
         database = null
     }
 
@@ -378,7 +378,7 @@ internal class SqliteLyricEnhancementCache(
                 error("无法创建歌词增强缓存目录: ${directory.absolutePath}")
             }
             val db = SQLiteDatabase.openOrCreateDatabase(dbFile, null)
-            runCatching { db.enableWriteAheadLogging() }
+            try { db.enableWriteAheadLogging() } catch (_: Throwable) {}
             ensureSchema(db)
             database = db
             db

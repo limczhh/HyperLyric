@@ -198,7 +198,7 @@ internal class StatusBarLyricGestureController(
                     }
                 }
             } else {
-                runCatching { host.onTouchEvent(forwarded) }
+                try { host.onTouchEvent(forwarded) } catch (_: Throwable) {}
             }
         } finally {
             forwarded.recycle()

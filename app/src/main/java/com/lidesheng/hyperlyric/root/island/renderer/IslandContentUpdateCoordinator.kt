@@ -411,7 +411,7 @@ internal object IslandContentUpdateCoordinator {
         val rawAlbumArt = mediaInfo.albumArt
         val previousArtworkRevision = CoverColorHelper.currentArtworkRequest()?.revision
         val artworkRequest = CoverColorHelper.ensureArtworkColors(mediaInfo)
-        rawAlbumArt?.takeUnless { it.isRecycled } ?: run {
+        if (rawAlbumArt == null || rawAlbumArt.isRecycled) {
             if (previousArtworkRevision != null &&
                 CoverColorHelper.currentArtworkRequest() == null
             ) {

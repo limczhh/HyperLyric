@@ -94,8 +94,8 @@ object IslandViewHelper {
                             val lp = textContainer.layoutParams as? ViewGroup.MarginLayoutParams
                             if (lp != null) {
                                 synchronized(originalMargins) {
-                                    originalMargins.getOrPut(textContainer) {
-                                        MarginSnapshot(lp.marginStart, lp.marginEnd)
+                                    if (textContainer !in originalMargins) {
+                                        originalMargins[textContainer] = MarginSnapshot(lp.marginStart, lp.marginEnd)
                                     }
                                 }
                                 if (clearStart) lp.marginStart = 0
@@ -188,7 +188,7 @@ object IslandViewHelper {
         val layoutParams = view.layoutParams ?: return false
         val targetWidth = if (fillParent) {
             synchronized(originalLayoutWidths) {
-                originalLayoutWidths.getOrPut(view) { layoutParams.width }
+                if (view !in originalLayoutWidths) originalLayoutWidths[view] = layoutParams.width
             }
             ViewGroup.LayoutParams.MATCH_PARENT
         } else {
@@ -357,7 +357,7 @@ object IslandViewHelper {
 
     private fun rememberOriginalVisibility(view: View) {
         synchronized(originalVisibilities) {
-            originalVisibilities.getOrPut(view) { view.visibility }
+            if (view !in originalVisibilities) originalVisibilities[view] = view.visibility
         }
     }
 

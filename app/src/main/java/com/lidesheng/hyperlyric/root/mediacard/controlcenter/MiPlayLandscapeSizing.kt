@@ -77,8 +77,10 @@ internal class MiPlayLandscapeSizing(private val content: View) {
 
     private fun remember(view: View) {
         val params = view.layoutParams ?: return
-        originals.getOrPut(view) { Original(params.width, params.height,
-            (params as? LinearLayout.LayoutParams)?.weight) }
+        if (view !in originals) {
+            originals[view] = Original(params.width, params.height,
+                (params as? LinearLayout.LayoutParams)?.weight)
+        }
     }
 
     fun restore() {

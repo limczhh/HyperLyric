@@ -732,10 +732,10 @@ internal object IslandMediaSessionCoordinator {
                 main.removeCallbacks(syncTask)
                 syncScheduled = false
                 dirtyKeys.clear()
-                listener?.let { runCatching { method(manager, "removeListener", 1).invoke(manager, it) } }
-                runCatching { singlePresenter.restoreAll() }
-                runCatching { releaseSingleCard() }
-                cards.values.toList().forEach { runCatching { it.close() } }
+                listener?.let { try { method(manager, "removeListener", 1).invoke(manager, it) } catch (_: Throwable) {} }
+                try { singlePresenter.restoreAll() } catch (_: Throwable) {}
+                try { releaseSingleCard() } catch (_: Throwable) {}
+                cards.values.toList().forEach { try { it.close() } catch (_: Throwable) {} }
                 cards.clear()
                 observers.values.forEach { it.second.clear() }
                 observers.clear()
@@ -743,7 +743,7 @@ internal object IslandMediaSessionCoordinator {
                     @Suppress("UNCHECKED_CAST")
                     (required(notification, "topMediaListeners") as MutableSet<Any>).add(nativeListener)
                     val top = read(notification, "topMediaData")
-                    runCatching { method(nativeListener, "onMediaDataChanged", 1).invoke(nativeListener, top) }
+                    try { method(nativeListener, "onMediaDataChanged", 1).invoke(nativeListener, top) } catch (_: Throwable) {}
                 }
                 HookLogger.w(TAG, "超级岛媒体卡片更新失败，恢复原生展示", error)
             }.isSuccess
@@ -787,7 +787,7 @@ internal object IslandMediaSessionCoordinator {
             } catch (error: Throwable) {
                 native?.let {
                     if (read(it.instance, "holder") != null) {
-                        runCatching { method(it.instance, "detach", 0).invoke(it.instance) }
+                        try { method(it.instance, "detach", 0).invoke(it.instance) } catch (_: Throwable) {}
                     }
                     it.close()
                 }
@@ -850,7 +850,7 @@ internal object IslandMediaSessionCoordinator {
                 }
                 return Card(controller, callback, native, registrations)
             } catch (error: Throwable) {
-                registrations.asReversed().forEach { runCatching(it) }
+                registrations.asReversed().forEach { try { it() } catch (_: Throwable) {} }
                 native?.close()
                 throw error
             } finally {

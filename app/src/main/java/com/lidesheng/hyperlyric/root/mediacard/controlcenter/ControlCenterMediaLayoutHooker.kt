@@ -194,7 +194,7 @@ internal object ControlCenterMediaLayoutHooker {
             nativeApis[owner] = api
             api
         }.onFailure { error ->
-            handles.asReversed().forEach { runCatching { it.unhook() } }
+            handles.asReversed().forEach { try { it.unhook() } catch (_: Throwable) {} }
             detailsInstalled.remove(owner)
             HookLogger.w(TAG, "安装MiPlay详情Hook失败: loader=$owner", error)
         }.getOrNull()
@@ -291,7 +291,7 @@ internal object ControlCenterMediaLayoutHooker {
             val baseAnimator = owner.loadClass("miui.systemui.controlcenter.panel.secondary.SecondaryPanelAnimatorBase")
             val baseFrame: (Any) -> Unit = if (module.getApiVersion() >= 102) {
                 val invoke = module.getInvoker(baseAnimator.getDeclaredMethod("frameCallback"))
-                val callback: (Any) -> Unit = { instance -> invoke.invokeSpecial(instance); Unit }
+                val callback: (Any) -> Unit = { instance -> invoke.invokeSpecial(instance) }
                 callback
             } else {
                 // API 101 lacks the nonvirtual invoker. In the inspected native
@@ -379,7 +379,7 @@ internal object ControlCenterMediaLayoutHooker {
                 }
             })
         }.onFailure { error ->
-            handles.asReversed().forEach { runCatching { it.unhook() } }
+            handles.asReversed().forEach { try { it.unhook() } catch (_: Throwable) {} }
             installed.remove(owner)
             HookLogger.w(TAG, "跳过不支持的控制中心媒体布局: ${error.message}", error)
         }
@@ -562,7 +562,7 @@ internal object ControlCenterMediaLayoutHooker {
                 }
                 state.panelSizing = ControlCenterMediaPanelSizing(state, content,
                     maxHeight.getInt(content), frame?.let { getFrameLimit?.invoke(it) as? Int } ?: maxHeight.getInt(content),
-                    { maxHeight.setInt(content, it) }, { height -> frame?.let { setFrameLimit?.invoke(it, height) }; Unit },
+                    { maxHeight.setInt(content, it) }, { height -> frame?.let { setFrameLimit?.invoke(it, height) } },
                     dimension("miplay_detail_item_height") + dimension("miplay_detail_recycler_padding_vertical"),
                     { ((recycler.invoke(content) as View).layoutParams as? ViewGroup.MarginLayoutParams)?.topMargin ?: 0 },
                     { (resetMaxHeight.invoke(content) as Int).let { it to it } },

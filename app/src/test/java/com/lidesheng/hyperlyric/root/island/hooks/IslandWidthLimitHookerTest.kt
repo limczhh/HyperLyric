@@ -33,6 +33,7 @@ import org.robolectric.annotation.Config
 @Config(sdk = [33], manifest = Config.NONE)
 class IslandWidthLimitHookerTest {
     private lateinit var activity: Activity
+    private lateinit var defaultPrefs: android.content.SharedPreferences
     private val roots = mutableListOf<ViewGroup>()
 
     @Before
@@ -41,11 +42,21 @@ class IslandWidthLimitHookerTest {
         LyriconDataBridge.updateSourceState(true, null)
         LyriconDataBridge.updateLyricPackage(LYRIC_PACKAGE)
         LyriconDataBridge.updateLyric("Test lyric")
+        defaultPrefs = RuntimeEnvironment.getApplication()
+            .getSharedPreferences("width-limit-hooker-test", Context.MODE_PRIVATE)
+        defaultPrefs.edit()
+            .clear()
+            .putBoolean(RootConstants.KEY_HOOK_ENABLE, true)
+            .putInt(RootConstants.KEY_HOOK_LYRIC_TYPE, RootConstants.LYRIC_TYPE_SUPER_ISLAND)
+            .commit()
+        installTestHookEntry(defaultPrefs)
         activity = Robolectric.buildActivity(Activity::class.java).setup().get()
     }
 
     @After
     fun tearDown() {
+        installTestHookEntry(null)
+        defaultPrefs.edit().clear().commit()
         roots.forEach(IslandViewRegistry::unregister)
         roots.clear()
         LyriconDataBridge.clearState()

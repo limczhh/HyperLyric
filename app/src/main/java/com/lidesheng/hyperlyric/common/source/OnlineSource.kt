@@ -99,10 +99,10 @@ class OnlineSource(
         val run = activeRun ?: return
         activeRun = null
         val cleanup = {
-            run.listener?.let { runCatching { manager.removeOnActiveSessionsChangedListener(it) } }
+            run.listener?.let { try { manager.removeOnActiveSessionsChangedListener(it) } catch (_: Throwable) {} }
             run.sessions.values.forEach {
                 it.fetchJob?.cancel()
-                runCatching { it.controller.unregisterCallback(it.callback) }
+                try { it.controller.unregisterCallback(it.callback) } catch (_: Throwable) {}
             }
             run.sessions.clear()
         }
@@ -119,7 +119,7 @@ class OnlineSource(
         sessions.keys.filter { it !in tokens }.forEach { token ->
             sessions.remove(token)?.let {
                 it.fetchJob?.cancel()
-                runCatching { it.controller.unregisterCallback(it.callback) }
+                try { it.controller.unregisterCallback(it.callback) } catch (_: Throwable) {}
             }
             owner.remove(token)
         }
@@ -143,7 +143,7 @@ class OnlineSource(
                         if (activeRun === run && sessions[token]?.controller === controller) {
                             run.destroyedTokens += token
                             sessions.remove(token)?.fetchJob?.cancel()
-                            runCatching { controller.unregisterCallback(this) }
+                            try { controller.unregisterCallback(this) } catch (_: Throwable) {}
                             owner.remove(token)
                         }
                     }

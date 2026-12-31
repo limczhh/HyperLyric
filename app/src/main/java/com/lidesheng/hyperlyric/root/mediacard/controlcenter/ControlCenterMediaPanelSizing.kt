@@ -126,8 +126,8 @@ internal class ControlCenterMediaPanelSizing(
         var height = headerHeight + headerMargins() + actualDeviceHeight + listTopMargin() + bottomMargin + content.paddingTop + content.paddingBottom
         containers.forEachIndexed { index, view ->
             val params = view.layoutParams ?: return@forEachIndexed
-            originals.getOrPut(view) {
-                Original(params.height, (params as? LinearLayout.LayoutParams)?.weight)
+            if (view !in originals) {
+                originals[view] = Original(params.height, (params as? LinearLayout.LayoutParams)?.weight)
             }
             if (index > 0) {
                 val child = containers[index - 1]

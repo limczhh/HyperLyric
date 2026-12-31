@@ -174,7 +174,7 @@ internal class ControlCenterMediaCustomActions(
         button.contentDescription = action.description
         button.tooltipText = action.description
         button.setOnClickListener {
-            runCatching { action.run.run() }
+            try { action.run.run() } catch (_: Throwable) {}
         }
         return button
     }
@@ -238,7 +238,7 @@ internal class ControlCenterMediaCustomActions(
     }
 
     private fun setInt(params: ViewGroup.LayoutParams, name: String, value: Int) {
-        runCatching { params.javaClass.getField(name).setInt(params, value) }
+        try { params.javaClass.getField(name).setInt(params, value) } catch (_: Throwable) {}
     }
 
     private fun copyDrawable(icon: Drawable): Drawable? = runCatching {

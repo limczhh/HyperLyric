@@ -307,17 +307,17 @@ internal object MediaCardSlotAppearanceApplier {
                     seekBar.thumbTintList = csl
                     val filter = PorterDuffColorFilter(fg, PorterDuff.Mode.SRC_IN)
                     ViewSlots.findFieldCached(seekBar.javaClass, "mPaint")?.let { f ->
-                        runCatching { (f.get(seekBar) as? Paint)?.colorFilter = filter }
+                        try { (f.get(seekBar) as? Paint)?.colorFilter = filter } catch (_: Throwable) {}
                     }
                     ViewSlots.findFieldCached(seekBar.javaClass, "mProgressDrawable")?.let { f ->
-                        runCatching { (f.get(seekBar) as? Drawable)?.colorFilter = filter }
+                        try { (f.get(seekBar) as? Drawable)?.colorFilter = filter } catch (_: Throwable) {}
                     }
                 }
                 resolvedBg?.let { bg ->
                     seekBar.progressBackgroundTintList = ColorStateList.valueOf(bg)
                     val filter = PorterDuffColorFilter(bg, PorterDuff.Mode.SRC_IN)
                     ViewSlots.findFieldCached(seekBar.javaClass, "mBackgroundDrawable")?.let { f ->
-                        runCatching { (f.get(seekBar) as? Drawable)?.colorFilter = filter }
+                        try { (f.get(seekBar) as? Drawable)?.colorFilter = filter } catch (_: Throwable) {}
                     }
                 }
             }
@@ -325,13 +325,13 @@ internal object MediaCardSlotAppearanceApplier {
             seekBar.setTag(MediaCardLayoutTags.CUSTOM_COLOR_OVERRIDE, null)
             seekBar.setTag(MediaCardLayoutTags.CUSTOM_SEEKBAR_COLOR_KEY, null)
             ViewSlots.findFieldCached(seekBar.javaClass, "mPaint")?.let { f ->
-                runCatching { (f.get(seekBar) as? Paint)?.colorFilter = null }
+                try { (f.get(seekBar) as? Paint)?.colorFilter = null } catch (_: Throwable) {}
             }
             ViewSlots.findFieldCached(seekBar.javaClass, "mProgressDrawable")?.let { f ->
-                runCatching { (f.get(seekBar) as? Drawable)?.colorFilter = null }
+                try { (f.get(seekBar) as? Drawable)?.colorFilter = null } catch (_: Throwable) {}
             }
             ViewSlots.findFieldCached(seekBar.javaClass, "mBackgroundDrawable")?.let { f ->
-                runCatching { (f.get(seekBar) as? Drawable)?.colorFilter = null }
+                try { (f.get(seekBar) as? Drawable)?.colorFilter = null } catch (_: Throwable) {}
             }
         }
 

@@ -172,8 +172,8 @@ internal class AlbumBlurTransition(
         }.getOrDefault(false)
 
         fun clear(view: View) {
-            runCatching { type.invoke(null, view, 0) }
-            runCatching { blur.invoke(null, view, 0, noBlend) }
+            try { type.invoke(null, view, 0) } catch (_: Throwable) {}
+            try { blur.invoke(null, view, 0, noBlend) } catch (_: Throwable) {}
         }
     }
 }

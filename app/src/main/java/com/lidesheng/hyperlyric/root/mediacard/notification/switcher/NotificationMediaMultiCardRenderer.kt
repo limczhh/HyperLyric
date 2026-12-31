@@ -2019,10 +2019,10 @@ internal class NotificationMediaMultiCardRenderer(
         while (current != null) {
             val field = runCatching { current.getDeclaredField(name) }.getOrNull()
             if (field != null) {
-                runCatching {
+                try {
                     field.isAccessible = true
                     field.set(target, value)
-                }
+                } catch (_: Throwable) {}
                 return
             }
             current = current.superclass

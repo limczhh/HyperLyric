@@ -172,7 +172,7 @@ internal object StatusBarTextColorHooker {
         backgroundToneChangedListener = null
         mainHandler.removeCallbacksAndMessages(null)
         backgroundToneDispatchScheduled.set(false)
-        runCatching { Choreographer.getInstance().removeFrameCallback(frameCallback) }
+        try { Choreographer.getInstance().removeFrameCallback(frameCallback) } catch (_: Throwable) {}
         frameScheduled.set(false)
         activeDispatcher = null
         receiver = null

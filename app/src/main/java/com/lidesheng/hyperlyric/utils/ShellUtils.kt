@@ -116,9 +116,9 @@ object ShellUtils {
                 }
             } finally {
                 process.destroy()
-                runCatching { process.outputStream.close() }
-                runCatching { process.inputStream.close() }
-                runCatching { process.errorStream.close() }
+                try { process.outputStream.close() } catch (_: Throwable) {}
+                try { process.inputStream.close() } catch (_: Throwable) {}
+                try { process.errorStream.close() } catch (_: Throwable) {}
                 process.destroyForcibly()
             }
         }

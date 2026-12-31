@@ -32,7 +32,7 @@ object AppUtils {
     @JvmStatic
     fun applyPredictiveBackGesture(context: Context, enabled: Boolean) {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-            runCatching {
+            try {
                 org.lsposed.hiddenapibypass.HiddenApiBypass.addHiddenApiExemptions(
                     "Landroid/content/pm/ApplicationInfo;->setEnableOnBackInvokedCallback"
                 )
@@ -45,7 +45,7 @@ object AppUtils {
                 if (context.applicationInfo !== context.applicationContext.applicationInfo) {
                     method.invoke(context.applicationInfo, enabled)
                 }
-            }
+            } catch (_: Throwable) {}
         }
     }
 }

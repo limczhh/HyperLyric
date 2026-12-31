@@ -129,19 +129,21 @@ internal class NotificationMediaHostApi private constructor(
      */
     fun refreshArtwork(controller: Any, mediaData: Any?) {
         if (mediaData == null) return
-        runCatching {
-            val holder = getHolder(controller) ?: return@runCatching
-            val context = readField(controller, "context") as? Context ?: return@runCatching
-            val appIcon = getMediaSourceIcon(mediaData, context)
-                ?: getApplicationIcon(mediaData, context)
-            val artworkIcon = readField(mediaData, "artwork") as? Icon
-            val artwork = artworkIcon?.loadDrawable(context) ?: appIcon
-            controllerAppIconDrawableField?.set(controller, appIcon)
-            controllerArtworkDrawableField?.set(controller, artwork)
-            holderAppIconField?.get(holder)?.let { it as? ImageView }
-                ?.setImageDrawable(appIcon)
-            getAlbumImage(holder).setImageDrawable(artwork)
-        }
+        try {
+            val holder = getHolder(controller)
+            val context = readField(controller, "context") as? Context
+            if (holder != null && context != null) {
+                val appIcon = getMediaSourceIcon(mediaData, context)
+                    ?: getApplicationIcon(mediaData, context)
+                val artworkIcon = readField(mediaData, "artwork") as? Icon
+                val artwork = artworkIcon?.loadDrawable(context) ?: appIcon
+                controllerAppIconDrawableField?.set(controller, appIcon)
+                controllerArtworkDrawableField?.set(controller, artwork)
+                holderAppIconField?.get(holder)?.let { it as? ImageView }
+                    ?.setImageDrawable(appIcon)
+                getAlbumImage(holder).setImageDrawable(artwork)
+            }
+        } catch (_: Throwable) {}
     }
 
     fun getActionButtons(holder: Any): List<ImageButton> {
@@ -183,16 +185,16 @@ internal class NotificationMediaHostApi private constructor(
 
         if (paddingChanged) paddingField.setInt(seekBar, 0)
         if (positionChanged) trackPosition[0] = 0f
-        runCatching {
-            val shader = seekBarRuntimeShaderField?.get(seekBar) ?: return@runCatching
-            val setFloatUniform = shader.javaClass.methods.find { method ->
+        try {
+            val shader = seekBarRuntimeShaderField?.get(seekBar)
+            val setFloatUniform = shader?.javaClass?.methods?.find { method ->
                 method.name == "setFloatUniform" &&
                         method.parameterCount == 2 &&
                         method.parameterTypes[0] == String::class.java &&
                         method.parameterTypes[1] == FloatArray::class.java
-            } ?: return@runCatching
-            setFloatUniform.invoke(shader, "uTrackPosition", trackPosition)
-        }
+            }
+            setFloatUniform?.invoke(shader, "uTrackPosition", trackPosition)
+        } catch (_: Throwable) {}
         seekBar.requestLayout()
         seekBar.invalidate()
     }

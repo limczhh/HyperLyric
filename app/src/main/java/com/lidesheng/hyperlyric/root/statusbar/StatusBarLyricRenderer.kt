@@ -436,7 +436,7 @@ internal object StatusBarLyricRenderer {
         val manager = keyguardManager
         val listener = keyguardStateListener
         if (manager != null && listener != null) {
-            runCatching { manager.removeKeyguardLockedStateListener(listener) }
+            try { manager.removeKeyguardLockedStateListener(listener) } catch (_: Throwable) {}
         }
         keyguardStateListener = null
         keyguardManager = null

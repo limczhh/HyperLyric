@@ -50,7 +50,7 @@ internal object LyricColorBindingCoordinator {
         val sourceToken = normalized.sessionToken
             ?: previous?.sessionToken?.takeIf { sameOwner }
         val ownerChanged = !sameOwner ||
-                (normalized.sessionToken != null && normalized.sessionToken != previous?.sessionToken)
+                (normalized.sessionToken != null && normalized.sessionToken != previous.sessionToken)
         sourceOwner = SourceOwner(sourceId, packageName, sourceToken)
 
         val cleared = ownerChanged && CoverColorHelper.endSession()

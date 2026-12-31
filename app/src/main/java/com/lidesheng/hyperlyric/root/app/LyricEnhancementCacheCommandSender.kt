@@ -145,7 +145,7 @@ internal class LyricEnhancementCacheCommandSender(
             )
         } finally {
             remotePreferences?.let { preferences ->
-                runCatching {
+                try {
                     if (
                         preferences.getString(
                             LyricEnhancementCacheCommand.OPERATION_REQUEST_KEY,
@@ -156,7 +156,7 @@ internal class LyricEnhancementCacheCommandSender(
                             .remove(LyricEnhancementCacheCommand.OPERATION_REQUEST_KEY)
                             .commit()
                     }
-                }
+                } catch (_: Throwable) {}
             }
             LyricEnhancementCacheResultChannel.clear(context, request.requestId)
         }

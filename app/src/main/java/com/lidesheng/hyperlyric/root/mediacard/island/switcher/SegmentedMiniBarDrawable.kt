@@ -80,7 +80,7 @@ internal class SegmentedMiniBarDrawable(private val native: Drawable) : Drawable
     override fun setTintMode(tintMode: PorterDuff.Mode?) = native.setTintMode(tintMode)
     override fun setTintBlendMode(blendMode: BlendMode?) = native.setTintBlendMode(blendMode)
     override fun mutate(): Drawable { native.mutate(); return this }
-    @Suppress("DEPRECATION")
+    @Deprecated("Deprecated in Java")
     override fun getOpacity(): Int = PixelFormat.TRANSLUCENT
     override fun invalidateDrawable(who: Drawable) = invalidateSelf()
     override fun scheduleDrawable(who: Drawable, what: Runnable, `when`: Long) = scheduleSelf(what, `when`)

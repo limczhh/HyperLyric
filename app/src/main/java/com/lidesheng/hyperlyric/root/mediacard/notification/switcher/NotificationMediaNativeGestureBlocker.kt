@@ -48,9 +48,9 @@ internal class NotificationMediaNativeGestureBlocker(
 
     fun release(view: View) {
         if (!parentInterceptDisallowed) return
-        runCatching {
+        try {
             view.parent?.requestDisallowInterceptTouchEvent(false)
-        }
+        } catch (_: Throwable) {}
         parentInterceptDisallowed = false
     }
 
@@ -61,10 +61,9 @@ internal class NotificationMediaNativeGestureBlocker(
      */
     fun releaseForNativeGesture() {
         if (!parentInterceptDisallowed) return
-        runCatching {
-            (headerParent() ?: return@runCatching)
-                .requestDisallowInterceptTouchEvent(false)
-        }
+        try {
+            headerParent()?.requestDisallowInterceptTouchEvent(false)
+        } catch (_: Throwable) {}
         parentInterceptDisallowed = false
     }
 
@@ -78,9 +77,9 @@ internal class NotificationMediaNativeGestureBlocker(
             // HorizontalScrollView cannot intercept its child on the MOVE.
             headerParent() ?: view.parent
         } ?: return
-        runCatching {
+        try {
             parent.requestDisallowInterceptTouchEvent(true)
             parentInterceptDisallowed = true
-        }
+        } catch (_: Throwable) {}
     }
 }

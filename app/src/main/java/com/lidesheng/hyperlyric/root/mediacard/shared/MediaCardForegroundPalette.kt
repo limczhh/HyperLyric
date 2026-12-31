@@ -178,7 +178,7 @@ internal object MediaCardForegroundPaletteResolver {
         names.forEach { name ->
             val id = resources.getIdentifier(name, "color", packageName)
             if (id != 0) {
-                runCatching { return getColor(id) }
+                try { return getColor(id) } catch (_: Throwable) {}
             }
         }
         return null

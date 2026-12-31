@@ -180,7 +180,7 @@ private fun LazyListScope.superIslandHelpSections(onOpenDownloadLink: (String) -
         ) {
             Column {
                 BasicComponent(
-                    title = "LyricInfo",
+                    title = stringResource(R.string.lyric_source_lyricinfo),
                     summary = stringResource(R.string.summary_help_source_lyricinfo)
                 )
                 FlowRow(

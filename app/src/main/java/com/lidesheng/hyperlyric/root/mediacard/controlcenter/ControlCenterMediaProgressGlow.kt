@@ -100,7 +100,7 @@ internal class ControlCenterMediaProgressGlow(
         } catch (_: Throwable) {
             if (fresh.parent === nativeParent) nativeParent.removeView(fresh)
             if (native.parent == null) nativeParent.addView(native, index.coerceIn(0, nativeParent.childCount))
-            runCatching { field.set(header, native) }
+            try { field.set(header, native) } catch (_: Throwable) {}
         }
     }
 
@@ -196,7 +196,7 @@ internal class ControlCenterMediaProgressGlow(
     private fun findField(type: Class<*>, name: String): Field? {
         var current: Class<*>? = type
         while (current != null) {
-            runCatching { return current.getDeclaredField(name) }
+            try { return current.getDeclaredField(name) } catch (_: Throwable) {}
             current = current.superclass
         }
         return null
