@@ -1,3 +1,6 @@
+// Copyright 2026, HyperLyric contributors
+// SPDX-License-Identifier: GPL-3.0-or-later
+
 package com.lidesheng.hyperlyric.root.island.hooks
 
 import com.lidesheng.hyperlyric.root.utils.HookLogger

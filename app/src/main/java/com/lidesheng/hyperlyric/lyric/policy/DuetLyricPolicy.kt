@@ -1,3 +1,6 @@
+// Copyright 2026, HyperLyric contributors
+// SPDX-License-Identifier: GPL-3.0-or-later
+
 @file:Suppress("unused")
 
 package com.lidesheng.hyperlyric.lyric.policy

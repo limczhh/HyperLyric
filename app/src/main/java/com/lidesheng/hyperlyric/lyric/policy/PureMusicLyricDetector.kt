@@ -1,3 +1,6 @@
+// Copyright 2026, HyperLyric contributors
+// SPDX-License-Identifier: GPL-3.0-or-later
+
 package com.lidesheng.hyperlyric.lyric.policy
 
 private val PURE_MUSIC_MARKER = "纯音乐请欣赏"

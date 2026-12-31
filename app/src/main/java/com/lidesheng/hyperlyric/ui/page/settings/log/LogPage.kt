@@ -1,3 +1,6 @@
+// Copyright 2026, HyperLyric contributors
+// SPDX-License-Identifier: GPL-3.0-or-later
+
 @file:OptIn(ExperimentalScrollBarApi::class)
 
 package com.lidesheng.hyperlyric.ui.page.settings.log

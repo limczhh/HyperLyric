@@ -1,3 +1,6 @@
+// Copyright 2026, HyperLyric contributors
+// SPDX-License-Identifier: GPL-3.0-or-later
+
 package com.lidesheng.hyperlyric.common.enhancement
 
 import com.lidesheng.hyperlyric.common.RootConstants

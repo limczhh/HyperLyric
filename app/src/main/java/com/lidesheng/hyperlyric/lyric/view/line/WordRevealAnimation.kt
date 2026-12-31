@@ -1,3 +1,6 @@
+// Copyright 2026, HyperLyric contributors
+// SPDX-License-Identifier: GPL-3.0-or-later
+
 package com.lidesheng.hyperlyric.lyric.view.line
 
 /** Each source word is revealed as one unit, without synthetic character timings. */
