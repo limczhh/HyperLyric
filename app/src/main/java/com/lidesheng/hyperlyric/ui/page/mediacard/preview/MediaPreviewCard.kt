@@ -132,6 +132,8 @@ fun MediaPreviewCard(
     showShadow: Boolean = true,
     coverStyle: Int = 0, // 0: default, 1: circle, 2: rotating circle, 3: hidden
     hideCoverSource: Boolean = false,
+    hideDeviceSwitch: Boolean = false,
+    hideCustomActions: Boolean = false,
     disableCoverFlip: Boolean = false,
     actionOrder: Int = 0,
     actionAlignLeft: Boolean = false,
@@ -407,6 +409,8 @@ fun MediaPreviewCard(
                 customLayoutSpec != null,
                 coverStyle,
                 hideCoverSource,
+                hideDeviceSwitch,
+                hideCustomActions,
                 actionAlignLeft,
                 actionOrder,
                 density.fontScale
@@ -419,6 +423,8 @@ fun MediaPreviewCard(
                         spec = activeSpec,
                         isCustomSpec = customLayoutSpec != null,
                         coverHidden = coverStyle == RootConstants.NOTIFICATION_MEDIA_COVER_STYLE_HIDDEN,
+                        hideDeviceSwitch = hideDeviceSwitch,
+                        hideCustomActions = hideCustomActions,
                         actionAlignLeft = actionAlignLeft,
                         actionOrder = actionOrder,
                         fontScale = density.fontScale,

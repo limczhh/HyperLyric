@@ -744,22 +744,31 @@ object IslandExpandedMediaAmbientFlowHooker {
         val isOneUi = spec.seamlessRole == MediaSeamlessRole.APP_IDENTITY
         val isMiui = spec.appName.visible
         val isColorOs = spec.seamlessRole == MediaSeamlessRole.APP_ICON
+        val managedLayout = MediaCardContainerLayoutEngine.shouldManageIsland(null)
+        val islandCfg = MediaCardRuntimeConfig.current.islandExpanded
         val directCoverStyle = if (!spec.albumArt.visible) {
             RootConstants.ISLAND_EXPANDED_MEDIA_COVER_STYLE_HIDDEN
         } else if (
-            !isCustom && coverStyle == RootConstants.ISLAND_EXPANDED_MEDIA_COVER_STYLE_HIDDEN
+            managedLayout &&
+            !isCustom &&
+            coverStyle == RootConstants.ISLAND_EXPANDED_MEDIA_COVER_STYLE_HIDDEN
         ) {
             RootConstants.ISLAND_EXPANDED_MEDIA_COVER_STYLE_DEFAULT
         } else {
             coverStyle
         }
         val hideCoverSource = hideCoverSource()
+        val directHideDevice = !managedLayout && islandCfg.hideDeviceSwitch
+        val directHideCustomActions = !managedLayout && islandCfg.hideCustomActions
         val playbackActive = api.isPlaying(binder)
         api.getHolders(binder).forEach { holder ->
             IslandExpandedMediaElementController.apply(
                 elements = api.getMediaElements(holder),
                 coverStyle = directCoverStyle,
                 hideCoverSource = hideCoverSource,
+                hideDeviceSwitch = directHideDevice,
+                hideCustomActions = directHideCustomActions,
+                keepAction4Slot = false,
                 playbackActive = playbackActive,
                 deferRotationMs = deferRotationMs,
                 rotationGroupKey = binder
@@ -953,11 +962,18 @@ object IslandExpandedMediaAmbientFlowHooker {
         val foregroundPalette = referenceHolder?.let { holder ->
             IslandExpandedMediaForegroundStyler.appliedPalette(holder)
         }
+        val fakeIslandCfg = MediaCardRuntimeConfig.current.islandExpanded
+        val fakeHideDevice = !fakeIslandCfg.hasCustomLayoutSpec && fakeIslandCfg.hideDeviceSwitch && !isColorOs && !isOneUi
+        val fakeHideCustomActions = !fakeIslandCfg.hasCustomLayoutSpec && fakeIslandCfg.hideCustomActions
+        val fakeKeepAction4 = isColorOs && !fakeIslandCfg.hideDeviceSwitch
         IslandExpandedMediaElementController.applyToFakeView(
             fakeExpandedView = fakeExpandedView,
             referenceElements = referenceElements,
             coverStyle = effectiveCoverStyle,
             hideCoverSource = hideCoverSource,
+            hideDeviceSwitch = fakeHideDevice,
+            hideCustomActions = fakeHideCustomActions,
+            keepAction4Slot = fakeKeepAction4,
         )
         if (isColorOs) {
             IslandExpandedMediaColorOsTimeController.applyToFakeView(

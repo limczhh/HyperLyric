@@ -54,6 +54,10 @@ fun LazyListScope.islandExpandedMediaElementSection(
     onHideCoverSourceChange: (Boolean) -> Unit,
     disableCoverFlip: Boolean,
     onDisableCoverFlipChange: (Boolean) -> Unit,
+    hideDeviceSwitch: Boolean,
+    onHideDeviceSwitchChange: (Boolean) -> Unit,
+    hideCustomActions: Boolean,
+    onHideCustomActionsChange: (Boolean) -> Unit,
     progressStyle: Int,
     onProgressStyleChange: (Int) -> Unit,
     progressHeadGlow: Boolean,
@@ -109,6 +113,26 @@ fun LazyListScope.islandExpandedMediaElementSection(
                     .padding(bottom = 12.dp)
                     .fillMaxWidth()
             ) {
+                SwitchPreference(
+                    modifier = Modifier.searchHighlightTarget("mci_hide_device"),
+                    title = stringResource(R.string.title_hide_media_device_switch),
+                    checked = hideDeviceSwitch,
+                    onCheckedChange = onHideDeviceSwitchChange
+                )
+                SwitchPreference(
+                    modifier = Modifier.searchHighlightTarget("mci_hide_actions"),
+                    title = stringResource(R.string.title_hide_media_custom_actions),
+                    checked = hideCustomActions,
+                    onCheckedChange = onHideCustomActionsChange
+                )
+            }
+
+            Card(
+                modifier = Modifier
+                    .padding(horizontal = 12.dp)
+                    .padding(bottom = 12.dp)
+                    .fillMaxWidth()
+            ) {
                 val progressStyleValues = listOf(
                     RootConstants.ISLAND_EXPANDED_MEDIA_PROGRESS_STYLE_DEFAULT,
                     RootConstants.ISLAND_EXPANDED_MEDIA_PROGRESS_STYLE_WAVE
@@ -133,7 +157,6 @@ fun LazyListScope.islandExpandedMediaElementSection(
                         SwitchPreference(
                             modifier = Modifier.searchHighlightTarget("mci_progress_glow"),
                             title = stringResource(R.string.title_media_progress_head_glow),
-                            summary = stringResource(R.string.summary_media_progress_head_glow),
                             checked = progressHeadGlow,
                             onCheckedChange = onProgressHeadGlowChange
                         )

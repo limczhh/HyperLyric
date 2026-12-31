@@ -136,6 +136,10 @@ object RootConstants {
         "key_hook_notification_media_cover_style"
     const val KEY_HOOK_NOTIFICATION_MEDIA_HIDE_COVER_SOURCE =
         "key_hook_notification_media_hide_cover_source"
+    const val KEY_HOOK_NOTIFICATION_MEDIA_HIDE_DEVICE_SWITCH =
+        "key_hook_notification_media_hide_device_switch"
+    const val KEY_HOOK_NOTIFICATION_MEDIA_HIDE_CUSTOM_ACTIONS =
+        "key_hook_notification_media_hide_custom_actions"
     const val KEY_HOOK_NOTIFICATION_MEDIA_HIDE_COVER_SHADOW =
         "key_hook_notification_media_hide_cover_shadow"
     const val KEY_HOOK_NOTIFICATION_MEDIA_DISABLE_COVER_FLIP =
@@ -166,6 +170,10 @@ object RootConstants {
         "key_hook_island_expanded_media_cover_style"
     const val KEY_HOOK_ISLAND_EXPANDED_MEDIA_HIDE_COVER_SOURCE =
         "key_hook_island_expanded_media_hide_cover_source"
+    const val KEY_HOOK_ISLAND_EXPANDED_MEDIA_HIDE_DEVICE_SWITCH =
+        "key_hook_island_expanded_media_hide_device_switch"
+    const val KEY_HOOK_ISLAND_EXPANDED_MEDIA_HIDE_CUSTOM_ACTIONS =
+        "key_hook_island_expanded_media_hide_custom_actions"
     const val KEY_HOOK_ISLAND_EXPANDED_MEDIA_DISABLE_COVER_FLIP =
         "key_hook_island_expanded_media_disable_cover_flip"
     const val KEY_HOOK_ISLAND_EXPANDED_MEDIA_PROGRESS_STYLE =
@@ -519,6 +527,8 @@ object RootConstants {
     const val DEFAULT_HOOK_NOTIFICATION_MEDIA_COVER_STYLE =
         NOTIFICATION_MEDIA_COVER_STYLE_DEFAULT
     const val DEFAULT_HOOK_NOTIFICATION_MEDIA_HIDE_COVER_SOURCE = false
+    const val DEFAULT_HOOK_NOTIFICATION_MEDIA_HIDE_DEVICE_SWITCH = false
+    const val DEFAULT_HOOK_NOTIFICATION_MEDIA_HIDE_CUSTOM_ACTIONS = false
     const val DEFAULT_HOOK_NOTIFICATION_MEDIA_HIDE_COVER_SHADOW = false
     const val DEFAULT_HOOK_NOTIFICATION_MEDIA_DISABLE_COVER_FLIP = false
     const val NOTIFICATION_MEDIA_PROGRESS_STYLE_DEFAULT = 0
@@ -557,6 +567,8 @@ object RootConstants {
     const val DEFAULT_HOOK_ISLAND_EXPANDED_MEDIA_COVER_STYLE =
         ISLAND_EXPANDED_MEDIA_COVER_STYLE_DEFAULT
     const val DEFAULT_HOOK_ISLAND_EXPANDED_MEDIA_HIDE_COVER_SOURCE = false
+    const val DEFAULT_HOOK_ISLAND_EXPANDED_MEDIA_HIDE_DEVICE_SWITCH = false
+    const val DEFAULT_HOOK_ISLAND_EXPANDED_MEDIA_HIDE_CUSTOM_ACTIONS = false
     const val DEFAULT_HOOK_ISLAND_EXPANDED_MEDIA_DISABLE_COVER_FLIP = false
     const val ISLAND_EXPANDED_MEDIA_PROGRESS_STYLE_DEFAULT = 0
     const val ISLAND_EXPANDED_MEDIA_PROGRESS_STYLE_WAVE = 1

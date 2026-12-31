@@ -65,6 +65,9 @@ internal class NotificationMediaHostApi private constructor(
     private val mediaDataAppNameField: Field?,
     private val mediaDataAppIconField: Field?,
     private val mediaDataUserIdField: Field?,
+    private val layoutContextField: Field?,
+    private val normalLayoutField: Field?,
+    private val normalAlbumLayoutField: Field?,
 ) {
     fun getHolder(controller: Any): Any? = holderField.get(controller)
 
@@ -119,6 +122,17 @@ internal class NotificationMediaHostApi private constructor(
     fun getAlbumView(holder: Any): View = albumViewField.get(holder) as View
 
     fun getAlbumImage(holder: Any): ImageView = albumImageField.get(holder) as ImageView
+
+    fun getAppIconView(holder: Any): View? = holderAppIconField?.get(holder) as? View
+
+    fun getLayoutContext(controller: Any): Context? =
+        layoutContextField?.let { runCatching { it.get(controller) as? Context }.getOrNull() }
+
+    fun getNormalLayout(controller: Any): Any? =
+        normalLayoutField?.let { runCatching { it.get(controller) }.getOrNull() }
+
+    fun getNormalAlbumLayout(controller: Any): Any? =
+        normalAlbumLayoutField?.let { runCatching { it.get(controller) }.getOrNull() }
 
     /**
      * HyperOS only refreshes the native artwork when the Icon changed. A
@@ -319,13 +333,34 @@ internal class NotificationMediaHostApi private constructor(
                 }
             }.getOrNull()
 
+            val layoutControllerClass = runCatching {
+                classLoader.loadClass(NotificationMediaHostClasses.LAYOUT_CONTROLLER)
+            }.getOrNull()
+            val loadLayout = layoutControllerClass?.let { cls ->
+                listOf("loadLayout\$1", "loadLayout").firstNotNullOfOrNull { name ->
+                    cls.declaredMethods.firstOrNull {
+                        it.name == name && it.parameterCount == 0
+                    }
+                }?.apply { isAccessible = true }
+            }
+            val layoutContextField = layoutControllerClass?.let { cls ->
+                runCatching { cls.getDeclaredField("context").apply { isAccessible = true } }.getOrNull()
+            }
+            val normalLayoutField = layoutControllerClass?.let { cls ->
+                runCatching { cls.getDeclaredField("normalLayout").apply { isAccessible = true } }.getOrNull()
+            }
+            val normalAlbumLayoutField = layoutControllerClass?.let { cls ->
+                runCatching { cls.getDeclaredField("normalAlbumLayout").apply { isAccessible = true } }.getOrNull()
+            }
+
             return NotificationMediaHostApi(
                 hookMethods = listOf(attach, bind, detach, setSeamless) + listOfNotNull(
                     onFullAodStateChanged,
                     updateForegroundColors,
                     semanticActionMethod,
                     commonActionMethod,
-                    setAnimateHeight
+                    setAnimateHeight,
+                    loadLayout
                 ),
                 holderField = viewControllerClass.getDeclaredField("holder").apply {
                     isAccessible = true
@@ -413,7 +448,10 @@ internal class NotificationMediaHostApi private constructor(
                     mediaDataClass.getDeclaredField("userId").apply {
                         isAccessible = true
                     }
-                }.getOrNull()
+                }.getOrNull(),
+                layoutContextField = layoutContextField,
+                normalLayoutField = normalLayoutField,
+                normalAlbumLayoutField = normalAlbumLayoutField
             )
         }
     }

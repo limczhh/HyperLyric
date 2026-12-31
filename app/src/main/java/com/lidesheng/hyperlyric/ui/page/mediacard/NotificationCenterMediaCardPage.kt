@@ -182,6 +182,22 @@ fun NotificationCenterMediaCardPage() {
             )
         )
     }
+    var hideNotificationDeviceSwitch by remember {
+        mutableStateOf(
+            prefs.getBoolean(
+                RootConstants.KEY_HOOK_NOTIFICATION_MEDIA_HIDE_DEVICE_SWITCH,
+                RootConstants.DEFAULT_HOOK_NOTIFICATION_MEDIA_HIDE_DEVICE_SWITCH
+            )
+        )
+    }
+    var hideNotificationCustomActions by remember {
+        mutableStateOf(
+            prefs.getBoolean(
+                RootConstants.KEY_HOOK_NOTIFICATION_MEDIA_HIDE_CUSTOM_ACTIONS,
+                RootConstants.DEFAULT_HOOK_NOTIFICATION_MEDIA_HIDE_CUSTOM_ACTIONS
+            )
+        )
+    }
     var hideNotificationCoverShadow by remember {
         mutableStateOf(
             prefs.getBoolean(
@@ -449,6 +465,8 @@ fun NotificationCenterMediaCardPage() {
                                     showShadow = !hideNotificationCoverShadow,
                                     coverStyle = notificationCoverStyle,
                                     hideCoverSource = hideNotificationCoverSource,
+                                    hideDeviceSwitch = hideNotificationDeviceSwitch,
+                                    hideCustomActions = hideNotificationCustomActions,
                                     disableCoverFlip = disableNotificationCoverFlip,
                                     actionOrder = notificationActionOrder,
                                     actionAlignLeft = notificationActionAlignLeft,
@@ -692,6 +710,34 @@ fun NotificationCenterMediaCardPage() {
                                     PrefsBridge.putBoolean(
                                         RootConstants.KEY_HOOK_NOTIFICATION_MEDIA_DISABLE_COVER_FLIP,
                                         disable
+                                    )
+                                },
+                                hideDeviceSwitch = hideNotificationDeviceSwitch,
+                                onHideDeviceSwitchChange = { hide ->
+                                    hideNotificationDeviceSwitch = hide
+                                    prefs.edit {
+                                        putBoolean(
+                                            RootConstants.KEY_HOOK_NOTIFICATION_MEDIA_HIDE_DEVICE_SWITCH,
+                                            hide
+                                        )
+                                    }
+                                    PrefsBridge.putBoolean(
+                                        RootConstants.KEY_HOOK_NOTIFICATION_MEDIA_HIDE_DEVICE_SWITCH,
+                                        hide
+                                    )
+                                },
+                                hideCustomActions = hideNotificationCustomActions,
+                                onHideCustomActionsChange = { hide ->
+                                    hideNotificationCustomActions = hide
+                                    prefs.edit {
+                                        putBoolean(
+                                            RootConstants.KEY_HOOK_NOTIFICATION_MEDIA_HIDE_CUSTOM_ACTIONS,
+                                            hide
+                                        )
+                                    }
+                                    PrefsBridge.putBoolean(
+                                        RootConstants.KEY_HOOK_NOTIFICATION_MEDIA_HIDE_CUSTOM_ACTIONS,
+                                        hide
                                     )
                                 },
                                 progressStyle = notificationProgressStyle,

@@ -936,4 +936,6 @@
     <string name="toast_media_xml_imported">XML layout imported</string>
     <string name="toast_media_xml_import_failed">No valid ConstraintSet XML found</string>
     <string name="tab_features">Features</string>
+    <string name="title_hide_media_device_switch">Hide device switch button</string>
+    <string name="title_hide_media_custom_actions">Hide custom action buttons</string>
 </resources>

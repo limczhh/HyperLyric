@@ -30,6 +30,8 @@ data class MediaCardLayoutRequest(
     val spec: MediaCardLayoutSpec,
     val isCustomSpec: Boolean = false,
     val coverHidden: Boolean = false,
+    val hideDeviceSwitch: Boolean = false,
+    val hideCustomActions: Boolean = false,
     val actionAlignLeft: Boolean = false,
     val actionOrder: Int = RootConstants.NOTIFICATION_MEDIA_ACTION_ORDER_DEFAULT,
     val fontScale: Float = 1.0f,
@@ -370,8 +372,36 @@ object MediaCardLayoutEngine {
             )
         }
 
-        // 按钮顺序与靠左排布仅作用于常规横排按钮预设（Pixel 属于独立拆分布局）
+        if (req.hideDeviceSwitch) {
+            if (next.seamlessRole == MediaSeamlessRole.DEVICE_SWITCH && next.seamless.visible) {
+                val seamlessRight = next.seamless.x + next.seamless.width
+                val titleNewW = (seamlessRight - next.title.x).coerceAtLeast(next.title.width)
+                val artistNewW = (seamlessRight - next.artist.x).coerceAtLeast(next.artist.width)
+                next = next.copy(
+                    seamless = next.seamless.copy(visible = false),
+                    title = next.title.copy(width = titleNewW),
+                    artist = next.artist.copy(width = artistNewW),
+                )
+            } else if (next.action4AsDeviceSwitch && next.action4.visible) {
+                next = next.copy(
+                    action4AsDeviceSwitch = false,
+                    action4 = next.action4.copy(visible = false),
+                )
+            }
+        }
+
+        // 按钮顺序、隐藏自定义动作与靠左排布仅作用于常规横排按钮预设（Pixel 属于独立拆分布局）
         if (next.id != "pixel") {
+            if (req.hideCustomActions) {
+                next = next.copy(
+                    action0 = next.action0.copy(visible = false),
+                    action4 = if (next.action4AsDeviceSwitch) {
+                        next.action4
+                    } else {
+                        next.action4.copy(visible = false)
+                    },
+                )
+            }
             val ordered = when (req.actionOrder) {
                 RootConstants.NOTIFICATION_MEDIA_ACTION_ORDER_CUSTOM_RIGHT -> listOf(1, 2, 3, 0, 4)
                 RootConstants.NOTIFICATION_MEDIA_ACTION_ORDER_PLAY_LEFT -> listOf(2, 1, 3, 0, 4)

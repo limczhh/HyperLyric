@@ -28,13 +28,18 @@ internal object IslandExpandedMediaElementController {
         elements: IslandExpandedMediaElements,
         coverStyle: Int,
         hideCoverSource: Boolean,
+        hideDeviceSwitch: Boolean = false,
+        hideCustomActions: Boolean = false,
+        keepAction4Slot: Boolean = false,
         playbackActive: Boolean,
         deferRotationMs: Long = 0L,
         rotationGroupKey: Any? = null
     ) {
         if (
             coverStyle == RootConstants.ISLAND_EXPANDED_MEDIA_COVER_STYLE_DEFAULT &&
-            !hideCoverSource
+            !hideCoverSource &&
+            !hideDeviceSwitch &&
+            !hideCustomActions
         ) {
             restore(elements)
             return
@@ -75,6 +80,8 @@ internal object IslandExpandedMediaElementController {
         }
 
         state.applyCoverSourceHidden(hideCoverSource)
+        state.applyDeviceSwitchHidden(hideDeviceSwitch)
+        state.applyCustomActionsHidden(hideCustomActions, keepAction4Slot)
     }
 
     fun restore(elements: IslandExpandedMediaElements) {
@@ -91,10 +98,15 @@ internal object IslandExpandedMediaElementController {
         referenceElements: IslandExpandedMediaElements,
         coverStyle: Int,
         hideCoverSource: Boolean,
+        hideDeviceSwitch: Boolean = false,
+        hideCustomActions: Boolean = false,
+        keepAction4Slot: Boolean = false,
     ) {
         if (
             coverStyle == RootConstants.ISLAND_EXPANDED_MEDIA_COVER_STYLE_DEFAULT &&
-            !hideCoverSource
+            !hideCoverSource &&
+            !hideDeviceSwitch &&
+            !hideCustomActions
         ) {
             return
         }
@@ -157,6 +169,19 @@ internal object IslandExpandedMediaElementController {
         if (hideCoverSource && coverSourceId != 0) {
             fakeExpandedView.findViewById<View>(coverSourceId)?.let { it.visibility = View.GONE }
         }
+        val deviceSwitchId = referenceElements.deviceSwitch.id
+        if (hideDeviceSwitch && deviceSwitchId != 0) {
+            fakeExpandedView.findViewById<View>(deviceSwitchId)?.let { it.visibility = View.GONE }
+        }
+        if (hideCustomActions) {
+            referenceElements.actionButtons.forEachIndexed { index, action ->
+                if (index == 4 && keepAction4Slot) return@forEachIndexed
+                if (index != 0 && index != 4) return@forEachIndexed
+                if (action.id != 0) {
+                    fakeExpandedView.findViewById<View>(action.id)?.visibility = View.INVISIBLE
+                }
+            }
+        }
     }
 
     private data class ElementState(
@@ -167,6 +192,8 @@ internal object IslandExpandedMediaElementController {
         val imageOutlineProvider: ViewOutlineProvider?,
         val imageClipToOutline: Boolean,
         var coverSourceVisibility: Int,
+        var deviceSwitchVisibility: Int,
+        val actionVisibilities: IntArray,
         val titleGoneStartMargin: Int,
         val artistGoneStartMargin: Int,
         val actionsGoneTopMargin: Int,
@@ -174,6 +201,8 @@ internal object IslandExpandedMediaElementController {
         var coverHidden: Boolean = false,
         var coverOutlined: Boolean = false,
         var coverSourceHidden: Boolean = false,
+        var deviceSwitchHidden: Boolean = false,
+        var customActionsHidden: Boolean = false,
     ) {
         fun applyCircle() {
             if (
@@ -268,9 +297,52 @@ internal object IslandExpandedMediaElementController {
             }
         }
 
+        fun applyDeviceSwitchHidden(hidden: Boolean) {
+            if (hidden) {
+                if (deviceSwitchHidden && elements.deviceSwitch.visibility == View.GONE) return
+                if (elements.deviceSwitch.visibility != View.GONE) {
+                    deviceSwitchVisibility = elements.deviceSwitch.visibility
+                }
+                elements.deviceSwitch.visibility = View.GONE
+                deviceSwitchHidden = true
+            } else if (deviceSwitchHidden) {
+                elements.deviceSwitch.visibility = deviceSwitchVisibility
+                deviceSwitchHidden = false
+            }
+        }
+
+        fun applyCustomActionsHidden(hidden: Boolean, keepAction4Slot: Boolean) {
+            if (hidden) {
+                elements.actionButtons.forEachIndexed { index, button ->
+                    if (index != 0 && index != 4) return@forEachIndexed
+                    if (index == 4 && keepAction4Slot) {
+                        if (customActionsHidden && button.visibility == View.INVISIBLE) {
+                            button.visibility = actionVisibilities.getOrElse(index) { View.VISIBLE }
+                        }
+                        return@forEachIndexed
+                    }
+                    if (!customActionsHidden && button.visibility != View.INVISIBLE) {
+                        if (index in actionVisibilities.indices) {
+                            actionVisibilities[index] = button.visibility
+                        }
+                    }
+                    button.visibility = View.INVISIBLE
+                }
+                customActionsHidden = true
+            } else if (customActionsHidden) {
+                elements.actionButtons.forEachIndexed { index, button ->
+                    if (index != 0 && index != 4) return@forEachIndexed
+                    button.visibility = actionVisibilities.getOrElse(index) { View.VISIBLE }
+                }
+                customActionsHidden = false
+            }
+        }
+
         fun restoreAll() {
             restoreCover()
             applyCoverSourceHidden(false)
+            applyDeviceSwitchHidden(false)
+            applyCustomActionsHidden(false, keepAction4Slot = false)
         }
 
         companion object {
@@ -283,6 +355,8 @@ internal object IslandExpandedMediaElementController {
                     imageOutlineProvider = elements.albumImage.outlineProvider,
                     imageClipToOutline = elements.albumImage.clipToOutline,
                     coverSourceVisibility = elements.coverSource.visibility,
+                    deviceSwitchVisibility = elements.deviceSwitch.visibility,
+                    actionVisibilities = elements.actionButtons.map { it.visibility }.toIntArray(),
                     titleGoneStartMargin = elements.title.getGoneMargin(
                         GONE_START_MARGIN_FIELD
                     ),

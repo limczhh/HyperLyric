@@ -56,6 +56,10 @@ fun LazyListScope.notificationCenterMediaElementSection(
     onHideCoverShadowChange: (Boolean) -> Unit,
     disableCoverFlip: Boolean,
     onDisableCoverFlipChange: (Boolean) -> Unit,
+    hideDeviceSwitch: Boolean,
+    onHideDeviceSwitchChange: (Boolean) -> Unit,
+    hideCustomActions: Boolean,
+    onHideCustomActionsChange: (Boolean) -> Unit,
     progressStyle: Int,
     onProgressStyleChange: (Int) -> Unit,
     progressHeadGlow: Boolean,
@@ -108,6 +112,26 @@ fun LazyListScope.notificationCenterMediaElementSection(
                     title = stringResource(R.string.title_disable_media_cover_flip),
                     checked = disableCoverFlip,
                     onCheckedChange = onDisableCoverFlipChange
+                )
+            }
+
+            Card(
+                modifier = Modifier
+                    .padding(horizontal = 12.dp)
+                    .padding(bottom = 12.dp)
+                    .fillMaxWidth()
+            ) {
+                SwitchPreference(
+                    modifier = Modifier.searchHighlightTarget("mcn_hide_device"),
+                    title = stringResource(R.string.title_hide_media_device_switch),
+                    checked = hideDeviceSwitch,
+                    onCheckedChange = onHideDeviceSwitchChange
+                )
+                SwitchPreference(
+                    modifier = Modifier.searchHighlightTarget("mcn_hide_actions"),
+                    title = stringResource(R.string.title_hide_media_custom_actions),
+                    checked = hideCustomActions,
+                    onCheckedChange = onHideCustomActionsChange
                 )
             }
 

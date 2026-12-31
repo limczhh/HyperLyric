@@ -112,6 +112,8 @@ internal object MediaCardRuntimeConfig {
         val progressHeadGlow: Boolean,
         val thumbStyle: Int,
         val hideCoverSource: Boolean,
+        val hideDeviceSwitch: Boolean,
+        val hideCustomActions: Boolean,
         val hideCoverShadow: Boolean,
         val disableCoverFlip: Boolean,
         val actionAlignLeft: Boolean,
@@ -155,6 +157,8 @@ internal object MediaCardRuntimeConfig {
                     RootConstants.DEFAULT_HOOK_NOTIFICATION_MEDIA_PROGRESS_HEAD_GLOW,
                 thumbStyle = RootConstants.DEFAULT_HOOK_NOTIFICATION_MEDIA_THUMB_STYLE,
                 hideCoverSource = RootConstants.DEFAULT_HOOK_NOTIFICATION_MEDIA_HIDE_COVER_SOURCE,
+                hideDeviceSwitch = RootConstants.DEFAULT_HOOK_NOTIFICATION_MEDIA_HIDE_DEVICE_SWITCH,
+                hideCustomActions = RootConstants.DEFAULT_HOOK_NOTIFICATION_MEDIA_HIDE_CUSTOM_ACTIONS,
                 hideCoverShadow =
                     RootConstants.DEFAULT_HOOK_NOTIFICATION_MEDIA_HIDE_COVER_SHADOW,
                 disableCoverFlip =
@@ -264,6 +268,14 @@ internal object MediaCardRuntimeConfig {
                     RootConstants.KEY_HOOK_NOTIFICATION_MEDIA_HIDE_COVER_SOURCE,
                     RootConstants.DEFAULT_HOOK_NOTIFICATION_MEDIA_HIDE_COVER_SOURCE
                 ),
+                hideDeviceSwitch = prefs.getBoolean(
+                    RootConstants.KEY_HOOK_NOTIFICATION_MEDIA_HIDE_DEVICE_SWITCH,
+                    RootConstants.DEFAULT_HOOK_NOTIFICATION_MEDIA_HIDE_DEVICE_SWITCH
+                ),
+                hideCustomActions = prefs.getBoolean(
+                    RootConstants.KEY_HOOK_NOTIFICATION_MEDIA_HIDE_CUSTOM_ACTIONS,
+                    RootConstants.DEFAULT_HOOK_NOTIFICATION_MEDIA_HIDE_CUSTOM_ACTIONS
+                ),
                 hideCoverShadow = prefs.getBoolean(
                     RootConstants.KEY_HOOK_NOTIFICATION_MEDIA_HIDE_COVER_SHADOW,
                     RootConstants.DEFAULT_HOOK_NOTIFICATION_MEDIA_HIDE_COVER_SHADOW
@@ -327,6 +339,8 @@ internal object MediaCardRuntimeConfig {
         val progressHeadGlow: Boolean,
         val thumbStyle: Int,
         val hideCoverSource: Boolean,
+        val hideDeviceSwitch: Boolean,
+        val hideCustomActions: Boolean,
         val disableCoverFlip: Boolean,
         val actionAlignLeft: Boolean,
         val actionOrder: Int,
@@ -371,6 +385,10 @@ internal object MediaCardRuntimeConfig {
                 thumbStyle = RootConstants.DEFAULT_HOOK_ISLAND_EXPANDED_MEDIA_THUMB_STYLE,
                 hideCoverSource =
                     RootConstants.DEFAULT_HOOK_ISLAND_EXPANDED_MEDIA_HIDE_COVER_SOURCE,
+                hideDeviceSwitch =
+                    RootConstants.DEFAULT_HOOK_ISLAND_EXPANDED_MEDIA_HIDE_DEVICE_SWITCH,
+                hideCustomActions =
+                    RootConstants.DEFAULT_HOOK_ISLAND_EXPANDED_MEDIA_HIDE_CUSTOM_ACTIONS,
                 disableCoverFlip =
                     RootConstants.DEFAULT_HOOK_ISLAND_EXPANDED_MEDIA_DISABLE_COVER_FLIP,
                 actionAlignLeft =
@@ -472,6 +490,14 @@ internal object MediaCardRuntimeConfig {
                 hideCoverSource = prefs.getBoolean(
                     RootConstants.KEY_HOOK_ISLAND_EXPANDED_MEDIA_HIDE_COVER_SOURCE,
                     RootConstants.DEFAULT_HOOK_ISLAND_EXPANDED_MEDIA_HIDE_COVER_SOURCE
+                ),
+                hideDeviceSwitch = prefs.getBoolean(
+                    RootConstants.KEY_HOOK_ISLAND_EXPANDED_MEDIA_HIDE_DEVICE_SWITCH,
+                    RootConstants.DEFAULT_HOOK_ISLAND_EXPANDED_MEDIA_HIDE_DEVICE_SWITCH
+                ),
+                hideCustomActions = prefs.getBoolean(
+                    RootConstants.KEY_HOOK_ISLAND_EXPANDED_MEDIA_HIDE_CUSTOM_ACTIONS,
+                    RootConstants.DEFAULT_HOOK_ISLAND_EXPANDED_MEDIA_HIDE_CUSTOM_ACTIONS
                 ),
                 disableCoverFlip = prefs.getBoolean(
                     RootConstants.KEY_HOOK_ISLAND_EXPANDED_MEDIA_DISABLE_COVER_FLIP,

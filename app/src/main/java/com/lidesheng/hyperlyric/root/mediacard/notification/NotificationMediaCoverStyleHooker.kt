@@ -16,6 +16,8 @@ import com.lidesheng.hyperlyric.root.HookRuntimeContext
 import com.lidesheng.hyperlyric.root.mediacard.MediaCardRuntimeConfig
 import com.lidesheng.hyperlyric.root.mediacard.MediaCoverRotationController
 import com.lidesheng.hyperlyric.root.mediacard.engine.MediaCardContainerLayoutEngine
+import com.lidesheng.hyperlyric.root.mediacard.engine.MediaCardHeightHooks
+import com.lidesheng.hyperlyric.root.mediacard.engine.NativeMediaConstraintPatcher
 import com.lidesheng.hyperlyric.root.mediacard.notification.aod.NotificationMediaFullAodAnimatedHeightHook
 import com.lidesheng.hyperlyric.root.mediacard.notification.aod.NotificationMediaFullAodHook
 import com.lidesheng.hyperlyric.root.mediacard.notification.background.NotificationMediaBackgroundController
@@ -136,6 +138,9 @@ object NotificationMediaCoverStyleHooker {
                         method.parameterCount == 1 &&
                         method.parameterTypes[0] == Int::class.javaPrimitiveType
 
+            NotificationMediaHostClasses.LAYOUT_CONTROLLER ->
+                method.name in listOf("loadLayout\$1", "loadLayout") && method.parameterCount == 0
+
             else -> false
         }
     }
@@ -167,6 +172,7 @@ object NotificationMediaCoverStyleHooker {
                 NotificationMediaFullAodAnimatedHeightHook(
                     keepExpanded = ::shouldKeepExpandedInFullAod
                 )
+            NotificationMediaHostClasses.LAYOUT_CONTROLLER -> LayoutLoadHook()
             else -> null
         }
     }
@@ -193,6 +199,9 @@ object NotificationMediaCoverStyleHooker {
                 "attach", "bindMediaData" ->
                     managedLayout ||
                             config.coverStyle != RootConstants.NOTIFICATION_MEDIA_COVER_STYLE_DEFAULT ||
+                            config.hideCoverSource ||
+                            config.hideDeviceSwitch ||
+                            config.hideCustomActions ||
                             config.layoutStyle != RootConstants.NOTIFICATION_MEDIA_LAYOUT_STYLE_SYSTEM
                 "detach" ->
                     hasAccessoryCapability ||
@@ -224,12 +233,57 @@ object NotificationMediaCoverStyleHooker {
             NotificationMediaHostClasses.ACTION_BUTTON_UTILS ->
                 managedLayout ||
                     MediaCardContainerLayoutEngine.shouldManageIsland(null) ||
+                    config.hideCustomActions ||
                     config.layoutStyle == RootConstants.NOTIFICATION_MEDIA_LAYOUT_STYLE_ONEUI ||
                     config.layoutStyle == RootConstants.NOTIFICATION_MEDIA_LAYOUT_STYLE_MIUI ||
                     config.layoutStyle == RootConstants.NOTIFICATION_MEDIA_LAYOUT_STYLE_PIXEL
             NotificationMediaHostClasses.MEDIA_HEADER_VIEW ->
                 managedLayout || runtimeConfig.alwaysOnDisplay.hasCustomLayoutSpec || shouldKeepExpandedInFullAod()
+            NotificationMediaHostClasses.LAYOUT_CONTROLLER ->
+                needsNativeDefaultPatch(config)
             else -> false
+        }
+    }
+
+    internal fun needsNativeDefaultPatch(config: MediaCardRuntimeConfig.Notification): Boolean {
+        if (
+            config.hasCustomLayoutSpec ||
+            config.layoutStyle != RootConstants.NOTIFICATION_MEDIA_LAYOUT_STYLE_SYSTEM
+        ) {
+            return false
+        }
+        return config.coverStyle == RootConstants.NOTIFICATION_MEDIA_COVER_STYLE_HIDDEN ||
+            config.hideCoverSource ||
+            config.hideDeviceSwitch ||
+            config.hideCustomActions ||
+            config.actionAlignLeft ||
+            config.actionOrder != RootConstants.NOTIFICATION_MEDIA_ACTION_ORDER_DEFAULT
+    }
+
+    private class LayoutLoadHook : Hooker {
+        override fun intercept(chain: Chain): Any? {
+            val result = chain.proceed()
+            if (!runtimeConfig.enabled) return result
+            val config = runtimeConfig.notification
+            if (!needsNativeDefaultPatch(config)) return result
+            val controller = chain.thisObject ?: return result
+            runCatching {
+                val api = resolveApi(controller.javaClass.classLoader) ?: return@runCatching
+                val normalLayout = api.getNormalLayout(controller) ?: return@runCatching
+                val context = api.getLayoutContext(controller) ?: return@runCatching
+                NativeMediaConstraintPatcher.patchConstraintSet(
+                    normalLayout = normalLayout,
+                    normalAlbumLayout = api.getNormalAlbumLayout(controller),
+                    context = context,
+                    coverHidden = config.coverStyle == RootConstants.NOTIFICATION_MEDIA_COVER_STYLE_HIDDEN,
+                    hideCoverSource = config.hideCoverSource,
+                    hideDeviceSwitch = config.hideDeviceSwitch,
+                    hideCustomActions = config.hideCustomActions,
+                    actionAlignLeft = config.actionAlignLeft,
+                    actionOrder = config.actionOrder,
+                )
+            }.onFailure { HookLogger.e(TAG, "应用通知中心默认布局原生补丁失败", it) }
+            return result
         }
     }
 
@@ -317,13 +371,22 @@ object NotificationMediaCoverStyleHooker {
             val result = chain.proceed()
             if (!shouldApplyActionButtonStyle()) return result
             (chain.args.firstOrNull() as? ImageButton)?.let { button ->
+                val parent = button.parent as? View
+                val isIslandButton =
+                    parent?.javaClass?.name == MediaCardHeightHooks.PLAYER_ISLAND_CLASS
+                if (isIslandButton) {
+                    if (MediaCardContainerLayoutEngine.isManagedPlayer(parent)) {
+                        MediaCardContainerLayoutEngine.applyActionIconScaleIfManaged(button)
+                    }
+                    return@let
+                }
                 when {
                     button.isColorOsDeviceSwitch() -> {
                         applyColorOsDeviceSwitchForButton(button)
                         MediaCardContainerLayoutEngine.applyActionIconScaleIfManaged(button)
                     }
 
-                    MediaCardContainerLayoutEngine.isManagedPlayer(button.parent as? View) -> {
+                    MediaCardContainerLayoutEngine.isManagedPlayer(parent) -> {
                         MediaCardContainerLayoutEngine.applyActionIconScaleIfManaged(button)
                     }
 
@@ -341,6 +404,10 @@ object NotificationMediaCoverStyleHooker {
                             RootConstants.NOTIFICATION_MEDIA_LAYOUT_STYLE_PIXEL -> {
                         NotificationMediaPixelStyle.applyActionButton(button)
                     }
+
+                    runtimeConfig.notification.hideCustomActions -> {
+                        applyCustomActionVisibility(button)
+                    }
                 }
             }
             return result
@@ -351,9 +418,17 @@ object NotificationMediaCoverStyleHooker {
         val config = runtimeConfig.notification
         return MediaCardContainerLayoutEngine.shouldManageNotification() ||
                 MediaCardContainerLayoutEngine.shouldManageIsland(null) ||
+                config.hideCustomActions ||
                 config.layoutStyle == RootConstants.NOTIFICATION_MEDIA_LAYOUT_STYLE_ONEUI ||
                 config.layoutStyle == RootConstants.NOTIFICATION_MEDIA_LAYOUT_STYLE_MIUI ||
                 config.layoutStyle == RootConstants.NOTIFICATION_MEDIA_LAYOUT_STYLE_PIXEL
+    }
+
+    private fun applyCustomActionVisibility(button: ImageButton) {
+        val entryName = runCatching { button.resources.getResourceEntryName(button.id) }.getOrNull()
+        if (entryName == "action0" || entryName == "action4") {
+            button.visibility = View.INVISIBLE
+        }
     }
 
     private fun applyStyle(controller: Any, mediaData: Any?) {
@@ -435,7 +510,26 @@ object NotificationMediaCoverStyleHooker {
 
             RootConstants.NOTIFICATION_MEDIA_COVER_STYLE_HIDDEN -> {
                 MediaCoverRotationController.detach(albumImage)
+                if (!managedLayout && player != null) {
+                    NativeMediaConstraintPatcher.applyHiddenCoverGoneMarginsToViews(
+                        player = player,
+                        albumView = albumView,
+                        title = api.getTitleText(holder),
+                        artist = api.getArtistText(holder),
+                    )
+                }
                 albumView.visibility = View.GONE
+            }
+        }
+        if (!managedLayout) {
+            if (config.hideCoverSource) {
+                api.getAppIconView(holder)?.visibility = View.GONE
+            }
+            if (config.hideDeviceSwitch) {
+                api.getSeamlessContainer(holder)?.visibility = View.GONE
+            }
+            if (config.hideCustomActions) {
+                api.getActionButtons(holder).forEach(::applyCustomActionVisibility)
             }
         }
     }

@@ -204,6 +204,22 @@ fun IslandExpandedMediaCardPage() {
             )
         )
     }
+    var hideIslandExpandedDeviceSwitch by remember {
+        mutableStateOf(
+            prefs.getBoolean(
+                RootConstants.KEY_HOOK_ISLAND_EXPANDED_MEDIA_HIDE_DEVICE_SWITCH,
+                RootConstants.DEFAULT_HOOK_ISLAND_EXPANDED_MEDIA_HIDE_DEVICE_SWITCH
+            )
+        )
+    }
+    var hideIslandExpandedCustomActions by remember {
+        mutableStateOf(
+            prefs.getBoolean(
+                RootConstants.KEY_HOOK_ISLAND_EXPANDED_MEDIA_HIDE_CUSTOM_ACTIONS,
+                RootConstants.DEFAULT_HOOK_ISLAND_EXPANDED_MEDIA_HIDE_CUSTOM_ACTIONS
+            )
+        )
+    }
     var disableIslandExpandedCoverFlip by remember {
         mutableStateOf(
             prefs.getBoolean(
@@ -444,6 +460,8 @@ fun IslandExpandedMediaCardPage() {
                                     showShadow = false,
                                     coverStyle = islandExpandedCoverStyle,
                                     hideCoverSource = hideIslandExpandedCoverSource,
+                                    hideDeviceSwitch = hideIslandExpandedDeviceSwitch,
+                                    hideCustomActions = hideIslandExpandedCustomActions,
                                     disableCoverFlip = disableIslandExpandedCoverFlip,
                                     actionOrder = islandExpandedActionOrder,
                                     actionAlignLeft = islandExpandedActionAlignLeft,
@@ -673,6 +691,34 @@ fun IslandExpandedMediaCardPage() {
                                     PrefsBridge.putBoolean(
                                         RootConstants.KEY_HOOK_ISLAND_EXPANDED_MEDIA_DISABLE_COVER_FLIP,
                                         disable
+                                    )
+                                },
+                                hideDeviceSwitch = hideIslandExpandedDeviceSwitch,
+                                onHideDeviceSwitchChange = { hide ->
+                                    hideIslandExpandedDeviceSwitch = hide
+                                    prefs.edit {
+                                        putBoolean(
+                                            RootConstants.KEY_HOOK_ISLAND_EXPANDED_MEDIA_HIDE_DEVICE_SWITCH,
+                                            hide
+                                        )
+                                    }
+                                    PrefsBridge.putBoolean(
+                                        RootConstants.KEY_HOOK_ISLAND_EXPANDED_MEDIA_HIDE_DEVICE_SWITCH,
+                                        hide
+                                    )
+                                },
+                                hideCustomActions = hideIslandExpandedCustomActions,
+                                onHideCustomActionsChange = { hide ->
+                                    hideIslandExpandedCustomActions = hide
+                                    prefs.edit {
+                                        putBoolean(
+                                            RootConstants.KEY_HOOK_ISLAND_EXPANDED_MEDIA_HIDE_CUSTOM_ACTIONS,
+                                            hide
+                                        )
+                                    }
+                                    PrefsBridge.putBoolean(
+                                        RootConstants.KEY_HOOK_ISLAND_EXPANDED_MEDIA_HIDE_CUSTOM_ACTIONS,
+                                        hide
                                     )
                                 },
                                 progressStyle = islandExpandedProgressStyle,

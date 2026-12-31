@@ -141,7 +141,7 @@ internal object MediaCardContainerLayoutEngine {
 
     fun attachNotificationPlayer(player: ViewGroup) {
         if (!shouldManageNotification()) return
-        ensureBinding(player, MediaCardHost.NOTIFICATION)
+        val binding = ensureBinding(player, MediaCardHost.NOTIFICATION)
         val lp = player.layoutParams
         if (lp != null && player.getTag(MediaCardLayoutTags.ORIGINAL_PLAYER_HEIGHT) == null) {
             player.setTag(MediaCardLayoutTags.ORIGINAL_PLAYER_HEIGHT, lp.height)
@@ -156,7 +156,9 @@ internal object MediaCardContainerLayoutEngine {
                 }
             }
         }
-        player.requestLayout()
+        if (isActivelyManaged(player, binding)) {
+            player.requestLayout()
+        }
     }
 
     fun attachIslandPlayer(player: ViewGroup) {
@@ -180,7 +182,7 @@ internal object MediaCardContainerLayoutEngine {
         val prev = player.getTag(MediaCardLayoutTags.CARD_IN_FULL_AOD) as? Boolean
         if (prev == inFullAod) return
         player.setTag(MediaCardLayoutTags.CARD_IN_FULL_AOD, inFullAod)
-        if (!isManagedPlayer(player)) return
+        if (player.getTag(MediaCardLayoutTags.HOST_BINDING) !is HostBinding) return
 
         val lp = player.layoutParams
         if (lp != null) {
@@ -206,12 +208,16 @@ internal object MediaCardContainerLayoutEngine {
         onNativeForegroundColorsUpdated(container, backgroundIsDark)
     }
 
-    fun isManagedPlayer(view: View?): Boolean =
-        view?.getTag(MediaCardLayoutTags.HOST_BINDING) is HostBinding
+    fun isManagedPlayer(view: View?): Boolean {
+        val container = view as? ViewGroup ?: return false
+        val binding = container.getTag(MediaCardLayoutTags.HOST_BINDING) as? HostBinding ?: return false
+        return isActivelyManaged(container, binding)
+    }
 
     fun currentActionIconScale(button: View): Float? {
         val parent = button.parent as? ViewGroup ?: return null
         val binding = parent.getTag(MediaCardLayoutTags.HOST_BINDING) as? HostBinding ?: return null
+        if (!isActivelyManaged(parent, binding)) return null
         val plan = binding.lastPlan ?: return null
         val slots = binding.slots ?: return null
         val index = slots.actions.indexOfFirst { it === button }
@@ -223,47 +229,48 @@ internal object MediaCardContainerLayoutEngine {
         MediaCardSlotAppearanceApplier.applyActionButtonScale(button, scale)
     }
 
-    fun shouldManageNotification(): Boolean {
+    fun shouldManageNotificationNormal(): Boolean {
         val config = MediaCardRuntimeConfig.current.notification
-        val aod = MediaCardRuntimeConfig.current.alwaysOnDisplay
         return config.hasCustomLayoutSpec ||
-            aod.hasCustomLayoutSpec ||
-            config.layoutStyle != RootConstants.NOTIFICATION_MEDIA_LAYOUT_STYLE_SYSTEM ||
-            config.coverStyle == RootConstants.NOTIFICATION_MEDIA_COVER_STYLE_HIDDEN ||
-            config.hideCoverSource ||
-            config.actionAlignLeft ||
-            config.actionOrder != RootConstants.NOTIFICATION_MEDIA_ACTION_ORDER_DEFAULT
+            config.layoutStyle != RootConstants.NOTIFICATION_MEDIA_LAYOUT_STYLE_SYSTEM
+    }
+
+    fun shouldManageNotification(): Boolean {
+        return shouldManageNotificationNormal() ||
+            MediaCardRuntimeConfig.current.alwaysOnDisplay.hasCustomLayoutSpec
     }
 
     fun shouldManageIsland(view: View? = null): Boolean {
         val config = MediaCardRuntimeConfig.current.islandExpanded
-        if (
-            config.hasCustomLayoutSpec ||
-            config.layoutStyle != RootConstants.ISLAND_EXPANDED_MEDIA_LAYOUT_STYLE_SYSTEM ||
-            config.coverStyle == RootConstants.ISLAND_EXPANDED_MEDIA_COVER_STYLE_HIDDEN ||
-            config.hideCoverSource ||
-            config.actionAlignLeft ||
-            config.actionOrder != RootConstants.ISLAND_EXPANDED_MEDIA_ACTION_ORDER_DEFAULT
-        ) {
-            return true
-        }
-        return view != null && hasIslandDensityMismatch(view)
+        return config.hasCustomLayoutSpec ||
+            config.layoutStyle != RootConstants.ISLAND_EXPANDED_MEDIA_LAYOUT_STYLE_SYSTEM
     }
+
+    internal fun shouldInstallEngineForCurrentConfig(): Boolean =
+        shouldManageNotification() || shouldManageIsland(null)
 
     private fun shouldInstallEngine(classLoader: ClassLoader): Boolean {
-        val islandCls = runCatching {
+        if (!shouldInstallEngineForCurrentConfig()) {
+            cachedPlayerIslandClass = null
+            return false
+        }
+        cachedPlayerIslandClass = runCatching {
             classLoader.loadClass(MediaCardHeightHooks.PLAYER_ISLAND_CLASS)
         }.getOrNull()
-        cachedPlayerIslandClass = islandCls
-        if (shouldManageNotification()) return true
-        if (shouldManageIsland(null)) return true
-        return islandCls != null
+        return true
     }
 
-    private fun hasIslandDensityMismatch(view: View): Boolean {
-        val uiDensity = view.resources.displayMetrics.density
-        val pluginDensity = MediaCardHeightHooks.readPluginDensity(view.javaClass.classLoader) ?: return false
-        return abs(uiDensity - pluginDensity) > 0.04f
+    private fun isActivelyManaged(container: ViewGroup, binding: HostBinding): Boolean {
+        if (binding.host == MediaCardHost.ISLAND_EXPANDED) {
+            return shouldManageIsland(container)
+        }
+        val inFullAod = (container.getTag(MediaCardLayoutTags.CARD_IN_FULL_AOD) as? Boolean) == true
+        return if (inFullAod) {
+            MediaCardRuntimeConfig.current.alwaysOnDisplay.hasCustomLayoutSpec ||
+                shouldManageNotificationNormal()
+        } else {
+            shouldManageNotificationNormal()
+        }
     }
 
     private fun ensureBinding(player: ViewGroup, host: MediaCardHost): HostBinding {
@@ -287,6 +294,7 @@ internal object MediaCardContainerLayoutEngine {
         override fun intercept(chain: Chain): Any? {
             val container = chain.thisObject as? ViewGroup ?: return chain.proceed()
             val binding = resolveBinding(container) ?: return chain.proceed()
+            if (!isActivelyManaged(container, binding)) return chain.proceed()
             val widthSpec = chain.args.getOrNull(0) as? Int ?: return chain.proceed()
             val heightSpec = chain.args.getOrNull(1) as? Int ?: return chain.proceed()
 
@@ -305,6 +313,7 @@ internal object MediaCardContainerLayoutEngine {
             val container = chain.thisObject as? ViewGroup ?: return chain.proceed()
             val binding = container.getTag(MediaCardLayoutTags.HOST_BINDING) as? HostBinding
                 ?: return chain.proceed()
+            if (!isActivelyManaged(container, binding)) return chain.proceed()
 
             val handled = runCatching {
                 performLayout(container, binding)
@@ -522,6 +531,8 @@ internal object MediaCardContainerLayoutEngine {
                 spec = cfg.effectiveLayoutSpec,
                 isCustomSpec = cfg.hasCustomLayoutSpec,
                 coverHidden = cfg.coverStyle == RootConstants.ISLAND_EXPANDED_MEDIA_COVER_STYLE_HIDDEN,
+                hideDeviceSwitch = cfg.hideDeviceSwitch,
+                hideCustomActions = cfg.hideCustomActions,
                 actionAlignLeft = cfg.actionAlignLeft,
                 actionOrder = cfg.actionOrder,
                 fontScale = fontScale,
@@ -551,6 +562,8 @@ internal object MediaCardContainerLayoutEngine {
                 spec = resolvedSpec,
                 isCustomSpec = (inFullAod && aod.customLayoutSpec != null) || cfg.hasCustomLayoutSpec,
                 coverHidden = cfg.coverStyle == RootConstants.NOTIFICATION_MEDIA_COVER_STYLE_HIDDEN,
+                hideDeviceSwitch = cfg.hideDeviceSwitch,
+                hideCustomActions = cfg.hideCustomActions,
                 actionAlignLeft = cfg.actionAlignLeft,
                 actionOrder = cfg.actionOrder,
                 fontScale = fontScale,

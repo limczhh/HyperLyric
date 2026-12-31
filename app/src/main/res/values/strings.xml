@@ -947,4 +947,6 @@
     <string name="toast_media_xml_imported">已导入 XML 布局</string>
     <string name="toast_media_xml_import_failed">未能解析有效的 ConstraintSet XML</string>
     <string name="tab_features">功能</string>
+    <string name="title_hide_media_device_switch">隐藏设备切换按钮</string>
+    <string name="title_hide_media_custom_actions">隐藏自定义动作按钮</string>
 </resources>
