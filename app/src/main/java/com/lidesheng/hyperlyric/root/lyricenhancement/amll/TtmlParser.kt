@@ -19,6 +19,9 @@ import java.util.Locale
  * 解析 W3C TTML + Apple Music SMPTE 风格 span 时间轴，输出 [RichLyricLine] 列表。
  * 支持：
  * - `<p>` 行级 begin/end 与 `<span>` 逐字 begin/end
+ * - `tts:ruby="container"` 注音词解析为单个主词：文本取 `tts:ruby="base"`，
+ *   时间优先取 container 自身 begin/end，否则取内部 `tts:ruby="text"` 的最早 begin 与最晚 end，
+ *   无时间轴时回退为无时间文本且只保留 base；主行与 x-bg 内均适用
  * - span 之间的空白文本节点保留为单词分隔符（英文歌词），含换行的格式化空白忽略
  * - `ttm:agent` 对唱标记 → metadata["amll:agent"]（渲染层不区分，仅元数据保留）
  * - `ttm:role="x-bg"` 背景人声 → secondary/secondaryWords（优先级高于翻译/罗马音）；
@@ -67,6 +70,11 @@ internal class TtmlParser {
         private const val ROLE_BG = "x-bg"
         private const val ROLE_TRANSLATION = "x-translation"
         private const val ROLE_ROMAN = "x-roman"
+        private const val RUBY_ATTR = "ruby"
+        private const val RUBY_CONTAINER = "container"
+        private const val RUBY_BASE = "base"
+        private const val RUBY_TEXT_CONTAINER = "textContainer"
+        private const val RUBY_TEXT = "text"
 
         const val METADATA_KEY_AGENT = "amll:agent"
         private const val DEFAULT_AGENT_ID = "v1"
@@ -398,6 +406,10 @@ internal class TtmlParser {
             }
 
             else -> {
+                if (isRubyContainer(parser)) {
+                    parseRubyIntoMain(parser, paragraph, begin, end)
+                    return
+                }
                 val text = readTextUntilEnd(parser, TAG_SPAN)
                 if (begin >= 0) {
                     paragraph.mainWords.add(
@@ -489,6 +501,10 @@ internal class TtmlParser {
         }
         val begin = parseTimeAttr(parser, "begin")
         val end = parseTimeAttr(parser, "end")
+        if (isRubyContainer(parser)) {
+            parseRubyIntoBg(parser, paragraph, begin, end)
+            return
+        }
         val text = readTextUntilEnd(parser, TAG_SPAN)
         if (begin >= 0) {
             addBgWord(paragraph, begin, end, paragraph.consumeBgPendingSpace(text))
@@ -497,6 +513,145 @@ internal class TtmlParser {
         } else if (text.isNotEmpty()) {
             paragraph.bgPendingSpace = true
         }
+    }
+
+    private class RubyToken(val text: String, val begin: Long, val end: Long)
+
+    private fun isRubyContainer(parser: XmlPullParser): Boolean =
+        attrValue(parser, RUBY_ATTR) == RUBY_CONTAINER
+
+    private fun parseRubyIntoMain(
+        parser: XmlPullParser,
+        paragraph: ParsedParagraph,
+        outerBegin: Long,
+        outerEnd: Long
+    ) {
+        val token = parseRubyToken(parser, outerBegin, outerEnd) ?: return
+        if (token.begin >= 0 && token.text.isNotBlank()) {
+            paragraph.mainWords.add(
+                buildWord(token.begin, token.end, paragraph.consumePendingSpace(token.text.trim()))
+            )
+        } else if (token.text.isNotBlank()) {
+            paragraph.appendMainExtra(token.text.trim())
+        } else if (token.text.isNotEmpty()) {
+            paragraph.pendingSpace = true
+        }
+    }
+
+    private fun parseRubyIntoBg(
+        parser: XmlPullParser,
+        paragraph: ParsedParagraph,
+        outerBegin: Long,
+        outerEnd: Long
+    ) {
+        val token = parseRubyToken(parser, outerBegin, outerEnd) ?: return
+        if (token.begin >= 0 && token.text.isNotBlank()) {
+            addBgWord(
+                paragraph,
+                token.begin,
+                token.end,
+                paragraph.consumeBgPendingSpace(token.text.trim())
+            )
+        } else if (token.text.isNotBlank()) {
+            paragraph.appendBgExtra(token.text.trim())
+        } else if (token.text.isNotEmpty()) {
+            paragraph.bgPendingSpace = true
+        }
+    }
+
+    /**
+     * 解析 tts:ruby="container"（调用时位于其 START_TAG，返回时位于其 END_TAG）。
+     * 只收集 tts:ruby="base" 作为词文本，注音 tts:ruby="text" 的文本不进入正文，
+     * 其 begin/end 仅在 container 自身无时间轴时用于确定该词的时间区间。
+     */
+    private fun parseRubyToken(
+        parser: XmlPullParser,
+        outerBegin: Long,
+        outerEnd: Long
+    ): RubyToken? {
+        val containerDepth = parser.depth
+        val baseText = StringBuilder()
+        var sawBase = false
+        var rubyBegin = -1L
+        var rubyEnd = -1L
+
+        var eventType = parser.next()
+        while (eventType != XmlPullParser.END_DOCUMENT) {
+            when (eventType) {
+                XmlPullParser.START_TAG -> {
+                    if (parser.name != TAG_SPAN) {
+                        skipCurrentElement(parser)
+                    } else {
+                        when (attrValue(parser, RUBY_ATTR)) {
+                            RUBY_BASE -> {
+                                sawBase = true
+                                baseText.append(readTextUntilEnd(parser, TAG_SPAN))
+                            }
+
+                            RUBY_TEXT_CONTAINER -> {
+                                val (begin, end) =
+                                    readRubyTextTimings(parser)
+                                if (begin >= 0) {
+                                    if (rubyBegin < 0 || begin < rubyBegin) rubyBegin = begin
+                                    if (rubyEnd < 0 || end > rubyEnd) rubyEnd = end
+                                }
+                            }
+
+                            else -> skipCurrentElement(parser)
+                        }
+                    }
+                }
+
+                XmlPullParser.END_TAG -> {
+                    if (parser.name == TAG_SPAN && parser.depth == containerDepth) {
+                        if (!sawBase) return null
+                        val text = baseText.toString()
+                        if (outerBegin >= 0) return RubyToken(text, outerBegin, outerEnd)
+                        if (rubyBegin >= 0 && rubyEnd >= rubyBegin) {
+                            return RubyToken(text, rubyBegin, rubyEnd)
+                        }
+                        return RubyToken(text, -1L, -1L)
+                    }
+                }
+            }
+            eventType = parser.next()
+        }
+        return if (sawBase) RubyToken(baseText.toString(), -1L, -1L) else null
+    }
+
+    /** 读取 tts:ruby="textContainer" 内全部 tts:ruby="text" 的时间范围，返回时位于其 END_TAG */
+    private fun readRubyTextTimings(parser: XmlPullParser): Pair<Long, Long> {
+        val textContainerDepth = parser.depth
+        var minBegin = -1L
+        var maxEnd = -1L
+        var eventType = parser.next()
+        while (eventType != XmlPullParser.END_DOCUMENT) {
+            when (eventType) {
+                XmlPullParser.START_TAG -> {
+                    if (parser.name == TAG_SPAN &&
+                        attrValue(parser, RUBY_ATTR) == RUBY_TEXT
+                    ) {
+                        val begin = parseTimeAttr(parser, "begin")
+                        val end = parseTimeAttr(parser, "end")
+                        readTextUntilEnd(parser, TAG_SPAN)
+                        if (begin >= 0 && end >= begin) {
+                            if (minBegin < 0 || begin < minBegin) minBegin = begin
+                            if (maxEnd < 0 || end > maxEnd) maxEnd = end
+                        }
+                    } else {
+                        skipCurrentElement(parser)
+                    }
+                }
+
+                XmlPullParser.END_TAG -> {
+                    if (parser.name == TAG_SPAN && parser.depth == textContainerDepth) {
+                        return Pair(minBegin, maxEnd)
+                    }
+                }
+            }
+            eventType = parser.next()
+        }
+        return Pair(minBegin, maxEnd)
     }
 
     /** 收集一个背景人声词：去除首尾括号（如 "(Fast"/"lane)" → "Fast"/"lane"），去后为空则丢弃 */
