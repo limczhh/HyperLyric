@@ -38,6 +38,21 @@ internal object IslandLyricContentAssembler {
 
     fun hasCommittedPlaceholder(view: View): Boolean = appliedPresentation(view)?.hasPlaceholder() == true
 
+    fun hasPendingTransition(view: View): Boolean = pendingTransitionSignatures.containsKey(view)
+
+    fun updateCombinedSignature(
+        view: View,
+        primary: IRichLyricLine?,
+        secondary: IRichLyricLine?,
+        styleSignature: String
+    ) {
+        val presentationSignature = presentationSignature(LyricPresentation(primary, secondary))
+        IslandSlotContentSignatureCache.set(
+            view,
+            "music_info_lyric|$presentationSignature|$styleSignature"
+        )
+    }
+
     fun isPlaceholderPresentation(
         view: View,
         config: IslandSlotRuntimeConfig,
@@ -72,15 +87,37 @@ internal object IslandLyricContentAssembler {
         forceUnsplit: Boolean = false,
         allowNoLyricsPlaceholder: Boolean = false,
         preserveOuterTransition: Boolean = false,
-        preserveUnchangedEntry: Boolean = false
+        preserveUnchangedEntry: Boolean = false,
+        combinedPrimaryLine: IRichLyricLine? = null,
+        isCombinedMusicInfoLyric: Boolean = false
     ): Boolean {
-        val targetPresentation = resolvePresentation(view, config, forceUnsplit, allowNoLyricsPlaceholder)
+        val targetPresentation = if (isCombinedMusicInfoLyric) {
+            val lyricPrimary = processedPresentation(
+                config = config.copy(swapSecondary = false),
+                allowNoLyricsPlaceholder = false
+            ).primary
+            LyricPresentation(
+                primary = combinedPrimaryLine,
+                secondary = lyricPrimary
+            )
+        } else {
+            resolvePresentation(view, config, forceUnsplit, allowNoLyricsPlaceholder)
+        }
         val targetLine = targetPresentation.primary
-        val nextLinePreviewEnabledForView =
+        val nextLinePreviewEnabledForView = !isCombinedMusicInfoLyric && (
             targetLine?.metadata?.getBoolean(METADATA_NEXT_LINE_PREVIEW) == true ||
                     targetPresentation.secondary?.metadata?.getBoolean(METADATA_NEXT_LINE_PREVIEW) == true
+        )
         val targetLineSignature = presentationSignature(targetPresentation)
-        val signature = "lyric|$targetLineSignature|${config.styleSignature}"
+        val signaturePrefix = if (isCombinedMusicInfoLyric) "music_info_lyric" else "lyric"
+        val effectiveStyleSignature = config.styleSignatureForMode(
+            if (isCombinedMusicInfoLyric) {
+                RootConstants.ISLAND_CONTENT_MODE_MUSIC_INFO_LYRIC
+            } else {
+                RootConstants.ISLAND_CONTENT_MODE_LYRIC
+            }
+        )
+        val signature = "$signaturePrefix|$targetLineSignature|$effectiveStyleSignature"
         val useSharedMarqueeClock = config.lyricMarqueeEnabled && LyriconDataBridge.isTextMode
         val marqueeClockOriginActiveTimeMs = if (useSharedMarqueeClock) {
             LyriconDataBridge.currentPlainTextMarqueeOriginActiveTimeMs()

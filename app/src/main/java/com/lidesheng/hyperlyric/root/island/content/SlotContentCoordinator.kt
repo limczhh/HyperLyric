@@ -83,8 +83,10 @@ internal object SlotContentCoordinator {
         coverPaletteBackgroundIsDark: Boolean = true
     ) {
         val resolvedMode = renderedModes[view] ?: config.resolveContentMode(mode)
-        val usePlainTextLyricClock = resolvedMode == RootConstants.ISLAND_CONTENT_MODE_LYRIC &&
-                config.lyricMarqueeEnabled && LyriconDataBridge.isTextMode
+        val usePlainTextLyricClock = (
+                resolvedMode == RootConstants.ISLAND_CONTENT_MODE_LYRIC ||
+                        resolvedMode == RootConstants.ISLAND_CONTENT_MODE_MUSIC_INFO_LYRIC
+                ) && config.lyricMarqueeEnabled && LyriconDataBridge.isTextMode
         IslandLyricViewController.useSharedMarqueeClock(
             view,
             resolvedMode == RootConstants.ISLAND_CONTENT_MODE_CUSTOM_MUSIC_INFO ||
@@ -207,6 +209,34 @@ internal object SlotContentCoordinator {
                 preserveOuterTransition = committingTransition,
                 preserveUnchangedEntry = preserveEntry,
             )
+        } else if (resolvedMode == RootConstants.ISLAND_CONTENT_MODE_MUSIC_INFO_LYRIC) {
+            val primaryMetadataLine = IslandMetadataContentAssembler.preparePrimaryLineForCombinedMode(
+                view = view,
+                prefs = prefs,
+                config = config,
+                mediaInfo = mediaInfo,
+                playbackPosition = playbackClock.positionMs,
+                playbackDuration = playbackDuration
+            )
+            IslandLyricContentAssembler.apply(
+                view = view,
+                config = config,
+                force = force,
+                playbackActive = playbackActive,
+                playbackClock = playbackClock,
+                suppressAnimation = suppressAnimation,
+                onLineWillApply = onLineWillApply?.let { prepareWidth ->
+                    { width -> prepareWidth(width) && !committingTransition }
+                },
+                onLineApplied = onLineApplied,
+                onLineCancelled = onLineCancelled,
+                forceUnsplit = true,
+                allowNoLyricsPlaceholder = false,
+                preserveOuterTransition = committingTransition,
+                preserveUnchangedEntry = preserveEntry,
+                combinedPrimaryLine = primaryMetadataLine,
+                isCombinedMusicInfoLyric = true,
+            )
         } else if (resolvedMode == RootConstants.ISLAND_CONTENT_MODE_CUSTOM_MUSIC_INFO) {
             val changed = IslandMetadataContentAssembler.apply(
                 view = view,
@@ -298,7 +328,8 @@ internal object SlotContentCoordinator {
 
     private fun isLyricMusicInfoMode(mode: Int): Boolean =
         mode == RootConstants.ISLAND_CONTENT_MODE_LYRIC ||
-                mode == RootConstants.ISLAND_CONTENT_MODE_CUSTOM_MUSIC_INFO
+                mode == RootConstants.ISLAND_CONTENT_MODE_CUSTOM_MUSIC_INFO ||
+                mode == RootConstants.ISLAND_CONTENT_MODE_MUSIC_INFO_LYRIC
 
     private fun SlotRequest.isPlaceholderContentSwitch(view: View): Boolean {
         if (IslandLyricContentAssembler.hasCommittedPlaceholder(view)) return true

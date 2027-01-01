@@ -156,6 +156,9 @@
     <string name="option_status_bar_lyric_island_hide_playing">Hide while showing lyrics</string>
     <string name="option_status_bar_lyric_island_hide_always">Always hide</string>
     <string name="title_status_bar_lyric_content">Display Content</string>
+    <string name="title_status_bar_lyric_music_info_top_line">Pin music info on primary line</string>
+    <string name="summary_status_bar_lyric_music_info_top_line">Lyrics appear on the secondary line; dual-line lyric settings will not apply</string>
+    <string name="title_status_bar_lyric_swap_music_info_lyric_style">Swap primary &amp; secondary styles</string>
     <string name="title_status_bar_lyric_adjust_width_for_super_island">Automatically avoid Super Island</string>
     <string name="title_status_bar_lyric_hide_lock_screen">Hide lyrics on lock screen</string>
     <string name="title_status_bar_lyric_double_tap">Double tap</string>

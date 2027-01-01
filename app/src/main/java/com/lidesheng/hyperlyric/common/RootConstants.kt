@@ -36,6 +36,10 @@ object RootConstants {
         "key_hook_status_bar_lyric_island_hide_behavior"
     const val KEY_HOOK_STATUS_BAR_LYRIC_CONTENT_MODE =
         "key_hook_status_bar_lyric_content_mode"
+    const val KEY_HOOK_STATUS_BAR_LYRIC_MUSIC_INFO_TOP_LINE =
+        "key_hook_status_bar_lyric_music_info_top_line"
+    const val KEY_HOOK_STATUS_BAR_LYRIC_SWAP_MUSIC_INFO_LYRIC_STYLE =
+        "key_hook_status_bar_lyric_swap_music_info_lyric_style"
     const val KEY_HOOK_STATUS_BAR_LYRIC_ADJUST_WIDTH_FOR_SUPER_ISLAND =
         "key_hook_status_bar_lyric_adjust_width_for_super_island"
     const val KEY_HOOK_STATUS_BAR_LYRIC_HIDE_ON_LOCK_SCREEN =
@@ -427,9 +431,12 @@ object RootConstants {
     const val ISLAND_CONTENT_MODE_NONE = 0
     const val ISLAND_CONTENT_MODE_LYRIC = 7
     const val ISLAND_CONTENT_MODE_CUSTOM_MUSIC_INFO = 8
+    const val ISLAND_CONTENT_MODE_MUSIC_INFO_LYRIC = 9
     const val DEFAULT_HOOK_ISLAND_CONTENT_LEFT = ISLAND_CONTENT_MODE_CUSTOM_MUSIC_INFO
     const val DEFAULT_HOOK_ISLAND_CONTENT_RIGHT = ISLAND_CONTENT_MODE_LYRIC
     const val DEFAULT_HOOK_STATUS_BAR_LYRIC_CONTENT_MODE = ISLAND_CONTENT_MODE_LYRIC
+    const val DEFAULT_HOOK_STATUS_BAR_LYRIC_MUSIC_INFO_TOP_LINE = false
+    const val DEFAULT_HOOK_STATUS_BAR_LYRIC_SWAP_MUSIC_INFO_LYRIC_STYLE = false
     const val DEFAULT_HOOK_ISLAND_MUSIC_INFO_SEPARATOR = "hyphen"
     const val DEFAULT_HOOK_ISLAND_MUSIC_INFO_HIDE_TITLE_ALIAS = false
     const val DEFAULT_HOOK_ISLAND_LEFT_PADDING_LEFT = 2

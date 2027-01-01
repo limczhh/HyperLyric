@@ -243,6 +243,14 @@ internal class AppFunctionSettingsRepository(
                     RootConstants.DEFAULT_HOOK_STATUS_BAR_LYRIC_ICON_STYLE
                 )
             ),
+            statusBarMusicInfoTopLine = prefs.getBoolean(
+                RootConstants.KEY_HOOK_STATUS_BAR_LYRIC_MUSIC_INFO_TOP_LINE,
+                RootConstants.DEFAULT_HOOK_STATUS_BAR_LYRIC_MUSIC_INFO_TOP_LINE
+            ),
+            statusBarSwapMusicInfoLyricStyle = prefs.getBoolean(
+                RootConstants.KEY_HOOK_STATUS_BAR_LYRIC_SWAP_MUSIC_INFO_LYRIC_STYLE,
+                RootConstants.DEFAULT_HOOK_STATUS_BAR_LYRIC_SWAP_MUSIC_INFO_LYRIC_STYLE
+            ),
             islandWidthMode = islandWidthModeToName(
                 prefs.getInt(
                     RootConstants.KEY_HOOK_ISLAND_WIDTH_MODE,

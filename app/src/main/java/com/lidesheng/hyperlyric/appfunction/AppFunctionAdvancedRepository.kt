@@ -675,6 +675,8 @@ internal class AppFunctionAdvancedRepository(
     suspend fun updateStatusBarLyricSettings(
         insertionOrder: String? = null,
         contentMode: String? = null,
+        musicInfoTopLine: Boolean? = null,
+        swapMusicInfoLyricStyle: Boolean? = null,
         portraitMaxWidthDp: Int? = null,
         landscapeMaxWidthDp: Int? = null,
         paddingLeftDp: Float? = null,
@@ -712,6 +714,14 @@ internal class AppFunctionAdvancedRepository(
         contentMode?.let {
             editor.putInt(RootConstants.KEY_HOOK_STATUS_BAR_LYRIC_CONTENT_MODE, parseContentMode(it))
             applied += "contentMode"
+        }
+        musicInfoTopLine?.let {
+            editor.putBoolean(RootConstants.KEY_HOOK_STATUS_BAR_LYRIC_MUSIC_INFO_TOP_LINE, it)
+            applied += "musicInfoTopLine"
+        }
+        swapMusicInfoLyricStyle?.let {
+            editor.putBoolean(RootConstants.KEY_HOOK_STATUS_BAR_LYRIC_SWAP_MUSIC_INFO_LYRIC_STYLE, it)
+            applied += "swapMusicInfoLyricStyle"
         }
         portraitMaxWidthDp?.let {
             requireRange(it, 0, RootConstants.STATUS_BAR_LYRIC_PORTRAIT_MAX_WIDTH_DP, "portraitMaxWidthDp")

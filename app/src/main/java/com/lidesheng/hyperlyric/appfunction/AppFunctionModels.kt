@@ -68,6 +68,8 @@ data class HyperLyricStatusResult(
  * @property statusBarNotificationIconBehavior 状态栏通知图标行为：`"none"`、`"hide_while_playing"` 或 `"move_right_while_playing"`。
  * @property statusBarIconEnabled 状态栏歌词图标是否开启。
  * @property statusBarIconStyle 状态栏歌词图标样式：`"music_cover"`、`"circle_cover"`、`"rotating_cover"`、`"app_icon"` 或 `"monochrome"`。
+ * @property statusBarMusicInfoTopLine 状态栏歌词是否在主行常驻显示音乐信息（开启后歌词在副行显示）。
+ * @property statusBarSwapMusicInfoLyricStyle 状态栏主行常驻音乐信息模式下是否互换主副行文字样式。
  * @property islandWidthMode 超级岛宽度模式：`"fixed"`（固定）或 `"dynamic"`（动态）。
  * @property islandDynamicMinWidthDp 超级岛动态最小宽度（dp）。
  * @property islandDynamicMaxWidthDp 超级岛动态最大宽度（dp）。
@@ -116,6 +118,8 @@ data class LyricSettingsSummaryResult(
     val statusBarNotificationIconBehavior: String,
     val statusBarIconEnabled: Boolean,
     val statusBarIconStyle: String,
+    val statusBarMusicInfoTopLine: Boolean,
+    val statusBarSwapMusicInfoLyricStyle: Boolean,
     val islandWidthMode: String,
     val islandDynamicMinWidthDp: Int,
     val islandDynamicMaxWidthDp: Int,

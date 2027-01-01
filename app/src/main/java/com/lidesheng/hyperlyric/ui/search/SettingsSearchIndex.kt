@@ -198,6 +198,8 @@ object SettingsSearchIndex {
         entry("sb_landscape_width", SearchPageGroup.STATUS_BAR, R.string.title_status_bar_lyric_landscape_width, listOf(sys, statusBar, R.string.title_status_bar_lyric_landscape_width))
         entry("sb_padding", SearchPageGroup.STATUS_BAR, R.string.title_status_bar_lyric_padding, listOf(sys, statusBar, R.string.title_status_bar_lyric_padding), requiresGeekMode = true)
         entry("sb_content", SearchPageGroup.STATUS_BAR, R.string.title_status_bar_lyric_content, listOf(sys, statusBar, R.string.title_status_bar_lyric_content), requiresGeekMode = true)
+        entry("sb_music_info_top_line", SearchPageGroup.STATUS_BAR, R.string.title_status_bar_lyric_music_info_top_line, listOf(sys, statusBar, R.string.title_status_bar_lyric_music_info_top_line), extraKeywords = listOf("音乐信息", "主行", "副行", "常驻", "首行", "次行", "music info"))
+        entry("sb_swap_music_info_lyric_style", SearchPageGroup.STATUS_BAR, R.string.title_status_bar_lyric_swap_music_info_lyric_style, listOf(sys, statusBar, R.string.title_status_bar_lyric_swap_music_info_lyric_style), extraKeywords = listOf("样式", "互换", "交换", "主副行", "音乐信息", "style", "swap"))
         entry("sb_clock_hide", SearchPageGroup.STATUS_BAR, R.string.title_status_bar_lyric_clock_hide_behavior, listOf(sys, statusBar, R.string.title_status_bar_lyric_clock_hide_behavior))
         entry("sb_notif_hide", SearchPageGroup.STATUS_BAR, R.string.title_status_bar_lyric_notification_icon_hide_behavior, listOf(sys, statusBar, R.string.title_status_bar_lyric_notification_icon_hide_behavior))
         entry("sb_island_hide", SearchPageGroup.STATUS_BAR, R.string.title_status_bar_lyric_island_hide_behavior, listOf(sys, statusBar, R.string.title_status_bar_lyric_island_hide_behavior))
@@ -645,6 +647,22 @@ object SettingsSearchIndex {
 
             "mci_auto_invert" ->
                 islandBackgroundStyle == RootConstants.ISLAND_EXPANDED_MEDIA_BACKGROUND_STYLE_LINEAR_GRADIENT
+
+            "sb_music_info_top_line" ->
+                prefs.getInt(
+                    RootConstants.KEY_HOOK_STATUS_BAR_LYRIC_CONTENT_MODE,
+                    RootConstants.DEFAULT_HOOK_STATUS_BAR_LYRIC_CONTENT_MODE,
+                ) == RootConstants.ISLAND_CONTENT_MODE_LYRIC
+
+            "sb_swap_music_info_lyric_style" ->
+                prefs.getInt(
+                    RootConstants.KEY_HOOK_STATUS_BAR_LYRIC_CONTENT_MODE,
+                    RootConstants.DEFAULT_HOOK_STATUS_BAR_LYRIC_CONTENT_MODE,
+                ) == RootConstants.ISLAND_CONTENT_MODE_LYRIC &&
+                    prefs.getBoolean(
+                        RootConstants.KEY_HOOK_STATUS_BAR_LYRIC_MUSIC_INFO_TOP_LINE,
+                        RootConstants.DEFAULT_HOOK_STATUS_BAR_LYRIC_MUSIC_INFO_TOP_LINE,
+                    )
 
             "dyn_limit_width_max" ->
                 prefs.getBoolean(

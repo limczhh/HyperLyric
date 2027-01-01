@@ -597,6 +597,8 @@ abstract class HyperLyricAppFunctionService : AppFunctionService() {
      *
      * @param insertionOrder 【极客项】插入位置：`"before_clock"` 或 `"after_clock"`。
      * @param contentMode 【极客项】内容模式：`"none"`、`"lyric"` 或 `"music_info"`。
+     * @param musicInfoTopLine 主行常驻音乐信息（仅在状态栏显示内容为 `"lyric"` 时生效；开启后歌词在副行显示，双行歌词设置不生效）。
+     * @param swapMusicInfoLyricStyle 主副行文字样式互换（配合 `musicInfoTopLine=true` 生效）。
      * @param portraitMaxWidthDp 竖屏最大宽度（dp，0～200）。
      * @param landscapeMaxWidthDp 横屏最大宽度（dp，0～400）。
      * @param paddingLeftDp 【极客项】左侧内边距（dp，-32～32）。
@@ -622,6 +624,8 @@ abstract class HyperLyricAppFunctionService : AppFunctionService() {
     suspend fun updateStatusBarLyricSettings(
         insertionOrder: String? = null,
         contentMode: String? = null,
+        musicInfoTopLine: Boolean? = null,
+        swapMusicInfoLyricStyle: Boolean? = null,
         portraitMaxWidthDp: Int? = null,
         landscapeMaxWidthDp: Int? = null,
         paddingLeftDp: Float? = null,
@@ -645,6 +649,8 @@ abstract class HyperLyricAppFunctionService : AppFunctionService() {
     ): ConfigUpdateResult = advancedRepository.updateStatusBarLyricSettings(
         insertionOrder = insertionOrder,
         contentMode = contentMode,
+        musicInfoTopLine = musicInfoTopLine,
+        swapMusicInfoLyricStyle = swapMusicInfoLyricStyle,
         portraitMaxWidthDp = portraitMaxWidthDp,
         landscapeMaxWidthDp = landscapeMaxWidthDp,
         paddingLeftDp = paddingLeftDp,

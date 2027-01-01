@@ -55,7 +55,8 @@ internal object IslandMetadataContentAssembler {
         val separator: String,
         val fieldValues: MutableMap<String, String>,
         val durationMs: Long,
-        val marquee: MetadataMarqueeState,
+        val marquee: MetadataMarqueeState?,
+        val combinedStyleSignature: String? = null,
         var dynamicSignature: String,
         var lastElapsedSecond: Long,
         var lastRemainingSecond: Long,
@@ -225,6 +226,72 @@ internal object IslandMetadataContentAssembler {
     }
 
     /**
+     * Resolves only the first configured music-info line for combined status-bar mode and caches
+     * its dynamic playback fields so [updatePlaybackProgress] can refresh row 1 without disturbing
+     * the independent lyric row in row 2.
+     */
+    fun preparePrimaryLineForCombinedMode(
+        view: View,
+        prefs: SharedPreferences,
+        config: IslandSlotRuntimeConfig,
+        mediaInfo: MediaMetadataHelper.MediaInfo,
+        playbackPosition: Long = LyriconDataBridge.currentPlaybackClock().positionMs,
+        playbackDuration: Long = mediaInfo.duration
+    ): IRichLyricLine? {
+        val songName = resolveSongName(prefs, mediaInfo)
+        val durationText = mediaInfo.duration.takeIf { it > 0L }
+            ?.let { formatMediaTime(it, it) }
+            .orEmpty()
+        val resolvedDuration = playbackDuration.takeIf { it > 0L } ?: mediaInfo.duration
+        val firstLineFields = MusicInfoLayoutPolicy.readFields(
+            prefs,
+            RootConstants.KEY_HOOK_ISLAND_MUSIC_INFO_FIRST_LINE,
+            MusicInfoLayoutPolicy.defaultFirstLine
+        )
+        val separator = MusicInfoLayoutPolicy.readEffectiveSeparator(prefs)
+        val dynamicFieldOrder = readDynamicFields(firstLineFields, emptyList())
+        val fieldValues = linkedMapOf(
+            MusicInfoLayoutPolicy.FIELD_TITLE to songName,
+            MusicInfoLayoutPolicy.FIELD_ARTIST to mediaInfo.artist,
+            MusicInfoLayoutPolicy.FIELD_ALBUM to mediaInfo.album,
+            MusicInfoLayoutPolicy.FIELD_DURATION to durationText
+        ).apply {
+            if (dynamicFieldOrder.isNotEmpty()) {
+                putAll(buildPlaybackFieldValues(playbackPosition, resolvedDuration))
+            }
+        }
+        // Combined mode shares the lyric marquee settings configured via LyricStyleHelper.
+        val state = MetadataState(
+            mode = RootConstants.ISLAND_CONTENT_MODE_MUSIC_INFO_LYRIC,
+            lineSelection = MetadataLineSelection.FIRST,
+            firstLineFields = firstLineFields,
+            secondLineFields = emptyList(),
+            dynamicFieldOrder = dynamicFieldOrder,
+            separator = separator,
+            fieldValues = fieldValues,
+            durationMs = resolvedDuration,
+            marquee = null,
+            combinedStyleSignature = config.styleSignatureForMode(
+                RootConstants.ISLAND_CONTENT_MODE_MUSIC_INFO_LYRIC
+            ),
+            dynamicSignature = dynamicSignature(dynamicFieldOrder, fieldValues),
+            lastElapsedSecond = elapsedDisplaySecond(playbackPosition),
+            lastRemainingSecond = remainingDisplaySecond(playbackPosition, resolvedDuration),
+            lastProgressPercent = progressDisplayPercent(playbackPosition, resolvedDuration)
+        )
+        synchronized(metadataStates) {
+            metadataStates[view] = state
+        }
+        return buildCustomLine(
+            firstLineFields = firstLineFields,
+            secondLineFields = emptyList(),
+            fieldValues = fieldValues,
+            separator = separator,
+            lineSelection = MetadataLineSelection.FIRST
+        )?.primary
+    }
+
+    /**
      * 解析用于展示的歌名：优先取媒体元数据标题，空白时回退歌词桥歌名；
      * 开启“隐藏歌名别名”后移除成对括号内的别名。
      */
@@ -247,9 +314,19 @@ internal object IslandMetadataContentAssembler {
      */
     fun updatePlaybackProgress(view: View, position: Long): Boolean {
         val state = synchronized(metadataStates) { metadataStates[view] } ?: return false
-        if (state.mode != RootConstants.ISLAND_CONTENT_MODE_CUSTOM_MUSIC_INFO) return false
+        if (state.mode != RootConstants.ISLAND_CONTENT_MODE_CUSTOM_MUSIC_INFO &&
+            state.mode != RootConstants.ISLAND_CONTENT_MODE_MUSIC_INFO_LYRIC
+        ) return false
 
         if (state.dynamicFieldOrder.isEmpty()) return false
+        if (state.mode == RootConstants.ISLAND_CONTENT_MODE_MUSIC_INFO_LYRIC) {
+            val lyricView = view as? RichLyricLineView ?: return false
+            // Defer row-1 dynamic text refreshes while row 2 is mid-transition so the pending
+            // lyric animation/preflight callback is never cancelled.
+            if (IslandLyricContentAssembler.hasPendingTransition(view) ||
+                lyricView.isTransitionOrPreflightPending
+            ) return false
+        }
 
         val timeFormatReference = if (
             MusicInfoLayoutPolicy.FIELD_ELAPSED in state.dynamicFieldOrder ||
@@ -318,17 +395,27 @@ internal object IslandMetadataContentAssembler {
             state.dynamicFieldOrder,
             state.fieldValues
         )
-        applyLine(
-            view,
-            buildCustomLine(
-                firstLineFields = state.firstLineFields,
-                secondLineFields = state.secondLineFields,
-                fieldValues = state.fieldValues,
-                separator = state.separator,
-                lineSelection = state.lineSelection
-            ),
-            preserveMarquee = true
+        val updatedContent = buildCustomLine(
+            firstLineFields = state.firstLineFields,
+            secondLineFields = state.secondLineFields,
+            fieldValues = state.fieldValues,
+            separator = state.separator,
+            lineSelection = state.lineSelection
         )
+        if (state.mode == RootConstants.ISLAND_CONTENT_MODE_MUSIC_INFO_LYRIC) {
+            val lyricView = view as? RichLyricLineView ?: return false
+            lyricView.updatePrimaryRowPreservingSecondary(updatedContent?.primary)
+            state.combinedStyleSignature?.let { styleSig ->
+                IslandLyricContentAssembler.updateCombinedSignature(
+                    view,
+                    updatedContent?.primary,
+                    lyricView.rawSecondaryLine,
+                    styleSig
+                )
+            }
+            return true
+        }
+        applyLine(view, updatedContent, preserveMarquee = true)
         IslandSlotContentSignatureCache.set(view, buildSignature(state))
         return true
     }
@@ -345,11 +432,11 @@ internal object IslandMetadataContentAssembler {
             state.firstLineFields.joinToString(","),
             state.secondLineFields.joinToString(","),
             state.separator,
-            state.marquee.enabled,
-            state.marquee.speed,
-            state.marquee.delay,
-            state.marquee.loopDelay,
-            state.marquee.infinite
+            state.marquee?.enabled ?: false,
+            state.marquee?.speed ?: 0,
+            state.marquee?.delay ?: 0,
+            state.marquee?.loopDelay ?: 0,
+            state.marquee?.infinite ?: false
         ).joinToString("|")
     }
 

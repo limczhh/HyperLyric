@@ -39,6 +39,7 @@ object LyricStyleHelper {
         artworkRequest: CoverColorHelper.ArtworkRequest? = null,
         textColorOverride: Int? = null,
         lyricAlignmentOverride: Int? = null,
+        swapMusicInfoLyricStyleOverride: Boolean? = null,
         coverPaletteBackgroundIsDark: Boolean
     ): LyricViewStyle {
         val syllableSettings = SyllablePreferencePolicy.read(prefs)
@@ -64,10 +65,13 @@ object LyricStyleHelper {
 
         // 内容类型、可见性和优先级由 LyricContentDisplayPolicy 解析后交给 View；无内容时
         // assembler 返回 alwaysShow=false → secondary GONE。
+        val isCombinedMode = mode == RootConstants.ISLAND_CONTENT_MODE_MUSIC_INFO_LYRIC
         val secondarySlotVisible = mode == RootConstants.ISLAND_CONTENT_MODE_LYRIC ||
-                mode == RootConstants.ISLAND_CONTENT_MODE_CUSTOM_MUSIC_INFO
+                mode == RootConstants.ISLAND_CONTENT_MODE_CUSTOM_MUSIC_INFO ||
+                isCombinedMode
 
-        val isLyricMode = mode == RootConstants.ISLAND_CONTENT_MODE_LYRIC
+        val isPureLyricMode = mode == RootConstants.ISLAND_CONTENT_MODE_LYRIC
+        val isLyricMode = isPureLyricMode || isCombinedMode
         val contentAlignment = RootConstants.normalizeHookContentAlignment(
             if (isLyricMode) {
                 lyricAlignmentOverride ?: prefs.getInt(
@@ -180,26 +184,47 @@ object LyricStyleHelper {
             WordHighlight(unsungOpacity = it.unsungOpacity, sungOpacity = it.sungOpacity)
         }
 
+        val swapCombinedStyle = isCombinedMode && (
+            swapMusicInfoLyricStyleOverride ?: prefs.getBoolean(
+                RootConstants.KEY_HOOK_STATUS_BAR_LYRIC_SWAP_MUSIC_INFO_LYRIC_STYLE,
+                RootConstants.DEFAULT_HOOK_STATUS_BAR_LYRIC_SWAP_MUSIC_INFO_LYRIC_STYLE
+            )
+        )
+        val secondarySizePx = if (secondarySlotVisible) primarySizePx * textSizeRatio else 0f
+        val normalPrimaryHighlight = Highlight(
+            background = resolvedPrimaryBgColors,
+            foreground = resolvedPrimaryHlColors,
+        )
+        val effectiveSecondaryHighlight = resolvedSecondaryHighlight ?: normalPrimaryHighlight
+        val effectiveSecondaryWordHighlight =
+            resolvedSecondaryWordHighlight ?: resolvedPrimaryWordHighlight
+
+        val primaryLook = TextLook(
+            color = if (swapCombinedStyle) resolvedSecondaryColors else resolvedPrimaryColors,
+            size = if (swapCombinedStyle) secondarySizePx else primarySizePx,
+            typeface = font.typeface,
+            fontVariationSettings = font.variationSettings,
+            relativeProgress = syllableSettings.relativeProgress,
+            relativeHighlight = syllableSettings.relativeHighlight,
+        )
+        val secondaryLook = TextLook(
+            color = if (swapCombinedStyle) resolvedPrimaryColors else resolvedSecondaryColors,
+            size = if (swapCombinedStyle) primarySizePx else secondarySizePx,
+            typeface = font.typeface,
+            fontVariationSettings = font.variationSettings,
+            relativeProgress = if (isCombinedMode) syllableSettings.relativeProgress else false,
+            relativeHighlight = if (isCombinedMode) syllableSettings.relativeHighlight else false,
+        )
+        val finalHighlight = if (swapCombinedStyle) effectiveSecondaryHighlight else normalPrimaryHighlight
+        val finalSecondaryHighlight = if (swapCombinedStyle) normalPrimaryHighlight else resolvedSecondaryHighlight
+        val finalWordHighlight = if (swapCombinedStyle) effectiveSecondaryWordHighlight else resolvedPrimaryWordHighlight
+        val finalSecondaryWordHighlight = if (swapCombinedStyle) resolvedPrimaryWordHighlight else resolvedSecondaryWordHighlight
+
         return LyricViewStyle(
-            primary = TextLook(
-                color = resolvedPrimaryColors,
-                size = primarySizePx,
-                typeface = font.typeface,
-                fontVariationSettings = font.variationSettings,
-                relativeProgress = syllableSettings.relativeProgress,
-                relativeHighlight = syllableSettings.relativeHighlight,
-            ),
-            secondary = TextLook(
-                color = resolvedSecondaryColors,
-                size = if (secondarySlotVisible) primarySizePx * textSizeRatio else 0f,
-                typeface = font.typeface,
-                fontVariationSettings = font.variationSettings,
-            ),
-            highlight = Highlight(
-                background = resolvedPrimaryBgColors,
-                foreground = resolvedPrimaryHlColors,
-            ),
-            secondaryHighlight = resolvedSecondaryHighlight,
+            primary = primaryLook,
+            secondary = secondaryLook,
+            highlight = finalHighlight,
+            secondaryHighlight = finalSecondaryHighlight,
             marquee = Marquee(
                 speed = if (isMarqueeEnabled) marqueeSpeed.toFloat() else 0f,
                 initialDelay = marqueeDelay,
@@ -227,7 +252,7 @@ object LyricStyleHelper {
             ),
             scaleMultiLine = multiLineScale,
             lineDisplay = syllableSettings.lineDisplay,
-            autoWrap = isLyricMode && prefs.getBoolean(
+            autoWrap = isPureLyricMode && prefs.getBoolean(
                 RootConstants.KEY_HOOK_LYRIC_SHOW_AUTO_WRAP,
                 RootConstants.DEFAULT_HOOK_LYRIC_SHOW_AUTO_WRAP
             ),
@@ -282,8 +307,8 @@ object LyricStyleHelper {
                 },
             ),
             // 歌词不透明度（未演唱/已演唱）：先按偏好归一化，再叠加主/副行不透明度。
-            wordHighlight = resolvedPrimaryWordHighlight,
-            secondaryWordHighlight = resolvedSecondaryWordHighlight,
+            wordHighlight = finalWordHighlight,
+            secondaryWordHighlight = finalSecondaryWordHighlight,
             placeholder = TitleSlot.NONE,
             centerIfPossible = centerIfPossible,
             rightIfPossible = rightIfPossible,

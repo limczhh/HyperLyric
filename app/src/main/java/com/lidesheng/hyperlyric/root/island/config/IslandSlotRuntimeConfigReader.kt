@@ -426,7 +426,15 @@ internal object IslandSlotRuntimeConfigReader {
                 RootConstants.DEFAULT_HOOK_WORD_MOTION_LATIN_WAVE
             },
             wordHighlightUnsungOpacity = colorSettings.wordHighlight.unsungOpacity,
-            wordHighlightSungOpacity = colorSettings.wordHighlight.sungOpacity
+            wordHighlightSungOpacity = colorSettings.wordHighlight.sungOpacity,
+            statusBarMusicInfoTopLine = prefs.getBoolean(
+                RootConstants.KEY_HOOK_STATUS_BAR_LYRIC_MUSIC_INFO_TOP_LINE,
+                RootConstants.DEFAULT_HOOK_STATUS_BAR_LYRIC_MUSIC_INFO_TOP_LINE
+            ),
+            swapMusicInfoLyricStyle = prefs.getBoolean(
+                RootConstants.KEY_HOOK_STATUS_BAR_LYRIC_SWAP_MUSIC_INFO_LYRIC_STYLE,
+                RootConstants.DEFAULT_HOOK_STATUS_BAR_LYRIC_SWAP_MUSIC_INFO_LYRIC_STYLE
+            )
         )
         if (!HookLogger.isDebugEnabled) return config
         val summary = listOf(

@@ -4,6 +4,7 @@
 package com.lidesheng.hyperlyric.ui.page.hooksettings
 
 import android.content.SharedPreferences
+import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -248,6 +249,22 @@ fun StatusBarLyricSettingsPage() {
             )
         )
     }
+    var musicInfoTopLine by remember(prefs) {
+        mutableStateOf(
+            prefs.getBoolean(
+                RootConstants.KEY_HOOK_STATUS_BAR_LYRIC_MUSIC_INFO_TOP_LINE,
+                RootConstants.DEFAULT_HOOK_STATUS_BAR_LYRIC_MUSIC_INFO_TOP_LINE,
+            )
+        )
+    }
+    var swapMusicInfoLyricStyle by remember(prefs) {
+        mutableStateOf(
+            prefs.getBoolean(
+                RootConstants.KEY_HOOK_STATUS_BAR_LYRIC_SWAP_MUSIC_INFO_LYRIC_STYLE,
+                RootConstants.DEFAULT_HOOK_STATUS_BAR_LYRIC_SWAP_MUSIC_INFO_LYRIC_STYLE,
+            )
+        )
+    }
     var hideOnLockScreen by remember(prefs) {
         mutableStateOf(
             prefs.getBoolean(
@@ -385,7 +402,8 @@ fun StatusBarLyricSettingsPage() {
             when (id) {
                 "sb_avoid_island", "sb_layout_insert_order", "sb_portrait_width",
                 "sb_landscape_width", "sb_padding" -> 0
-                "sb_content", "sb_clock_hide", "sb_notif_hide", "sb_island_hide",
+                "sb_content", "sb_music_info_top_line", "sb_swap_music_info_lyric_style",
+                "sb_clock_hide", "sb_notif_hide", "sb_island_hide",
                 "sb_hide_lock" -> 1
                 "sb_icon", "sb_icon_style", "sb_icon_insert_order", "sb_icon_size",
                 "sb_icon_spacing" -> 2
@@ -476,6 +494,22 @@ fun StatusBarLyricSettingsPage() {
                         saveConfig(
                             RootConstants.KEY_HOOK_STATUS_BAR_LYRIC_CONTENT_MODE,
                             mode,
+                        )
+                    },
+                    musicInfoTopLine = musicInfoTopLine,
+                    onMusicInfoTopLineChange = { enabled ->
+                        musicInfoTopLine = enabled
+                        saveConfig(
+                            RootConstants.KEY_HOOK_STATUS_BAR_LYRIC_MUSIC_INFO_TOP_LINE,
+                            enabled,
+                        )
+                    },
+                    swapMusicInfoLyricStyle = swapMusicInfoLyricStyle,
+                    onSwapMusicInfoLyricStyleChange = { enabled ->
+                        swapMusicInfoLyricStyle = enabled
+                        saveConfig(
+                            RootConstants.KEY_HOOK_STATUS_BAR_LYRIC_SWAP_MUSIC_INFO_LYRIC_STYLE,
+                            enabled,
                         )
                     },
                     hideOnLockScreen = hideOnLockScreen,
@@ -912,10 +946,59 @@ private fun statusBarLyricVisibilitySections(
     contentModeValues: List<Int>,
     contentModeIndex: Int,
     onContentModeChange: (Int) -> Unit,
+    musicInfoTopLine: Boolean,
+    onMusicInfoTopLineChange: (Boolean) -> Unit,
+    swapMusicInfoLyricStyle: Boolean,
+    onSwapMusicInfoLyricStyleChange: (Boolean) -> Unit,
     hideOnLockScreen: Boolean,
     onHideOnLockScreenChange: (Boolean) -> Unit,
 ) {
     SmallTitle(text = stringResource(R.string.title_status_bar_lyric_behavior))
+    if (geekMode || contentMode == RootConstants.ISLAND_CONTENT_MODE_LYRIC) {
+        Card(
+            modifier = Modifier
+                .padding(horizontal = 12.dp)
+                .padding(bottom = 12.dp)
+                .fillMaxWidth()
+        ) {
+            Column {
+                if (geekMode) AdaptiveOverlayDropdownPreference(
+                    modifier = Modifier.searchHighlightTarget("sb_content"),
+                    title = stringResource(R.string.title_status_bar_lyric_content),
+                    items = listOf(
+                        stringResource(R.string.option_content_none),
+                        stringResource(R.string.option_content_music_info),
+                        stringResource(R.string.option_content_lyric),
+                    ),
+                    selectedIndex = contentModeIndex,
+                    onSelectedIndexChange = { index ->
+                        contentModeValues.getOrNull(index)?.let(onContentModeChange)
+                    },
+                )
+                AnimatedVisibility(
+                    visible = contentMode == RootConstants.ISLAND_CONTENT_MODE_LYRIC
+                ) {
+                    Column {
+                        SwitchPreference(
+                            modifier = Modifier.searchHighlightTarget("sb_music_info_top_line"),
+                            title = stringResource(R.string.title_status_bar_lyric_music_info_top_line),
+                            summary = stringResource(R.string.summary_status_bar_lyric_music_info_top_line),
+                            checked = musicInfoTopLine,
+                            onCheckedChange = onMusicInfoTopLineChange,
+                        )
+                        AnimatedVisibility(visible = musicInfoTopLine) {
+                            SwitchPreference(
+                                modifier = Modifier.searchHighlightTarget("sb_swap_music_info_lyric_style"),
+                                title = stringResource(R.string.title_status_bar_lyric_swap_music_info_lyric_style),
+                                checked = swapMusicInfoLyricStyle,
+                                onCheckedChange = onSwapMusicInfoLyricStyleChange,
+                            )
+                        }
+                    }
+                }
+            }
+        }
+    }
     Card(
         modifier = Modifier
             .padding(horizontal = 12.dp)
@@ -923,19 +1006,6 @@ private fun statusBarLyricVisibilitySections(
             .fillMaxWidth()
     ) {
         Column {
-            if (geekMode) AdaptiveOverlayDropdownPreference(
-                modifier = Modifier.searchHighlightTarget("sb_content"),
-                title = stringResource(R.string.title_status_bar_lyric_content),
-                items = listOf(
-                    stringResource(R.string.option_content_none),
-                    stringResource(R.string.option_content_music_info),
-                    stringResource(R.string.option_content_lyric),
-                ),
-                selectedIndex = contentModeIndex,
-                onSelectedIndexChange = { index ->
-                    contentModeValues.getOrNull(index)?.let(onContentModeChange)
-                },
-            )
             AdaptiveOverlayDropdownPreference(
                 modifier = Modifier.searchHighlightTarget("sb_clock_hide"),
                 title = stringResource(R.string.title_status_bar_lyric_clock_hide_behavior),

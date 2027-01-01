@@ -57,7 +57,7 @@ internal object IslandSlotStyleAssembler {
             null
         }
         val styleSignature = listOf(
-            config.styleSignature,
+            config.styleSignatureForMode(mode),
             mode,
             mediaInfo.title,
             mediaInfo.artist,
@@ -90,10 +90,22 @@ internal object IslandSlotStyleAssembler {
             textColorOverride = statusBarTextColor,
             coverPaletteBackgroundIsDark = coverPaletteBackgroundIsDark,
             lyricAlignmentOverride = config.lyricAlignment.takeIf {
-                mode == RootConstants.ISLAND_CONTENT_MODE_LYRIC
+                mode == RootConstants.ISLAND_CONTENT_MODE_LYRIC ||
+                    mode == RootConstants.ISLAND_CONTENT_MODE_MUSIC_INFO_LYRIC
+            },
+            swapMusicInfoLyricStyleOverride = config.swapMusicInfoLyricStyle.takeIf {
+                mode == RootConstants.ISLAND_CONTENT_MODE_MUSIC_INFO_LYRIC
             }
         )
-        primaryTextColors[view] = style.primary.color.firstOrNull() ?: android.graphics.Color.WHITE
+        val iconTintColors = if (
+            mode == RootConstants.ISLAND_CONTENT_MODE_MUSIC_INFO_LYRIC &&
+            config.swapMusicInfoLyricStyle
+        ) {
+            style.secondary.color
+        } else {
+            style.primary.color
+        }
+        primaryTextColors[view] = iconTintColors.firstOrNull() ?: android.graphics.Color.WHITE
         when (view) {
             is RichLyricLineView -> {
                 if (styleChanged) {

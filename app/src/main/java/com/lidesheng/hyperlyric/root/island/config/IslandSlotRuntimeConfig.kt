@@ -80,6 +80,10 @@ internal data class IslandSlotRuntimeConfig(
     val wordMotionLatinWave: Float,
     val wordHighlightUnsungOpacity: Float,
     val wordHighlightSungOpacity: Float,
+    val statusBarMusicInfoTopLine: Boolean =
+        RootConstants.DEFAULT_HOOK_STATUS_BAR_LYRIC_MUSIC_INFO_TOP_LINE,
+    val swapMusicInfoLyricStyle: Boolean =
+        RootConstants.DEFAULT_HOOK_STATUS_BAR_LYRIC_SWAP_MUSIC_INFO_LYRIC_STYLE,
     val presentation: LyricPresentationScheduler.Presentation
 ) {
     val isSplitMode: Boolean
@@ -173,6 +177,13 @@ internal data class IslandSlotRuntimeConfig(
         secondaryTextColorStyle,
         adaptiveBackgroundTone
     ).joinToString("|")
+
+    fun styleSignatureForMode(mode: Int): String =
+        if (mode == RootConstants.ISLAND_CONTENT_MODE_MUSIC_INFO_LYRIC) {
+            "$styleSignature|combined|$swapMusicInfoLyricStyle"
+        } else {
+            styleSignature
+        }
 
     fun modeForTag(tag: String): Int {
         return resolveContentMode(

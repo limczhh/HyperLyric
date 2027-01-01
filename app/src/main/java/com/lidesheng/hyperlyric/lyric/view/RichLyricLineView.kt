@@ -134,6 +134,23 @@ class RichLyricLineView(
         setMetadataLine(value, secondaryLine, preserveMarquee = true)
     }
 
+    /** Updates only the primary row in place without cancelling pending secondary-row state. */
+    internal fun updatePrimaryRowPreservingSecondary(value: IRichLyricLine?) {
+        if (nextLineTransitionRunning) return
+        val mainResult = assembler.buildMain(value)
+        rawLine = value
+        oldLine = value
+        main.hasSourceWordTiming = mainResult.hasSourceWordTiming
+        main.hasSimulatedWordTiming = mainResult.hasSimulatedWordTiming
+        if (mainContent.changed(mainResult.line, mainResult.isLineTimeline)) {
+            mainNeedsSynchronization = true
+            main.setLyricPreservingScroll(mainResult.line, mainResult.isLineTimeline)
+        }
+        main.isScrollOnly = mainResult.isScrollOnly
+        currentMainText = mainResult.line.text
+        if (requestMarquee) main.requestScroll()
+    }
+
     private fun setLineInternal(
         value: IRichLyricLine?,
         onMainLineWillApply: ((Float) -> Boolean)?,

@@ -238,7 +238,15 @@ internal class StatusBarLyricHost(
             lyricAlignment = RootConstants.CONTENT_ALIGNMENT_LEFT,
             textColorStyle = StatusBarLyricPreferences.effectiveStatusBarTextColorStyle(lyricPrefs),
         )
-        val contentMode = config.resolveContentMode(readContentMode(lyricPrefs))
+        val resolvedBaseMode = config.resolveContentMode(readContentMode(lyricPrefs))
+        val contentMode = if (
+            resolvedBaseMode == RootConstants.ISLAND_CONTENT_MODE_LYRIC &&
+            config.statusBarMusicInfoTopLine
+        ) {
+            RootConstants.ISLAND_CONTENT_MODE_MUSIC_INFO_LYRIC
+        } else {
+            resolvedBaseMode
+        }
         this.contentMode = contentMode
         autoDuetEnabled = config.autoDuet
         val (wrapper, lyrics) = ensureViews(root, parent, clock, layoutConfig.insertionOrder)
@@ -339,7 +347,8 @@ internal class StatusBarLyricHost(
         val lyrics = lyricView ?: return
         if (lyrics.parent == null) return
         val clock = LyriconDataBridge.currentPlaybackClock()
-        if (contentMode == RootConstants.ISLAND_CONTENT_MODE_CUSTOM_MUSIC_INFO &&
+        if ((contentMode == RootConstants.ISLAND_CONTENT_MODE_CUSTOM_MUSIC_INFO ||
+                contentMode == RootConstants.ISLAND_CONTENT_MODE_MUSIC_INFO_LYRIC) &&
             SlotContentCoordinator.updatePlaybackProgress(lyrics, position ?: clock.positionMs)
         ) {
             commitRenderedContentWidth(lyrics)

@@ -262,7 +262,8 @@ internal class LyricLineAssembler(
         }
         val mainResult = buildMain(source)
         val hasContent = mainResult.line.text?.isNotBlank() == true ||
-                !mainResult.line.words.isNullOrEmpty()
+                !mainResult.line.words.isNullOrEmpty() ||
+                mainResult.line.isCountdownLine()
         return SecondaryResult(
             line = mainResult.line,
             alwaysShow = hasContent ||
