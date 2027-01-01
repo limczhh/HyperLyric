@@ -40,11 +40,9 @@ import androidx.core.content.edit
 import com.lidesheng.hyperlyric.R
 import com.lidesheng.hyperlyric.common.RootConstants
 import com.lidesheng.hyperlyric.common.UIConstants
-import com.lidesheng.hyperlyric.common.media.layout.referencedCustomAssetIds
 import com.lidesheng.hyperlyric.common.media.layout.MediaCardHost
 import com.lidesheng.hyperlyric.common.media.layout.MediaCardLayoutSpec
 import com.lidesheng.hyperlyric.common.media.layout.MediaCardLayoutSpecCodec
-import com.lidesheng.hyperlyric.common.media.asset.MediaCustomAssetStore
 import com.lidesheng.hyperlyric.ui.component.dialog.AdaptiveDialog
 import com.lidesheng.hyperlyric.ui.component.dialog.AdaptiveDialogButton
 import com.lidesheng.hyperlyric.ui.component.dialog.AdaptiveDialogButtonRole
@@ -177,7 +175,6 @@ internal class MediaCardLayoutPresetController(
         }
         val appCtx = context.applicationContext
         scope.launch(Dispatchers.IO) {
-            MediaCustomAssetStore.cleanupUnreferencedAssets(appCtx)
             com.lidesheng.hyperlyric.common.CustomFontStore.cleanupUnreferencedFonts(appCtx)
         }
     }
@@ -233,9 +230,6 @@ internal class MediaCardLayoutPresetController(
                     raw = content,
                     host = host,
                     maxCount = room,
-                    importAssetPayload = { payload ->
-                        MediaCustomAssetStore.importEncodedPayload(context, payload)
-                    },
                 )
             }
             mergeImportedPresets(imported)
@@ -259,9 +253,7 @@ internal class MediaCardLayoutPresetController(
         if (snapshot.isEmpty()) return
         scope.launch {
             val json = withContext(Dispatchers.IO) {
-                val assetIds = snapshot.flatMapTo(HashSet()) { it.referencedCustomAssetIds() }
-                val assets = MediaCustomAssetStore.exportPayloads(context, assetIds)
-                MediaCardLayoutSpecCodec.encodeExport(snapshot, assets)
+                MediaCardLayoutSpecCodec.encodeExport(snapshot)
             }
             withContext(Dispatchers.IO) {
                 try {

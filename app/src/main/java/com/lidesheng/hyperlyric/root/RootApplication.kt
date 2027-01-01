@@ -8,7 +8,6 @@ import android.content.Context
 import com.lidesheng.hyperlyric.utils.FairMemoryReceiver
 import com.lidesheng.hyperlyric.common.CustomFontStore
 import com.lidesheng.hyperlyric.common.FloatPreferencePolicy
-import com.lidesheng.hyperlyric.common.media.asset.MediaCustomAssetStore
 import com.lidesheng.hyperlyric.common.PrefsBridge
 import com.lidesheng.hyperlyric.common.SyllablePreferencePolicy
 import com.lidesheng.hyperlyric.common.UIConstants
@@ -45,7 +44,6 @@ class RootApplication : Application() {
                 reconcileRemotePreferences(this@RootApplication, service)
                 Thread({
                     CustomFontStore.syncAllLocalFontsToRemote(this@RootApplication)
-                    MediaCustomAssetStore.syncAllLocalAssetsToRemote(this@RootApplication)
                 }, "hl-remote-file-sync").start()
                 completeXposedServiceReady(service)
             }

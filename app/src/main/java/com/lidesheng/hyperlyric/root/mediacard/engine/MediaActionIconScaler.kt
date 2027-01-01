@@ -14,6 +14,7 @@ import android.view.ViewGroup
 import android.widget.ImageView
 import java.util.Collections
 import java.util.WeakHashMap
+import kotlin.math.abs
 import kotlin.math.max
 import kotlin.math.min
 import kotlin.math.roundToInt
@@ -75,7 +76,8 @@ internal object MediaActionIconScaler {
                 return
             }
 
-            if (current !== scaledDrawable || scaledDrawable?.scale != scale) {
+            val existing = scaledDrawable
+            if (current !== existing || existing == null || abs(existing.scale - scale) > 0.005f) {
                 originalDrawable = source
                 scaledDrawable = ScaledActionIconDrawable(source, scale)
                 currentImageView.setImageDrawable(scaledDrawable)
@@ -93,7 +95,7 @@ internal object MediaActionIconScaler {
 
     private class ScaledActionIconDrawable(
         val source: Drawable,
-        val scale: Float
+        val scale: Float,
     ) : Drawable() {
         private val sourceCallback = object : Drawable.Callback {
             override fun invalidateDrawable(who: Drawable) {
@@ -150,9 +152,15 @@ internal object MediaActionIconScaler {
         @Suppress("DEPRECATION", "OVERRIDE_DEPRECATION")
         override fun getOpacity(): Int = source.opacity
 
-        override fun getIntrinsicWidth(): Int = source.intrinsicWidth
+        override fun getIntrinsicWidth(): Int {
+            val sw = source.intrinsicWidth
+            return if (sw > 0) max(1, (sw * scale).roundToInt()) else sw
+        }
 
-        override fun getIntrinsicHeight(): Int = source.intrinsicHeight
+        override fun getIntrinsicHeight(): Int {
+            val sh = source.intrinsicHeight
+            return if (sh > 0) max(1, (sh * scale).roundToInt()) else sh
+        }
 
         override fun getMinimumWidth(): Int = source.minimumWidth
 

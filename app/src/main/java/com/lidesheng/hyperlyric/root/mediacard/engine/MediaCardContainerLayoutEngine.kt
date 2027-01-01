@@ -167,16 +167,6 @@ internal object MediaCardContainerLayoutEngine {
         player.requestLayout()
     }
 
-    fun updatePlaybackState(player: ViewGroup?, isPlaying: Boolean) {
-        player ?: return
-        val prev = player.getTag(MediaCardLayoutTags.CARD_IS_PLAYING) as? Boolean
-        if (prev == isPlaying) return
-        player.setTag(MediaCardLayoutTags.CARD_IS_PLAYING, isPlaying)
-        if (isManagedPlayer(player)) {
-            player.requestLayout()
-        }
-    }
-
     fun updateFullAodState(player: ViewGroup?, inFullAod: Boolean) {
         player ?: return
         val prev = player.getTag(MediaCardLayoutTags.CARD_IN_FULL_AOD) as? Boolean
@@ -214,19 +204,39 @@ internal object MediaCardContainerLayoutEngine {
         return isActivelyManaged(container, binding)
     }
 
-    fun currentActionIconScale(button: View): Float? {
-        val parent = button.parent as? ViewGroup ?: return null
-        val binding = parent.getTag(MediaCardLayoutTags.HOST_BINDING) as? HostBinding ?: return null
-        if (!isActivelyManaged(parent, binding)) return null
-        val plan = binding.lastPlan ?: return null
-        val slots = binding.slots ?: return null
-        val index = slots.actions.indexOfFirst { it === button }
-        return if (index in plan.actions.indices) plan.actions[index].iconScale else null
+    fun refreshSeamlessIfManaged(player: ViewGroup?) {
+        player ?: return
+        val binding = player.getTag(MediaCardLayoutTags.HOST_BINDING) as? HostBinding ?: return
+        if (!isActivelyManaged(player, binding)) return
+        val plan = binding.lastPlan ?: return
+        val slots = binding.slots ?: return
+        val seamless = slots.seamless ?: return
+        if (!plan.seamless.visible || seamless.visibility != View.VISIBLE) return
+
+        val isCustom = binding.lastRequest?.isCustomSpec == true
+        val backgroundIsDark = resolveCardBackgroundIsDark(player, slots)
+        MediaCardSlotAppearanceApplier.applyIconViewAppearance(
+            seamless, plan.seamless, isCustom, backgroundIsDark
+        )
+        if (plan.seamlessRole == MediaSeamlessRole.DEVICE_SWITCH || plan.seamlessRole == MediaSeamlessRole.APP_ICON) {
+            MediaCardSlotAppearanceApplier.applyActionButtonScale(seamless, plan.seamless.iconScale ?: 1.0f)
+        }
     }
 
     fun applyActionIconScaleIfManaged(button: ImageButton) {
-        val scale = currentActionIconScale(button) ?: return
-        MediaCardSlotAppearanceApplier.applyActionButtonScale(button, scale)
+        val parent = button.parent as? ViewGroup ?: return
+        val binding = parent.getTag(MediaCardLayoutTags.HOST_BINDING) as? HostBinding ?: return
+        if (!isActivelyManaged(parent, binding)) return
+        val plan = binding.lastPlan ?: return
+        val slots = binding.slots ?: return
+        val index = slots.actions.indexOfFirst { it === button }
+        val frame = plan.actions.getOrNull(index) ?: return
+        if (!frame.visible || button.visibility != View.VISIBLE) return
+
+        val isCustom = binding.lastRequest?.isCustomSpec == true
+        val backgroundIsDark = resolveCardBackgroundIsDark(parent, slots)
+        MediaCardSlotAppearanceApplier.applyIconViewAppearance(button, frame, isCustom, backgroundIsDark)
+        MediaCardSlotAppearanceApplier.applyActionButtonScale(button, frame.iconScale ?: 1.0f)
     }
 
     fun shouldManageNotificationNormal(): Boolean {
@@ -298,13 +308,20 @@ internal object MediaCardContainerLayoutEngine {
             val widthSpec = chain.args.getOrNull(0) as? Int ?: return chain.proceed()
             val heightSpec = chain.args.getOrNull(1) as? Int ?: return chain.proceed()
 
+            val slots = binding.resolveSlots(container) ?: return chain.proceed()
+            // 探测到第三方模块注入的子 View 时，先委托原生 ConstraintLayout 按其原有约束完成测量，
+            // 再覆盖托管槽位与全卡背景层，避免第三方子 View 被强行拉满全卡或尺寸错乱。
+            if (slots.hasThirdPartyChildren) {
+                chain.proceed()
+            }
+
             val handled = runCatching {
-                performMeasure(container, binding, widthSpec, heightSpec)
+                performMeasure(container, binding, slots, widthSpec, heightSpec)
             }.onFailure { error ->
                 HookLogger.e(TAG, "媒体卡片 onMeasure 执行失败，回退原生布局", error)
             }.getOrDefault(false)
 
-            return if (handled) null else chain.proceed()
+            return if (handled) null else if (slots.hasThirdPartyChildren) null else chain.proceed()
         }
     }
 
@@ -315,23 +332,28 @@ internal object MediaCardContainerLayoutEngine {
                 ?: return chain.proceed()
             if (!isActivelyManaged(container, binding)) return chain.proceed()
 
+            val slots = binding.resolveSlots(container) ?: return chain.proceed()
+            if (slots.hasThirdPartyChildren) {
+                chain.proceed()
+            }
+
             val handled = runCatching {
-                performLayout(container, binding)
+                performLayout(container, binding, slots)
             }.onFailure { error ->
                 HookLogger.e(TAG, "媒体卡片 onLayout 执行失败，回退原生布局", error)
             }.getOrDefault(false)
 
-            return if (handled) null else chain.proceed()
+            return if (handled) null else if (slots.hasThirdPartyChildren) null else chain.proceed()
         }
     }
 
     private fun performMeasure(
         container: ViewGroup,
         binding: HostBinding,
+        slots: ViewSlots,
         widthSpec: Int,
         heightSpec: Int,
     ): Boolean {
-        val slots = binding.resolveSlots(container) ?: return false
         val targetWidth = resolveContainerWidth(container, widthSpec)
         val targetHeight = resolveContainerHeight(container, binding.host, heightSpec)
         if (targetWidth <= 0 || targetHeight <= 0) return false
@@ -361,10 +383,10 @@ internal object MediaCardContainerLayoutEngine {
 
         val fullWidthSpec = View.MeasureSpec.makeMeasureSpec(targetWidth, View.MeasureSpec.EXACTLY)
         val fullHeightSpec = View.MeasureSpec.makeMeasureSpec(targetHeight, View.MeasureSpec.EXACTLY)
-        for (i in 0 until container.childCount) {
-            val child = container.getChildAt(i)
-            if (!slots.isManagedChild(child) && child.visibility != View.GONE) {
-                child.measure(fullWidthSpec, fullHeightSpec)
+        // 仅对明确白名单内的全卡片背景层执行全卡拉伸，不再盲目拉伸第三方模块注入的子 View
+        for (bg in slots.fullBleedBackgrounds) {
+            if (bg.visibility != View.GONE) {
+                bg.measure(fullWidthSpec, fullHeightSpec)
             }
         }
 
@@ -381,35 +403,23 @@ internal object MediaCardContainerLayoutEngine {
         measureSlotView(slots.elapsedTime, finalPlan.elapsedTime)
         measureSlotView(slots.totalTime, finalPlan.totalTime)
 
-        val isPlaying = (container.getTag(MediaCardLayoutTags.CARD_IS_PLAYING) as? Boolean) == true
         slots.actions.forEachIndexed { index, button ->
             val frame = finalPlan.actions.getOrNull(index) ?: MediaSlotFrame.GONE
             if (button != null) {
                 measureSlotView(button, frame, preserveNativeHidden = true)
                 if (frame.visible && button.visibility == View.VISIBLE) {
-                    val effectiveFrame = if (index == 2 && isPlaying && frame.secondaryAssetId != null) {
-                        frame.copy(customAssetId = frame.secondaryAssetId)
-                    } else {
-                        frame
-                    }
                     MediaCardSlotAppearanceApplier.applyIconViewAppearance(
-                        button, effectiveFrame, request.isCustomSpec, backgroundIsDark
+                        button, frame, request.isCustomSpec, backgroundIsDark
                     )
-                    frame.iconScale?.let { scale ->
-                        MediaCardSlotAppearanceApplier.applyActionButtonScale(button, scale)
-                    }
+                    MediaCardSlotAppearanceApplier.applyActionButtonScale(button, frame.iconScale ?: 1.0f)
                 }
             }
         }
 
         measureSlotView(slots.musicWave, finalPlan.musicWave)
         if (finalPlan.musicWave.visible && slots.musicWave != null) {
-            MediaCardSlotAppearanceApplier.applyMusicWaveAppearance(
-                container = container,
-                musicWave = slots.musicWave,
-                frame = finalPlan.musicWave,
-                isCustomSpec = request.isCustomSpec,
-                backgroundIsDark = backgroundIsDark,
+            MediaCardSlotAppearanceApplier.applyBoxContentAppearance(
+                slots.musicWave, finalPlan.musicWave, request.isCustomSpec, backgroundIsDark
             )
         }
         measureSlotView(slots.miuiAppName, finalPlan.miuiAppName)
@@ -424,8 +434,7 @@ internal object MediaCardContainerLayoutEngine {
         return true
     }
 
-    private fun performLayout(container: ViewGroup, binding: HostBinding): Boolean {
-        val slots = binding.resolveSlots(container) ?: return false
+    private fun performLayout(container: ViewGroup, binding: HostBinding, slots: ViewSlots): Boolean {
         val width = container.measuredWidth.takeIf { it > 0 } ?: container.width
         val height = container.measuredHeight.takeIf { it > 0 } ?: container.height
         if (width <= 0 || height <= 0) return false
@@ -443,10 +452,9 @@ internal object MediaCardContainerLayoutEngine {
             binding.lastHeight = height
         }
 
-        for (i in 0 until container.childCount) {
-            val child = container.getChildAt(i)
-            if (!slots.isManagedChild(child) && child.visibility != View.GONE) {
-                child.layout(0, 0, width, height)
+        for (bg in slots.fullBleedBackgrounds) {
+            if (bg.visibility != View.GONE) {
+                bg.layout(0, 0, width, height)
             }
         }
 
@@ -687,32 +695,26 @@ internal object MediaCardContainerLayoutEngine {
         } else {
             (inFullAod && snapshot.alwaysOnDisplay.hasCustomLayoutSpec) || snapshot.notification.hasCustomLayoutSpec
         }
-        val isPlaying = (container.getTag(MediaCardLayoutTags.CARD_IS_PLAYING) as? Boolean) == true
         MediaCardSlotAppearanceApplier.applyTextMetrics(slots, plan, isDark)
         if (plan.progressBar.visible && slots.progressBar != null) {
             MediaCardSlotAppearanceApplier.applyProgressBarAppearance(slots.progressBar, plan.progressBar, plan, isDark)
         }
         if (plan.seamless.visible && slots.seamless != null) {
             MediaCardSlotAppearanceApplier.applyIconViewAppearance(slots.seamless, plan.seamless, isCustom, isDark)
+            if (plan.seamlessRole == MediaSeamlessRole.DEVICE_SWITCH || plan.seamlessRole == MediaSeamlessRole.APP_ICON) {
+                MediaCardSlotAppearanceApplier.applyActionButtonScale(slots.seamless, plan.seamless.iconScale ?: 1.0f)
+            }
         }
         slots.actions.forEachIndexed { idx, btn ->
             val frame = plan.actions.getOrNull(idx) ?: return@forEachIndexed
             if (btn != null && frame.visible && btn.visibility == View.VISIBLE) {
-                val effectiveFrame = if (idx == 2 && isPlaying && frame.secondaryAssetId != null) {
-                    frame.copy(customAssetId = frame.secondaryAssetId)
-                } else {
-                    frame
-                }
-                MediaCardSlotAppearanceApplier.applyIconViewAppearance(btn, effectiveFrame, isCustom, isDark)
+                MediaCardSlotAppearanceApplier.applyIconViewAppearance(btn, frame, isCustom, isDark)
+                MediaCardSlotAppearanceApplier.applyActionButtonScale(btn, frame.iconScale ?: 1.0f)
             }
         }
         if (plan.musicWave.visible && slots.musicWave != null) {
-            MediaCardSlotAppearanceApplier.applyMusicWaveAppearance(
-                container = container,
-                musicWave = slots.musicWave,
-                frame = plan.musicWave,
-                isCustomSpec = isCustom,
-                backgroundIsDark = isDark,
+            MediaCardSlotAppearanceApplier.applyBoxContentAppearance(
+                slots.musicWave, plan.musicWave, isCustom, isDark
             )
         }
         if (plan.pixelAppIcon.visible && slots.pixelAppIcon != null) {
@@ -847,10 +849,8 @@ internal object MediaCardContainerLayoutEngine {
         MediaCardSlotAppearanceApplier.applyIconViewAppearance(
             seamless, plan.seamless, request.isCustomSpec, backgroundIsDark
         )
-        plan.seamless.iconScale?.let { scale ->
-            if (plan.seamlessRole == MediaSeamlessRole.DEVICE_SWITCH) {
-                MediaCardSlotAppearanceApplier.applyActionButtonScale(seamless, scale)
-            }
+        if (plan.seamlessRole == MediaSeamlessRole.DEVICE_SWITCH || plan.seamlessRole == MediaSeamlessRole.APP_ICON) {
+            MediaCardSlotAppearanceApplier.applyActionButtonScale(seamless, plan.seamless.iconScale ?: 1.0f)
         }
     }
 

@@ -79,13 +79,20 @@ data class MediaBoxSpec(
     val secondaryColor: Int? = null,
     /** 浅色卡片背景下的次色（进度条轨道底色）。 */
     val lightSecondaryColor: Int? = null,
-    /** 内容缩放比：对进度条为轨道粗细倍率，对封面/图标/声波为内部内容相对容器的缩放。 */
+    /** 内容缩放比：对封面/图标/声波为内部内容相对容器的缩放。 */
     val contentScale: Float = 1.0f,
-    /** 进度条滑块缩放倍率（仅进度条使用）。 */
-    val thumbScale: Float = 1.0f,
-    /** 外部导入的自定义素材 ID（由 MediaCustomAssetStore 管理，跨进程可读）。 */
-    val customAssetId: String? = null,
+    /** 进度条轨道自身宽度（仅进度条使用；0f 表示自动贴合容器宽度，>0f 时在容器内水平居中）。 */
+    val trackWidth: Float = 0f,
+    /** 进度条轨道自身高度（仅进度条使用；0f 表示默认 6u，与容器高度解耦以避免裁切辉光）。 */
+    val trackHeight: Float = 0f,
 ) {
+    fun effectiveTrackHeight(): Float =
+        if (trackHeight > 0f) {
+            trackHeight.sane(Limits.DEFAULT_TRACK_HEIGHT).coerceIn(Limits.TRACK_HEIGHT_MIN, Limits.TRACK_HEIGHT_MAX)
+        } else {
+            Limits.DEFAULT_TRACK_HEIGHT
+        }
+
     fun clamped(): MediaBoxSpec = copy(
         x = x.sane().coerceIn(Limits.COORD_X_MIN, Limits.COORD_X_MAX),
         y = y.sane().coerceIn(Limits.COORD_Y_MIN, Limits.COORD_Y_MAX),
@@ -93,8 +100,8 @@ data class MediaBoxSpec(
         height = height.sane(52f).coerceIn(Limits.SIZE_MIN, Limits.HEIGHT_MAX),
         alpha = alpha.sane(1f).coerceIn(0f, 1f),
         contentScale = contentScale.sane(1.0f).coerceIn(Limits.CONTENT_SCALE_MIN, Limits.CONTENT_SCALE_MAX),
-        thumbScale = thumbScale.sane(1.0f).coerceIn(Limits.THUMB_SCALE_MIN, Limits.THUMB_SCALE_MAX),
-        customAssetId = customAssetId?.trim()?.takeIf { it.isNotEmpty() },
+        trackWidth = if (trackWidth.sane(0f) <= 0f) 0f else trackWidth.sane(0f).coerceIn(Limits.TRACK_WIDTH_MIN, Limits.TRACK_WIDTH_MAX),
+        trackHeight = if (trackHeight.sane(0f) <= 0f) 0f else trackHeight.sane(0f).coerceIn(Limits.TRACK_HEIGHT_MIN, Limits.TRACK_HEIGHT_MAX),
     )
 
     object Limits {
@@ -107,8 +114,11 @@ data class MediaBoxSpec(
         const val HEIGHT_MAX = 420f
         const val CONTENT_SCALE_MIN = 0.25f
         const val CONTENT_SCALE_MAX = 2.50f
-        const val THUMB_SCALE_MIN = 0.30f
-        const val THUMB_SCALE_MAX = 2.50f
+        const val TRACK_WIDTH_MIN = 20f
+        const val TRACK_WIDTH_MAX = 420f
+        const val TRACK_HEIGHT_MIN = 1.5f
+        const val TRACK_HEIGHT_MAX = 24f
+        const val DEFAULT_TRACK_HEIGHT = 6f
     }
 }
 
@@ -175,9 +185,6 @@ data class MediaButtonSpec(
     val tintColor: Int? = null,
     /** 浅色卡片背景下的图标颜色（null 跟随系统）。 */
     val lightTintColor: Int? = null,
-    val customAssetId: String? = null,
-    /** 双态按钮的第二状态素材（例如 action2 播放中显示的“暂停”图标）。 */
-    val secondaryAssetId: String? = null,
 ) {
     fun clamped(): MediaButtonSpec = copy(
         x = x.sane().coerceIn(Limits.COORD_X_MIN, Limits.COORD_X_MAX),
@@ -186,8 +193,6 @@ data class MediaButtonSpec(
         height = height.sane(46f).coerceIn(Limits.SIZE_MIN, Limits.SIZE_MAX),
         iconScale = iconScale.sane(1.0f).coerceIn(Limits.SCALE_MIN, Limits.SCALE_MAX),
         alpha = alpha.sane(1f).coerceIn(0f, 1f),
-        customAssetId = customAssetId?.trim()?.takeIf { it.isNotEmpty() },
-        secondaryAssetId = secondaryAssetId?.trim()?.takeIf { it.isNotEmpty() },
     )
 
     object Limits {
@@ -245,7 +250,6 @@ data class MediaCardLayoutSpec(
             lightTintColor = null,
             secondaryColor = null,
             lightSecondaryColor = null,
-            customAssetId = null,
         ),
         coverCornerRadius = coverCornerRadius.sane(10f)
             .coerceIn(Limits.COVER_RADIUS_MIN, Limits.COVER_RADIUS_MAX),
@@ -273,7 +277,7 @@ data class MediaCardLayoutSpec(
         const val CARD_HEIGHT_MIN = 64f
         const val CARD_HEIGHT_MAX = 420f
         const val COVER_RADIUS_MIN = 0f
-        const val COVER_RADIUS_MAX = 180f
+        const val COVER_RADIUS_MAX = 120f
     }
 }
 

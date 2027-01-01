@@ -1023,6 +1023,8 @@ internal class AppFunctionAdvancedRepository(
         hideCoverSource: Boolean? = null,
         hideCoverShadow: Boolean? = null,
         disableCoverFlip: Boolean? = null,
+        hideDeviceSwitch: Boolean? = null,
+        hideCustomActions: Boolean? = null,
         progressStyle: String? = null,
         progressHeadGlow: Boolean? = null,
         thumbStyle: String? = null,
@@ -1074,6 +1076,22 @@ internal class AppFunctionAdvancedRepository(
                 it
             )
             applied += "disableCoverFlip"
+        }
+        hideDeviceSwitch?.let {
+            editor.putBoolean(
+                if (isNotification) RootConstants.KEY_HOOK_NOTIFICATION_MEDIA_HIDE_DEVICE_SWITCH
+                else RootConstants.KEY_HOOK_ISLAND_EXPANDED_MEDIA_HIDE_DEVICE_SWITCH,
+                it
+            )
+            applied += "hideDeviceSwitch"
+        }
+        hideCustomActions?.let {
+            editor.putBoolean(
+                if (isNotification) RootConstants.KEY_HOOK_NOTIFICATION_MEDIA_HIDE_CUSTOM_ACTIONS
+                else RootConstants.KEY_HOOK_ISLAND_EXPANDED_MEDIA_HIDE_CUSTOM_ACTIONS,
+                it
+            )
+            applied += "hideCustomActions"
         }
         progressStyle?.let {
             val code = when (it.trim().lowercase()) {

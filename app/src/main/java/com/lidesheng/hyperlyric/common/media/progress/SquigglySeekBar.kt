@@ -13,12 +13,10 @@ import android.animation.ValueAnimator
 import android.annotation.SuppressLint
 import android.content.Context
 import android.content.res.ColorStateList
-import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.graphics.Color
 import android.graphics.Paint
 import android.graphics.Path
-import android.graphics.RectF
 import android.os.SystemClock
 import android.util.AttributeSet
 import android.view.MotionEvent
@@ -60,8 +58,6 @@ class SquigglySeekBar @JvmOverloads constructor(
     private val wavePaint = Paint(Paint.ANTI_ALIAS_FLAG)
     private val linePaint = Paint(Paint.ANTI_ALIAS_FLAG)
     private val thumbPaint = Paint(Paint.ANTI_ALIAS_FLAG)
-    private val customThumbPaint = Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG)
-    private val customThumbRect = RectF()
     private val path = Path()
 
     private var heightFraction = 0f
@@ -137,19 +133,12 @@ class SquigglySeekBar @JvmOverloads constructor(
             invalidate()
         }
 
-    var thumbScale = 1f
+    /** 轨道左右额外缩进（px），用于将轨道自身宽度独立居中于进度条容器内。 */
+    var trackHorizontalInsetPx: Int = 0
         set(value) {
-            val clamped = value.coerceIn(0.3f, 2.5f)
+            val clamped = value.coerceAtLeast(0)
             if (field == clamped) return
             field = clamped
-            adjustThumb()
-            invalidate()
-        }
-
-    var customThumbBitmap: Bitmap? = null
-        set(value) {
-            if (field === value) return
-            field = value
             adjustThumb()
             invalidate()
         }
@@ -238,9 +227,7 @@ class SquigglySeekBar @JvmOverloads constructor(
         }
 
         val clipTop = (effectiveAmplitude + effectiveStroke).coerceAtLeast(1f)
-        val activeClipEnd = if (
-            totalProgressPx > 0f && thumbStyle == ThumbStyle.Hidden && customThumbBitmap == null
-        ) {
+        val activeClipEnd = if (totalProgressPx > 0f && thumbStyle == ThumbStyle.Hidden) {
             totalProgressPx + effectiveStroke
         } else {
             totalProgressPx
@@ -268,35 +255,13 @@ class SquigglySeekBar @JvmOverloads constructor(
         canvas.restore()
 
         val thumbCenterX = paddingLeft + totalProgressPx
-        val customBmp = customThumbBitmap?.takeIf { !it.isRecycled }
-        if (customBmp != null) {
-            val baseSize = linearInterpolate(
-                thumbHeight,
-                thumbHeightPressed,
-                touchAnimProgress
-            ).toFloat().coerceAtLeast(effectiveStroke) * thumbScale * 1.45f
-            val drawSize = baseSize.coerceIn(4f, height.toFloat().coerceAtLeast(4f))
-            val ratio = (customBmp.width.toFloat() / customBmp.height.coerceAtLeast(1).toFloat())
-                .coerceIn(0.3f, 3.0f)
-            val drawW = if (ratio >= 1f) drawSize else drawSize * ratio
-            val drawH = if (ratio >= 1f) drawSize / ratio else drawSize
-            customThumbRect.set(
-                thumbCenterX - drawW * 0.5f,
-                centerY - drawH * 0.5f,
-                thumbCenterX + drawW * 0.5f,
-                centerY + drawH * 0.5f,
-            )
-            canvas.drawBitmap(customBmp, null, customThumbRect, customThumbPaint)
-            return
-        }
-
         when (thumbStyle) {
             ThumbStyle.Circle -> {
                 val rawHeight = linearInterpolate(
                     thumbHeight,
                     thumbHeightPressed,
                     touchAnimProgress
-                ).toFloat() * thumbScale
+                ).toFloat()
                 val currentHeight = rawHeight
                     .coerceAtLeast(effectiveStroke)
                     .coerceAtMost(height.toFloat().coerceAtLeast(effectiveStroke))
@@ -309,8 +274,8 @@ class SquigglySeekBar @JvmOverloads constructor(
             }
 
             ThumbStyle.VerticalBar -> {
-                val halfWidth = (thumbVBarWidth * thumbScale) / 2f
-                val halfHeight = ((thumbVBarHeight * thumbScale) / 2f)
+                val halfWidth = thumbVBarWidth / 2f
+                val halfHeight = (thumbVBarHeight / 2f)
                     .coerceAtMost(height / 2f)
                 canvas.drawRoundRect(
                     thumbCenterX - halfWidth,
@@ -395,13 +360,13 @@ class SquigglySeekBar @JvmOverloads constructor(
     }
 
     private fun adjustThumb() {
-        val requiredPadding = when {
-            customThumbBitmap != null -> ((thumbHeightPressed * thumbScale * 0.75f).toInt()).coerceAtLeast(2)
-            thumbStyle == ThumbStyle.Circle -> ((thumbHeightPressed * thumbScale) / 2f).toInt().coerceAtLeast(0)
-            thumbStyle == ThumbStyle.VerticalBar -> ((thumbVBarWidth * thumbScale) / 2f).toInt().coerceAtLeast(0)
-            else -> 0
+        val thumbPad = when (thumbStyle) {
+            ThumbStyle.Circle -> (thumbHeightPressed / 2f).toInt().coerceAtLeast(0)
+            ThumbStyle.VerticalBar -> (thumbVBarWidth / 2f).toInt().coerceAtLeast(0)
+            ThumbStyle.Hidden -> 0
         }
-        setPadding(requiredPadding, paddingTop, requiredPadding, paddingBottom)
+        val requiredPadding = maxOf(thumbPad, trackHorizontalInsetPx)
+        setPadding(requiredPadding, 0, requiredPadding, 0)
     }
 
     private fun computeAmplitude(

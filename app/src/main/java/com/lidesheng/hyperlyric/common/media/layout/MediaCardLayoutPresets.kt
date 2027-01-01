@@ -37,7 +37,7 @@ object MediaCardLayoutPresets {
     // ==================== 通知中心内置预设（360 × 175u） ====================
 
     val notificationSystem: MediaCardLayoutSpec = run {
-        val btns = rowButtons(listOf(12f, 82f, 152f, 222f, 292f), y = 74f, w = 56f, h = 46f)
+        val btns = rowButtons(listOf(6f, 78.75f, 151.5f, 224.25f, 297f), y = 75f, w = 57f, h = 47f)
         MediaCardLayoutSpec(
             id = "system",
             name = "system",
@@ -45,12 +45,12 @@ object MediaCardLayoutPresets {
             albumArt = MediaBoxSpec(visible = true, x = 15f, y = 15f, width = 50f, height = 50f),
             coverCornerRadius = 10f,
             title = MediaTextSpec(visible = true, x = 76f, y = 20f, width = 222f, fontSize = 17f),
-            artist = MediaTextSpec(visible = true, x = 76f, y = 45f, width = 222f, fontSize = 11.5f),
-            progressBar = MediaBoxSpec(visible = true, x = 65f, y = 126f, width = 230f, height = 36f),
+            artist = MediaTextSpec(visible = true, x = 76f, y = 45f, width = 222f, fontSize = 11.5f, alpha = 0.8f),
+            progressBar = MediaBoxSpec(visible = true, x = 65f, y = 125f, width = 230f, height = 38f, trackWidth = 206f, trackHeight = 6f),
             elapsedTime = MediaTextSpec(visible = true, x = 15f, y = 137f, width = 48f, fontSize = 11.5f, align = MediaTextAlign.CENTER),
             totalTime = MediaTextSpec(visible = true, x = 297f, y = 137f, width = 48f, fontSize = 11.5f, align = MediaTextAlign.CENTER),
             seamlessRole = MediaSeamlessRole.DEVICE_SWITCH,
-            seamless = MediaButtonSpec(visible = true, x = 305f, y = 22f, width = 32f, height = 32f, iconScale = 1.0f),
+            seamless = MediaButtonSpec(visible = true, x = 304f, y = 22f, width = 32f, height = 32f, iconScale = 1.0f),
             action0 = btns[0],
             action1 = btns[1],
             action2 = btns[2],
@@ -192,20 +192,20 @@ object MediaCardLayoutPresets {
     // ==================== 超级岛展开态内置预设（360 × 166u） ====================
 
     private val islandSystem: MediaCardLayoutSpec = run {
-        val btns = rowButtons(listOf(8f, 79.5f, 151f, 222.5f, 294f), y = 70f, w = 58f, h = 48f)
+        val btns = rowButtons(listOf(6f, 78.25f, 150.5f, 222.75f, 295f), y = 70f, w = 59f, h = 49f)
         MediaCardLayoutSpec(
             id = "system",
             name = "system",
             cardHeight = ISLAND_DEFAULT_HEIGHT,
-            albumArt = MediaBoxSpec(visible = true, x = 15f, y = 15f, width = 52f, height = 52f),
+            albumArt = MediaBoxSpec(visible = true, x = 15.5f, y = 15.5f, width = 52f, height = 52f),
             coverCornerRadius = 10f,
-            title = MediaTextSpec(visible = true, x = 79f, y = 20f, width = 220f, fontSize = 18f),
-            artist = MediaTextSpec(visible = true, x = 79f, y = 46f, width = 220f, fontSize = 12f),
-            progressBar = MediaBoxSpec(visible = true, x = 67f, y = 119f, width = 226f, height = 37f),
-            elapsedTime = MediaTextSpec(visible = true, x = 15f, y = 130f, width = 50f, fontSize = 12f, align = MediaTextAlign.CENTER),
-            totalTime = MediaTextSpec(visible = true, x = 295f, y = 130f, width = 50f, fontSize = 12f, align = MediaTextAlign.CENTER),
+            title = MediaTextSpec(visible = true, x = 79.5f, y = 20.5f, width = 216f, fontSize = 18f),
+            artist = MediaTextSpec(visible = true, x = 79.5f, y = 46f, width = 216f, fontSize = 12f, alpha = 0.8f),
+            progressBar = MediaBoxSpec(visible = true, x = 67f, y = 118f, width = 226f, height = 38f, trackWidth = 202f, trackHeight = 6f),
+            elapsedTime = MediaTextSpec(visible = true, x = 15.5f, y = 130f, width = 50f, fontSize = 12f, align = MediaTextAlign.CENTER),
+            totalTime = MediaTextSpec(visible = true, x = 294.5f, y = 130f, width = 50f, fontSize = 12f, align = MediaTextAlign.CENTER),
             seamlessRole = MediaSeamlessRole.DEVICE_SWITCH,
-            seamless = MediaButtonSpec(visible = true, x = 306f, y = 22f, width = 34f, height = 34f, iconScale = 1.0f),
+            seamless = MediaButtonSpec(visible = true, x = 301.5f, y = 22.5f, width = 34f, height = 34f, iconScale = 1.0f),
             action0 = btns[0],
             action1 = btns[1],
             action2 = btns[2],

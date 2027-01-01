@@ -399,7 +399,7 @@ internal fun FloatingEditorDock(
 }
 
 /**
- * 「尺寸」面板：集中排布通用的宽度、高度以及内部素材缩放；
+ * 「尺寸」面板：集中排布通用的宽度、高度以及内部内容缩放；
  * 滑块松手提交一次撤销，点击右侧数值可弹窗精确输入。
  */
 @Composable
@@ -614,61 +614,66 @@ private fun SizeInspectorContent(
                     }
 
                     MediaLayoutElement.PROGRESS_BAR -> {
-                        val trackLabel = stringResource(R.string.label_media_pad_size_track)
-                        val thumbLabel = stringResource(R.string.label_media_pad_size_thumb)
+                        val trackWLabel = stringResource(R.string.label_media_pad_size_track_width)
+                        val trackHLabel = stringResource(R.string.label_media_pad_size_track_height)
+                        val autoLabel = stringResource(R.string.label_media_size_auto)
+                        val canAdjustTrackW = spec.progressBar.width > MediaBoxSpec.Limits.TRACK_WIDTH_MIN + 0.5f
+                        val maxTrackW = spec.progressBar.width.coerceAtLeast(MediaBoxSpec.Limits.TRACK_WIDTH_MIN + 1f)
+                        val curTrackW = if (canAdjustTrackW) spec.progressBar.trackWidth.coerceIn(0f, maxTrackW) else 0f
+                        val curTrackH = spec.progressBar.effectiveTrackHeight()
                         MiuixLabeledSliderRow(
-                            label = trackLabel,
-                            valueText = "${formatSpecNumber(spec.progressBar.contentScale)}×",
-                            value = spec.progressBar.contentScale.coerceIn(
-                                MediaBoxSpec.Limits.CONTENT_SCALE_MIN,
-                                MediaBoxSpec.Limits.CONTENT_SCALE_MAX,
-                            ),
-                            valueRange = MediaBoxSpec.Limits.CONTENT_SCALE_MIN..MediaBoxSpec.Limits.CONTENT_SCALE_MAX,
-                            onValueChange = { nextTrack ->
-                                val snapped = (nextTrack * 20f).roundToInt() / 20f
-                                onSpecPreviewChange(spec.copy(progressBar = spec.progressBar.copy(contentScale = snapped).clamped()))
+                            label = trackWLabel,
+                            valueText = if (curTrackW <= 0f) autoLabel else "${formatSpecNumber(curTrackW)}u",
+                            value = if (curTrackW <= 0f) maxTrackW else curTrackW,
+                            valueRange = MediaBoxSpec.Limits.TRACK_WIDTH_MIN..maxTrackW,
+                            enabled = canAdjustTrackW,
+                            onValueChange = { nextW ->
+                                val snapped = (nextW * 2f).roundToInt() / 2f
+                                val resolved = if (abs(snapped - maxTrackW) < 0.6f) 0f else snapped
+                                onSpecPreviewChange(spec.copy(progressBar = spec.progressBar.copy(trackWidth = resolved).clamped()))
                             },
                             onValueChangeFinished = onSpecCommit,
                             onValueClick = {
                                 onRequestFloatInput(
                                     SpecFloatInputRequest(
-                                        title = "$elementTitle · $trackLabel",
+                                        title = "$elementTitle · $trackWLabel",
                                         summary = "",
-                                        value = spec.progressBar.contentScale,
-                                        min = MediaBoxSpec.Limits.CONTENT_SCALE_MIN,
-                                        max = MediaBoxSpec.Limits.CONTENT_SCALE_MAX,
-                                        unit = "×",
-                                        apply = { nextTrack ->
-                                            onSpecChange(spec.copy(progressBar = spec.progressBar.copy(contentScale = nextTrack).clamped()))
+                                        value = if (curTrackW <= 0f) maxTrackW else curTrackW,
+                                        min = 0f,
+                                        max = maxTrackW,
+                                        unit = "u",
+                                        apply = { nextW ->
+                                            val resolved = if (nextW <= 0f || nextW >= maxTrackW - 0.5f) 0f else nextW
+                                            onSpecChange(spec.copy(progressBar = spec.progressBar.copy(trackWidth = resolved).clamped()))
                                         },
                                     )
                                 )
                             },
                         )
                         MiuixLabeledSliderRow(
-                            label = thumbLabel,
-                            valueText = "${formatSpecNumber(spec.progressBar.thumbScale)}×",
-                            value = spec.progressBar.thumbScale.coerceIn(
-                                MediaBoxSpec.Limits.THUMB_SCALE_MIN,
-                                MediaBoxSpec.Limits.THUMB_SCALE_MAX,
+                            label = trackHLabel,
+                            valueText = "${formatSpecNumber(curTrackH)}u",
+                            value = curTrackH.coerceIn(
+                                MediaBoxSpec.Limits.TRACK_HEIGHT_MIN,
+                                MediaBoxSpec.Limits.TRACK_HEIGHT_MAX,
                             ),
-                            valueRange = MediaBoxSpec.Limits.THUMB_SCALE_MIN..MediaBoxSpec.Limits.THUMB_SCALE_MAX,
-                            onValueChange = { nextThumb ->
-                                val snapped = (nextThumb * 20f).roundToInt() / 20f
-                                onSpecPreviewChange(spec.copy(progressBar = spec.progressBar.copy(thumbScale = snapped).clamped()))
+                            valueRange = MediaBoxSpec.Limits.TRACK_HEIGHT_MIN..MediaBoxSpec.Limits.TRACK_HEIGHT_MAX,
+                            onValueChange = { nextH ->
+                                val snapped = (nextH * 2f).roundToInt() / 2f
+                                onSpecPreviewChange(spec.copy(progressBar = spec.progressBar.copy(trackHeight = snapped).clamped()))
                             },
                             onValueChangeFinished = onSpecCommit,
                             onValueClick = {
                                 onRequestFloatInput(
                                     SpecFloatInputRequest(
-                                        title = "$elementTitle · $thumbLabel",
+                                        title = "$elementTitle · $trackHLabel",
                                         summary = "",
-                                        value = spec.progressBar.thumbScale,
-                                        min = MediaBoxSpec.Limits.THUMB_SCALE_MIN,
-                                        max = MediaBoxSpec.Limits.THUMB_SCALE_MAX,
-                                        unit = "×",
-                                        apply = { nextThumb ->
-                                            onSpecChange(spec.copy(progressBar = spec.progressBar.copy(thumbScale = nextThumb).clamped()))
+                                        value = curTrackH,
+                                        min = MediaBoxSpec.Limits.TRACK_HEIGHT_MIN,
+                                        max = MediaBoxSpec.Limits.TRACK_HEIGHT_MAX,
+                                        unit = "u",
+                                        apply = { nextH ->
+                                            onSpecChange(spec.copy(progressBar = spec.progressBar.copy(trackHeight = nextH).clamped()))
                                         },
                                     )
                                 )
@@ -1139,7 +1144,7 @@ private fun ColorInspectorContent(
 }
 
 /**
- * 「自定义」面板：采用 Miuix 下拉组件分组排布文字样式与封面圆角/等比正方形（导入素材仅保留在图层面板）。
+ * 「自定义」面板：采用 Miuix 下拉组件分组排布文字样式与封面圆角/等比正方形。
  */
 @Composable
 private fun CustomizeInspectorContent(
@@ -1161,41 +1166,44 @@ private fun CustomizeInspectorContent(
         modifier = modifier
             .verticalScroll(rememberScrollState()),
     ) {
-        // 1. 封面圆角（单选封面时展示）
+        // 1. 封面圆角（单选封面时展示，按当前封面 min(w, h)/2 动态限定有效上限）
         if (!isMulti && primaryElement == MediaLayoutElement.ALBUM_ART) {
             val radiusLabel = stringResource(R.string.label_media_pad_size_radius)
             val radiusSummary = stringResource(R.string.desc_media_spec_corner_radius)
             val coverTitle = mediaLayoutElementFullTitle(primaryElement)
+            val dynamicMaxRadius = (minOf(spec.albumArt.width, spec.albumArt.height) * 0.5f)
+                .coerceIn(1f, MediaCardLayoutSpec.Limits.COVER_RADIUS_MAX)
+            val clampedDisplayRadius = spec.coverCornerRadius.coerceIn(
+                MediaCardLayoutSpec.Limits.COVER_RADIUS_MIN,
+                dynamicMaxRadius,
+            )
             MiuixLabeledSliderRow(
-                    label = radiusLabel,
-                    valueText = "${formatSpecNumber(spec.coverCornerRadius)}u",
-                    value = spec.coverCornerRadius.coerceIn(
-                        MediaCardLayoutSpec.Limits.COVER_RADIUS_MIN,
-                        MediaCardLayoutSpec.Limits.COVER_RADIUS_MAX,
-                    ),
-                    valueRange = MediaCardLayoutSpec.Limits.COVER_RADIUS_MIN..MediaCardLayoutSpec.Limits.COVER_RADIUS_MAX,
-                    enabled = !isCircleCover,
-                    onValueChange = { nextR ->
-                        val snapped = (nextR * 2f).roundToInt() / 2f
-                        onSpecPreviewChange(spec.copy(coverCornerRadius = snapped).clamped())
-                    },
-                    onValueChangeFinished = onSpecCommit,
-                    onValueClick = {
-                        onRequestFloatInput(
-                            SpecFloatInputRequest(
-                                title = "$coverTitle · $radiusLabel",
-                                summary = radiusSummary,
-                                value = spec.coverCornerRadius,
-                                min = MediaCardLayoutSpec.Limits.COVER_RADIUS_MIN,
-                                max = MediaCardLayoutSpec.Limits.COVER_RADIUS_MAX,
-                                unit = "u",
-                                apply = { nextR ->
-                                    onSpecChange(spec.copy(coverCornerRadius = nextR).clamped())
-                                },
-                            )
+                label = radiusLabel,
+                valueText = "${formatSpecNumber(clampedDisplayRadius)}u",
+                value = clampedDisplayRadius,
+                valueRange = MediaCardLayoutSpec.Limits.COVER_RADIUS_MIN..dynamicMaxRadius,
+                enabled = !isCircleCover,
+                onValueChange = { nextR ->
+                    val snapped = (nextR * 2f).roundToInt() / 2f
+                    onSpecPreviewChange(spec.copy(coverCornerRadius = snapped.coerceAtMost(dynamicMaxRadius)).clamped())
+                },
+                onValueChangeFinished = onSpecCommit,
+                onValueClick = {
+                    onRequestFloatInput(
+                        SpecFloatInputRequest(
+                            title = "$coverTitle · $radiusLabel",
+                            summary = radiusSummary,
+                            value = clampedDisplayRadius,
+                            min = MediaCardLayoutSpec.Limits.COVER_RADIUS_MIN,
+                            max = dynamicMaxRadius,
+                            unit = "u",
+                            apply = { nextR ->
+                                onSpecChange(spec.copy(coverCornerRadius = nextR.coerceAtMost(dynamicMaxRadius)).clamped())
+                            },
                         )
-                    },
-                )
+                    )
+                },
+            )
         }
 
         // 2. 文字样式组（全部采用下拉组件：对齐方式、字重、字体、滚动方式）

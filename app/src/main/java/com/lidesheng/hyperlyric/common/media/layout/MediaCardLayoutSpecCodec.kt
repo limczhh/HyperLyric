@@ -92,77 +92,40 @@ object MediaCardLayoutSpecCodec {
 
     fun encodeExport(
         list: List<MediaCardLayoutSpec>,
-        assets: Map<String, String> = emptyMap(),
     ): String = JSONObject().apply {
         put("v", FORMAT_VERSION)
         put("type", "hyperlyric_media_layout_spec")
         put("presets", JSONArray().apply { list.forEach { put(toJson(it)) } })
-        if (assets.isNotEmpty()) {
-            put("assets", JSONObject().apply {
-                assets.forEach { (id, payload) -> put(id, payload) }
-            })
-        }
     }.toString(2)
 
     fun decodeImport(
         raw: String?,
         host: MediaCardHost = MediaCardHost.NOTIFICATION,
         maxCount: Int = MAX_USER_PRESETS,
-        importAssetPayload: ((String) -> String?)? = null,
     ): List<MediaCardLayoutSpec> {
         val text = raw?.trim().orEmpty()
         if (text.isEmpty() || maxCount <= 0) return emptyList()
         if (MediaConstraintSetXmlParser.looksLikeConstraintSetXml(text)) {
             return listOfNotNull(MediaConstraintSetXmlParser.parse(text, host = host)).take(maxCount)
         }
-        val rawAssets = HashMap<String, String>()
         val parsed = try {
             when {
                 text.startsWith("[") -> parseArray(JSONArray(text), keepIds = true)
                 else -> {
                     val obj = JSONObject(text)
                     val array = obj.optJSONArray("presets")
-                    val presets = if (array != null) {
+                    if (array != null) {
                         parseArray(array, keepIds = true)
                     } else {
                         listOfNotNull(fromJson(obj))
                     }
-                    if (presets.isNotEmpty()) {
-                        val assetsObj = obj.optJSONObject("assets")
-                        if (assetsObj != null) {
-                            val keys = assetsObj.keys()
-                            while (keys.hasNext()) {
-                                val oldId = keys.next()
-                                val payload = assetsObj.optNonNullString(oldId)
-                                if (!payload.isNullOrBlank()) {
-                                    rawAssets[oldId] = payload
-                                }
-                            }
-                        }
-                    }
-                    presets
                 }
             }
         } catch (_: JSONException) {
             emptyList()
         }
         if (parsed.isEmpty()) return emptyList()
-
-        val kept = parsed.take(maxCount)
-        val assetIdMap = HashMap<String, String>()
-        if (rawAssets.isNotEmpty() && importAssetPayload != null) {
-            val neededIds = kept.flatMapTo(HashSet()) { it.referencedCustomAssetIds() }
-            neededIds.forEach { oldId ->
-                val payload = rawAssets[oldId] ?: return@forEach
-                val newId = importAssetPayload(payload)
-                if (!newId.isNullOrBlank()) {
-                    assetIdMap[oldId] = newId
-                }
-            }
-        }
-        return kept.map { spec ->
-            spec.copy(id = newUserId()).remapCustomAssetIds(assetIdMap)
-        }
+        return parsed.take(maxCount).map { spec -> spec.copy(id = newUserId()) }
     }
 
     private fun parseArray(array: JSONArray, keepIds: Boolean): List<MediaCardLayoutSpec> {
@@ -193,7 +156,7 @@ object MediaCardLayoutSpecCodec {
             coverCornerRadius = obj.optDouble("cr", fallback.coverCornerRadius.toDouble()).toFloat(),
             title = textFromJson(obj.optJSONObject("title"), fallback.title),
             artist = textFromJson(obj.optJSONObject("artist"), fallback.artist),
-            progressBar = boxFromJson(obj.optJSONObject("prog"), fallback.progressBar),
+            progressBar = boxFromJson(obj.optJSONObject("prog"), fallback.progressBar, isProgressBar = true),
             elapsedTime = textFromJson(obj.optJSONObject("et"), fallback.elapsedTime),
             totalTime = textFromJson(obj.optJSONObject("tt"), fallback.totalTime),
             seamlessRole = MediaSeamlessRole.parse(obj.optNonNullString("sr") ?: fallback.seamlessRole.wireName),
@@ -225,12 +188,26 @@ object MediaCardLayoutSpecCodec {
         b.secondaryColor?.let { put("c2", it) }
         b.lightSecondaryColor?.let { put("lc2", it) }
         if (abs(b.contentScale - 1f) > 0.001f) put("cs", b.contentScale.toDouble())
-        if (abs(b.thumbScale - 1f) > 0.001f) put("ts", b.thumbScale.toDouble())
-        b.customAssetId?.let { put("as", it) }
+        if (b.trackWidth > 0f) put("tw", b.trackWidth.toDouble())
+        if (b.trackHeight > 0f) put("th", b.trackHeight.toDouble())
     }
 
-    private fun boxFromJson(obj: JSONObject?, fallback: MediaBoxSpec): MediaBoxSpec {
+    private fun boxFromJson(
+        obj: JSONObject?,
+        fallback: MediaBoxSpec,
+        isProgressBar: Boolean = false,
+    ): MediaBoxSpec {
         if (obj == null) return fallback
+        val parsedContentScale = obj.optDouble("cs", fallback.contentScale.toDouble()).toFloat()
+        val parsedTrackHeight = if (obj.has("th")) {
+            obj.optDouble("th", fallback.trackHeight.toDouble()).toFloat()
+        } else if (isProgressBar && obj.has("cs") && abs(parsedContentScale - 1f) > 0.001f) {
+            // 兼容旧配置：将历史进度条 contentScale 折算为轨道高度（默认 6u * cs）
+            (MediaBoxSpec.Limits.DEFAULT_TRACK_HEIGHT * parsedContentScale)
+                .coerceIn(MediaBoxSpec.Limits.TRACK_HEIGHT_MIN, MediaBoxSpec.Limits.TRACK_HEIGHT_MAX)
+        } else {
+            fallback.trackHeight
+        }
         return MediaBoxSpec(
             visible = obj.optBoolean("v", fallback.visible),
             x = obj.optDouble("x", fallback.x.toDouble()).toFloat(),
@@ -242,9 +219,9 @@ object MediaCardLayoutSpecCodec {
             lightTintColor = obj.optIntOrFallback("lc", fallback.lightTintColor),
             secondaryColor = obj.optIntOrFallback("c2", fallback.secondaryColor),
             lightSecondaryColor = obj.optIntOrFallback("lc2", fallback.lightSecondaryColor),
-            contentScale = obj.optDouble("cs", fallback.contentScale.toDouble()).toFloat(),
-            thumbScale = obj.optDouble("ts", fallback.thumbScale.toDouble()).toFloat(),
-            customAssetId = obj.optNonNullString("as")?.takeIf { it.isNotBlank() } ?: fallback.customAssetId,
+            contentScale = if (isProgressBar) 1.0f else parsedContentScale,
+            trackWidth = obj.optDouble("tw", fallback.trackWidth.toDouble()).toFloat(),
+            trackHeight = parsedTrackHeight,
         ).clamped()
     }
 
@@ -293,11 +270,12 @@ object MediaCardLayoutSpecCodec {
         if (abs(b.alpha - 1f) > 0.001f) put("al", b.alpha.toDouble())
         b.tintColor?.let { put("c", it) }
         b.lightTintColor?.let { put("lc", it) }
-        b.customAssetId?.let { put("as", it) }
-        b.secondaryAssetId?.let { put("as2", it) }
     }
 
-    private fun buttonFromJson(obj: JSONObject?, fallback: MediaButtonSpec): MediaButtonSpec {
+    private fun buttonFromJson(
+        obj: JSONObject?,
+        fallback: MediaButtonSpec,
+    ): MediaButtonSpec {
         if (obj == null) return fallback
         return MediaButtonSpec(
             visible = obj.optBoolean("v", fallback.visible),
@@ -309,8 +287,6 @@ object MediaCardLayoutSpecCodec {
             alpha = obj.optDouble("al", fallback.alpha.toDouble()).toFloat(),
             tintColor = obj.optIntOrFallback("c", fallback.tintColor),
             lightTintColor = obj.optIntOrFallback("lc", fallback.lightTintColor),
-            customAssetId = obj.optNonNullString("as")?.takeIf { it.isNotBlank() } ?: fallback.customAssetId,
-            secondaryAssetId = obj.optNonNullString("as2")?.takeIf { it.isNotBlank() } ?: fallback.secondaryAssetId,
         ).clamped()
     }
 

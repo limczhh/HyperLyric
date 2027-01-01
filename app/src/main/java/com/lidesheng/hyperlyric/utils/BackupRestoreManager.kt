@@ -13,7 +13,6 @@ import com.lidesheng.hyperlyric.common.RootConstants
 import com.lidesheng.hyperlyric.common.ServiceConstants
 import com.lidesheng.hyperlyric.common.SyllablePreferencePolicy
 import com.lidesheng.hyperlyric.common.UIConstants
-import com.lidesheng.hyperlyric.common.media.asset.MediaCustomAssetStore
 import com.lidesheng.hyperlyric.data.history.ListeningHistoryStore
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -34,8 +33,7 @@ import java.util.zip.ZipOutputStream
  *
  * 新版采用分区 ZIP 压缩包结构（`version = 2`）：
  * - `manifest.json`：备份元数据与分区计数；
- * - `config.json`：所有应用偏好值（剥离自定义素材 payload，保持配置区轻量可读）；
- * - `assets/<assetId>.asset`：媒体卡片自定义素材（位图 / VectorDrawable XML / SVG / Lottie JSON）；
+ * - `config.json`：所有应用偏好值；
  * - `fonts/<fileName>`：导入的自定义字体文件（媒体卡片 + 歌词显示共用）。
  *
  * 恢复时自动识别 ZIP 压缩包与旧版纯 JSON 备份文件，保持完全向后兼容。
@@ -45,12 +43,9 @@ object BackupRestoreManager {
 
     private const val ENTRY_MANIFEST = "manifest.json"
     private const val ENTRY_CONFIG = "config.json"
-    private const val DIR_ASSETS = "assets/"
     private const val DIR_FONTS = "fonts/"
     private const val ENTRY_LISTENING_HISTORY_DB = "history/listening_history.db"
-    private const val ASSET_FILE_SUFFIX = ".asset"
     private const val MAX_CONFIG_BYTES = 4 * 1024 * 1024
-    private const val MAX_ASSET_BYTES = 512 * 1024
     private const val MAX_FONT_BYTES = 32L * 1024 * 1024
     private const val MAX_HISTORY_DB_BYTES = 128L * 1024 * 1024
     private const val MAX_ZIP_ENTRIES = 256
@@ -67,7 +62,6 @@ object BackupRestoreManager {
             val timestamp = LocalDateTime.now().format(DateTimeFormatter.ISO_LOCAL_DATE_TIME)
 
             val configJson = buildHostConfig(prefs)
-            val assetEntries = MediaCustomAssetStore.collectAllLocalPayloads(context)
             val fontFiles = collectLocalFontFiles(context)
             val historySnapshot = File(context.cacheDir, "hl_backup_history_${System.nanoTime()}.db")
             val hasListeningHistory = ListeningHistoryStore.getInstance(context)
@@ -77,7 +71,6 @@ object BackupRestoreManager {
                 put("version", BACKUP_VERSION)
                 put("format", "hyperlyric_backup_zip")
                 put("timestamp", timestamp)
-                put("assetCount", assetEntries.size)
                 put("fontCount", fontFiles.size)
                 put("hasListeningHistory", hasListeningHistory)
             }
@@ -91,10 +84,6 @@ object BackupRestoreManager {
                 ZipOutputStream(outputStream).use { zos ->
                     writeTextEntry(zos, ENTRY_MANIFEST, manifest.toString(2))
                     writeTextEntry(zos, ENTRY_CONFIG, configDoc.toString(2))
-
-                    assetEntries.forEach { (assetId, payload) ->
-                        writeTextEntry(zos, "$DIR_ASSETS$assetId$ASSET_FILE_SUFFIX", payload)
-                    }
 
                     val buffer = ByteArray(16 * 1024)
                     fontFiles.forEach { fontFile ->
@@ -155,7 +144,6 @@ object BackupRestoreManager {
                         } else {
                             val ok = restoreJsonDocument(context, JSONObject(json))
                             if (ok) {
-                                MediaCustomAssetStore.clearMemoryCache()
                                 CustomFontStore.clearLocalCache()
                             }
                             RestoreResult(ok)
@@ -167,7 +155,6 @@ object BackupRestoreManager {
 
     private fun restoreFromZipStream(context: Context, inputStream: BufferedInputStream): RestoreResult {
         var configJsonText: String? = null
-        val restoredAssets = LinkedHashMap<String, String>()
         val stagedFonts = LinkedHashMap<String, File>()
         var stagedHistoryDb: File? = null
         val stageDir = File(context.cacheDir, "hl_restore_fonts_${System.nanoTime()}").apply { mkdirs() }
@@ -189,18 +176,6 @@ object BackupRestoreManager {
                         name == ENTRY_CONFIG -> {
                             configJsonText = readEntryText(zis, MAX_CONFIG_BYTES)
                                 ?: return RestoreResult(false)
-                        }
-                        name.startsWith(DIR_ASSETS) && name.endsWith(ASSET_FILE_SUFFIX) -> {
-                            val assetId = name.removePrefix(DIR_ASSETS)
-                                .removeSuffix(ASSET_FILE_SUFFIX)
-                                .substringAfterLast('/')
-                                .trim()
-                            if (assetId.isNotEmpty() && !assetId.contains('/')) {
-                                val payload = readEntryText(zis, MAX_ASSET_BYTES)?.trim()
-                                if (!payload.isNullOrEmpty() && MediaCustomAssetStore.isValidEncodedPayload(payload)) {
-                                    restoredAssets[assetId] = payload
-                                }
-                            }
                         }
                         name == ENTRY_LISTENING_HISTORY_DB -> {
                             val staged = File(stageDir, "listening_history.db")
@@ -273,16 +248,14 @@ object BackupRestoreManager {
             }
 
             val configText = configJsonText?.takeIf { it.isNotBlank() }
-                ?: return RestoreResult(success = false, empty = restoredAssets.isEmpty() && stagedFonts.isEmpty())
+                ?: return RestoreResult(success = false, empty = stagedFonts.isEmpty())
 
             val configOk = runCatching {
                 restoreJsonDocument(context, JSONObject(configText))
             }.getOrDefault(false)
             if (!configOk) return RestoreResult(false)
 
-            // 仅在 config.json 校验与写入全部成功后才原子提交暂存字体与素材
-            MediaCustomAssetStore.replaceAllLocalAssets(context, restoredAssets)
-
+            // 仅在 config.json 校验与写入全部成功后才原子提交暂存字体
             val fontsDir = CustomFontStore.localFontsDir(context)
             val fontsDirCanonical = fontsDir.canonicalPath
             var committedFonts = 0

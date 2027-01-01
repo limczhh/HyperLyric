@@ -108,19 +108,6 @@ fun MediaCardLayoutSpec.isTextElement(element: MediaLayoutElement): Boolean = wh
     else -> false
 }
 
-fun MediaCardLayoutSpec.supportsCustomAsset(element: MediaLayoutElement): Boolean = when (element) {
-    MediaLayoutElement.PROGRESS_BAR,
-    MediaLayoutElement.ACTION_0,
-    MediaLayoutElement.ACTION_1,
-    MediaLayoutElement.ACTION_2,
-    MediaLayoutElement.ACTION_3,
-    MediaLayoutElement.ACTION_4,
-    MediaLayoutElement.SEAMLESS,
-    MediaLayoutElement.APP_ICON,
-    MediaLayoutElement.MUSIC_WAVE -> true
-    else -> false
-}
-
 fun MediaCardLayoutSpec.supportsTintColor(element: MediaLayoutElement): Boolean =
     element != MediaLayoutElement.CANVAS && element != MediaLayoutElement.ALBUM_ART
 
@@ -129,38 +116,6 @@ fun MediaCardLayoutSpec.supportsCustomize(element: MediaLayoutElement): Boolean 
     MediaLayoutElement.APP_ICON,
     MediaLayoutElement.MUSIC_WAVE -> true
     else -> isTextElement(element)
-}
-
-fun MediaCardLayoutSpec.referencedCustomAssetIds(): Set<String> = buildSet {
-    progressBar.customAssetId?.takeIf { it.isNotBlank() }?.let(::add)
-    action0.customAssetId?.takeIf { it.isNotBlank() }?.let(::add)
-    action1.customAssetId?.takeIf { it.isNotBlank() }?.let(::add)
-    action2.customAssetId?.takeIf { it.isNotBlank() }?.let(::add)
-    action2.secondaryAssetId?.takeIf { it.isNotBlank() }?.let(::add)
-    action3.customAssetId?.takeIf { it.isNotBlank() }?.let(::add)
-    action4.customAssetId?.takeIf { it.isNotBlank() }?.let(::add)
-    seamless.customAssetId?.takeIf { it.isNotBlank() }?.let(::add)
-    appIcon.customAssetId?.takeIf { it.isNotBlank() }?.let(::add)
-    musicWave.customAssetId?.takeIf { it.isNotBlank() }?.let(::add)
-}
-
-fun MediaCardLayoutSpec.remapCustomAssetIds(idMap: Map<String, String>): MediaCardLayoutSpec {
-    if (idMap.isEmpty()) return this
-    fun mapId(id: String?): String? = id?.let { idMap[it] ?: it }
-    return copy(
-        progressBar = progressBar.copy(customAssetId = mapId(progressBar.customAssetId)),
-        action0 = action0.copy(customAssetId = mapId(action0.customAssetId)),
-        action1 = action1.copy(customAssetId = mapId(action1.customAssetId)),
-        action2 = action2.copy(
-            customAssetId = mapId(action2.customAssetId),
-            secondaryAssetId = mapId(action2.secondaryAssetId),
-        ),
-        action3 = action3.copy(customAssetId = mapId(action3.customAssetId)),
-        action4 = action4.copy(customAssetId = mapId(action4.customAssetId)),
-        seamless = seamless.copy(customAssetId = mapId(seamless.customAssetId)),
-        appIcon = appIcon.copy(customAssetId = mapId(appIcon.customAssetId)),
-        musicWave = musicWave.copy(customAssetId = mapId(musicWave.customAssetId)),
-    )
 }
 
 fun MediaCardLayoutSpec.referencedCustomFontTokens(): Set<String> = buildSet {
@@ -270,48 +225,6 @@ fun MediaCardLayoutSpec.setElementTintColor(
     MediaLayoutElement.APP_NAME -> copy(appName = if (forDarkBg) appName.copy(color = color) else appName.copy(lightColor = color))
     MediaLayoutElement.APP_ICON -> copy(appIcon = if (forDarkBg) appIcon.copy(tintColor = color) else appIcon.copy(lightTintColor = color))
     MediaLayoutElement.MUSIC_WAVE -> copy(musicWave = if (forDarkBg) musicWave.copy(tintColor = color) else musicWave.copy(lightTintColor = color))
-}
-
-fun MediaCardLayoutSpec.elementCustomAssetId(element: MediaLayoutElement): String? = when (element) {
-    MediaLayoutElement.PROGRESS_BAR -> progressBar.customAssetId
-    MediaLayoutElement.ACTION_0 -> action0.customAssetId
-    MediaLayoutElement.ACTION_1 -> action1.customAssetId
-    MediaLayoutElement.ACTION_2 -> action2.customAssetId
-    MediaLayoutElement.ACTION_3 -> action3.customAssetId
-    MediaLayoutElement.ACTION_4 -> action4.customAssetId
-    MediaLayoutElement.SEAMLESS -> seamless.customAssetId
-    MediaLayoutElement.APP_ICON -> appIcon.customAssetId
-    MediaLayoutElement.MUSIC_WAVE -> musicWave.customAssetId
-    else -> null
-}
-
-fun MediaCardLayoutSpec.setElementCustomAssetId(element: MediaLayoutElement, assetId: String?): MediaCardLayoutSpec {
-    val clean = assetId?.trim()?.takeIf { it.isNotEmpty() }
-    return when (element) {
-        MediaLayoutElement.PROGRESS_BAR -> copy(progressBar = progressBar.copy(customAssetId = clean))
-        MediaLayoutElement.ACTION_0 -> copy(action0 = action0.copy(customAssetId = clean))
-        MediaLayoutElement.ACTION_1 -> copy(action1 = action1.copy(customAssetId = clean))
-        MediaLayoutElement.ACTION_2 -> copy(action2 = action2.copy(customAssetId = clean))
-        MediaLayoutElement.ACTION_3 -> copy(action3 = action3.copy(customAssetId = clean))
-        MediaLayoutElement.ACTION_4 -> copy(action4 = action4.copy(customAssetId = clean))
-        MediaLayoutElement.SEAMLESS -> copy(seamless = seamless.copy(customAssetId = clean))
-        MediaLayoutElement.APP_ICON -> copy(appIcon = appIcon.copy(customAssetId = clean))
-        MediaLayoutElement.MUSIC_WAVE -> copy(musicWave = musicWave.copy(customAssetId = clean))
-        else -> this
-    }
-}
-
-fun MediaCardLayoutSpec.elementSecondaryAssetId(element: MediaLayoutElement): String? = when (element) {
-    MediaLayoutElement.ACTION_2 -> action2.secondaryAssetId
-    else -> null
-}
-
-fun MediaCardLayoutSpec.setElementSecondaryAssetId(element: MediaLayoutElement, assetId: String?): MediaCardLayoutSpec {
-    val clean = assetId?.trim()?.takeIf { it.isNotEmpty() }
-    return when (element) {
-        MediaLayoutElement.ACTION_2 -> copy(action2 = action2.copy(secondaryAssetId = clean))
-        else -> this
-    }
 }
 
 fun MediaCardLayoutSpec.resizeElement(

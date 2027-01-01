@@ -17,6 +17,7 @@ import com.lidesheng.hyperlyric.root.mediacard.MediaArtworkSampler
 import com.lidesheng.hyperlyric.root.mediacard.MediaCardRuntimeConfig
 import com.lidesheng.hyperlyric.common.media.background.MediaFlowArtwork
 import com.lidesheng.hyperlyric.common.media.background.MediaFlowBackgroundView
+import com.lidesheng.hyperlyric.root.mediacard.engine.MediaCardLayoutTags
 import com.lidesheng.hyperlyric.root.mediacard.shared.MediaFlowOverlayLayout
 import com.lidesheng.hyperlyric.common.media.background.MediaFlowTone
 import com.lidesheng.hyperlyric.common.media.background.animateAmbientFlowVisibility
@@ -409,6 +410,7 @@ object NotificationMediaAmbientFlowHooker {
         }
         view.apply {
             tag = VIEW_TAG
+            setTag(MediaCardLayoutTags.FULL_BLEED_BACKGROUND, true)
             isClickable = false
             isFocusable = false
             importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO

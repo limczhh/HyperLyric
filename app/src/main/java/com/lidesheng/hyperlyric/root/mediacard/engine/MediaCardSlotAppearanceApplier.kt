@@ -4,14 +4,14 @@
 package com.lidesheng.hyperlyric.root.mediacard.engine
 
 import android.content.res.ColorStateList
-import android.graphics.Bitmap
 import android.graphics.Outline
 import android.graphics.Paint
 import android.graphics.PorterDuff
 import android.graphics.PorterDuffColorFilter
+import android.graphics.RuntimeShader
 import android.graphics.Typeface
-import android.graphics.drawable.BitmapDrawable
 import android.graphics.drawable.Drawable
+import android.os.Build
 import android.text.TextUtils
 import android.util.TypedValue
 import android.view.View
@@ -23,7 +23,6 @@ import android.widget.SeekBar
 import android.widget.TextView
 import com.lidesheng.hyperlyric.common.CustomFontStore
 import com.lidesheng.hyperlyric.common.RootConstants
-import com.lidesheng.hyperlyric.common.media.asset.MediaCustomAssetStore
 import com.lidesheng.hyperlyric.common.media.layout.MediaCardHost
 import com.lidesheng.hyperlyric.common.media.layout.MediaCardLayoutPlan
 import com.lidesheng.hyperlyric.common.media.layout.MediaCardLayoutRequest
@@ -31,14 +30,13 @@ import com.lidesheng.hyperlyric.common.media.layout.MediaSlotFrame
 import com.lidesheng.hyperlyric.common.media.progress.SquigglySeekBar
 import com.lidesheng.hyperlyric.root.HookRuntimeContext
 import com.lidesheng.hyperlyric.root.mediacard.MediaCardRuntimeConfig
-import com.lidesheng.hyperlyric.root.mediacard.island.IslandExpandedMediaMusicWaveController
 import java.util.concurrent.ConcurrentHashMap
 import kotlin.math.abs
 import kotlin.math.roundToInt
 
 /**
  * 媒体卡片布局引擎的视觉外观应用层：
- * 负责文本指标/字体缓存、封面圆角、图标素材与着色、进度条样式、Lottie 声波及动作按钮缩放。
+ * 负责文本指标/字体缓存、封面圆角、图标着色、进度条样式、Lottie 声波及动作按钮缩放。
  * 所有高频路径严格按 Tag diff 跳过冗余更新，避免在 `onMeasure` 中触发高频反射、磁盘/IPC 读取或二次 relayout。
  */
 internal object MediaCardSlotAppearanceApplier {
@@ -186,23 +184,39 @@ internal object MediaCardSlotAppearanceApplier {
                 albumImage.invalidateOutline()
                 albumArt.invalidateOutline()
                 albumImage.setTag(MediaCardLayoutTags.COVER_CORNER_RADIUS_PX, null)
+                albumImage.setTag(MediaCardLayoutTags.APPLIED_COVER_OUTLINE_PROVIDER, null)
             }
             return
         }
 
         val radiusPx = plan.coverCornerRadiusPx.coerceAtLeast(0f)
         val cached = albumImage.getTag(MediaCardLayoutTags.COVER_CORNER_RADIUS_PX) as? Float
-        if (cached != null && abs(cached - radiusPx) < 0.25f) return
+        val appliedProvider = albumImage.getTag(MediaCardLayoutTags.APPLIED_COVER_OUTLINE_PROVIDER) as? ViewOutlineProvider
+        val alreadyIntact = cached != null &&
+            abs(cached - radiusPx) < 0.25f &&
+            appliedProvider != null &&
+            albumImage.outlineProvider === appliedProvider &&
+            albumImage.clipToOutline &&
+            albumArt.outlineProvider === appliedProvider &&
+            !albumArt.clipToOutline
+        if (alreadyIntact) return
 
         if (albumImage.getTag(MediaCardLayoutTags.ORIGINAL_OUTLINE_PROVIDER) == null) {
             albumImage.setTag(MediaCardLayoutTags.ORIGINAL_OUTLINE_PROVIDER, albumImage.outlineProvider)
         }
         val provider = object : ViewOutlineProvider() {
             override fun getOutline(view: View, outline: Outline) {
-                val maxR = minOf(view.width, view.height) * 0.5f
-                outline.setRoundRect(0, 0, view.width, view.height, radiusPx.coerceAtMost(maxR))
+                if (radiusPx <= 0.5f) {
+                    outline.setRect(0, 0, view.width, view.height)
+                } else {
+                    val maxR = minOf(view.width, view.height) * 0.5f
+                    outline.setRoundRect(0, 0, view.width, view.height, radiusPx.coerceAtMost(maxR))
+                }
             }
         }
+        // SystemUI 原生（如 MiuiIslandMediaViewHolder）对 album_art 设了 10dp 圆角 + clipToOutline=true；
+        // 同步替换两者 outlineProvider 并关闭 album_art 的 clipToOutline，由 album_art_image 精确裁切，
+        // 既能让 0u 直角彻底生效，又不裁切右下角 coverSource 角标。
         albumArt.outlineProvider = provider
         albumArt.clipToOutline = false
         albumImage.outlineProvider = provider
@@ -210,6 +224,7 @@ internal object MediaCardSlotAppearanceApplier {
         albumArt.invalidateOutline()
         albumImage.invalidateOutline()
         albumImage.setTag(MediaCardLayoutTags.COVER_CORNER_RADIUS_PX, radiusPx)
+        albumImage.setTag(MediaCardLayoutTags.APPLIED_COVER_OUTLINE_PROVIDER, provider)
     }
 
     fun syncOneUiIdentityMetrics(seamless: View, plan: MediaCardLayoutPlan) {
@@ -249,21 +264,18 @@ internal object MediaCardSlotAppearanceApplier {
         val resolvedFg = frame.resolvedTintColor(backgroundIsDark)
         val resolvedBg = frame.resolvedSecondaryColor(backgroundIsDark)
 
+        val viewW = frame.rect.width().coerceAtLeast(1f)
+        val viewH = frame.rect.height().coerceAtLeast(1f)
+        val targetTrackW = plan.progressTrackWidthPx.takeIf { it > 0f }?.coerceIn(1f, viewW) ?: viewW
+        val targetTrackH = plan.progressTrackHeightPx.takeIf { it > 0f }?.coerceIn(1.5f, viewH) ?: (6f * plan.unitPx)
+        val hInset = ((viewW - targetTrackW) * 0.5f).coerceAtLeast(0f)
+
         if (progressBar is SquigglySeekBar) {
-            val targetStroke = (plan.progressTrackHeightPx * 0.42f)
-                .coerceIn(1.5f, plan.progressTrackHeightPx.coerceAtLeast(1.5f))
+            val targetStroke = (targetTrackH * 0.42f).coerceIn(1.5f, targetTrackH)
             if (abs(progressBar.strokeWidth - targetStroke) > 0.25f) {
                 progressBar.strokeWidth = targetStroke
             }
-            progressBar.thumbScale = plan.progressThumbScale
-
-            val appliedThumbAsset = progressBar.getTag(MediaCardLayoutTags.CUSTOM_ASSET_APPLIED) as? String
-            if (appliedThumbAsset != frame.customAssetId) {
-                progressBar.customThumbBitmap = frame.customAssetId?.let {
-                    MediaCustomAssetStore.loadBitmapRemote(HookRuntimeContext.module, it)
-                }
-                progressBar.setTag(MediaCardLayoutTags.CUSTOM_ASSET_APPLIED, frame.customAssetId)
-            }
+            progressBar.trackHorizontalInsetPx = hInset.roundToInt()
 
             if (resolvedFg != null || resolvedBg != null) {
                 val colorKey = "${resolvedFg ?: "n"}#${resolvedBg ?: "n"}"
@@ -278,21 +290,115 @@ internal object MediaCardSlotAppearanceApplier {
                 progressBar.setTag(MediaCardLayoutTags.CUSTOM_SEEKBAR_COLOR_KEY, null)
                 progressBar.clearWaveColors()
             }
-        } else {
-            val vPad = plan.seekBarVerticalPaddingPx.roundToInt().coerceAtLeast(0)
-            if (progressBar.paddingTop != vPad || progressBar.paddingBottom != vPad) {
-                progressBar.setPadding(progressBar.paddingLeft, vPad, progressBar.paddingRight, vPad)
+        } else if (progressBar is SeekBar) {
+            applyNativeSeekBarGeometry(progressBar, viewW, viewH, targetTrackW, targetTrackH, hInset)
+            applyNativeSeekBarColors(progressBar, resolvedFg, resolvedBg)
+        }
+    }
+
+    /**
+     * 解耦 HyperProgressSeekBar 容器尺寸与轨道自身宽高：
+     * - 覆写内部 mProgressPaddingOffset，消除原厂写死的 12dp 水平缩进并精确支持独立轨道宽度；
+     * - 辉光 Shader 模式：同步 uTrackPosition（修复原厂写死 19dp 垂直偏心）、uTrackSize、mProgressHeight，
+     *   保持 View padding 为 0 让容器高度完整承载头部辉光不裁切；
+     * - 普通模式（mDeviceLevel == 0）：同步 mProgressHeight / minHeight / maxHeight 并居中垂直 padding。
+     */
+    private fun applyNativeSeekBarGeometry(
+        seekBar: SeekBar,
+        viewW: Float,
+        viewH: Float,
+        targetTrackW: Float,
+        targetTrackH: Float,
+        hInset: Float,
+    ) {
+        val clazz = seekBar.javaClass
+        val hInsetInt = hInset.roundToInt().coerceAtLeast(0)
+        var trackHInt = targetTrackH.roundToInt().coerceAtLeast(2)
+        if (trackHInt % 2 != 0 && trackHInt > 2) trackHInt -= 1
+
+        val paddingOffsetField = ViewSlots.findFieldCached(clazz, "mProgressPaddingOffset")
+        paddingOffsetField?.let { f ->
+            try {
+                if (f.getInt(seekBar) != hInsetInt) f.setInt(seekBar, hInsetInt)
+            } catch (_: Throwable) {}
+        }
+        ViewSlots.findFieldCached(clazz, "mProgressHeight")?.let { f ->
+            try {
+                if (f.getInt(seekBar) != trackHInt) f.setInt(seekBar, trackHInt)
+            } catch (_: Throwable) {}
+        }
+        ViewSlots.findFieldCached(clazz, "mProgressSeekBarMinHeight")?.let { f ->
+            try {
+                if (f.getInt(seekBar) != trackHInt) f.setInt(seekBar, trackHInt)
+            } catch (_: Throwable) {}
+        }
+        ViewSlots.findFieldCached(clazz, "mProgressSeekBarMaxHeight")?.let { f ->
+            try {
+                val maxH = (trackHInt * 2).coerceAtMost(viewH.roundToInt().coerceAtLeast(trackHInt))
+                if (f.getInt(seekBar) != maxH) f.setInt(seekBar, maxH)
+            } catch (_: Throwable) {}
+        }
+
+        val shader = ViewSlots.findFieldCached(clazz, "runtimeShader")?.let { f ->
+            try { f.get(seekBar) } catch (_: Throwable) { null }
+        }
+        if (shader != null) {
+            if (seekBar.paddingLeft != 0 || seekBar.paddingTop != 0 || seekBar.paddingRight != 0 || seekBar.paddingBottom != 0) {
+                seekBar.setPadding(0, 0, 0, 0)
             }
-            if (progressBar is SeekBar) {
-                applyNativeSeekBarAppearance(progressBar, frame, plan, resolvedFg, resolvedBg)
+            val posArr = ViewSlots.findFieldCached(clazz, "uTrackPosition")?.let { f ->
+                try { f.get(seekBar) as? FloatArray } catch (_: Throwable) { null }
+            }
+            val sizeArr = ViewSlots.findFieldCached(clazz, "uTrackSize")?.let { f ->
+                try { f.get(seekBar) as? FloatArray } catch (_: Throwable) { null }
+            }
+            val canvasArr = ViewSlots.findFieldCached(clazz, "uTrackCanvasSize")?.let { f ->
+                try { f.get(seekBar) as? FloatArray } catch (_: Throwable) { null }
+            }
+            posArr?.let {
+                if (it.size >= 2) {
+                    it[0] = hInset
+                    it[1] = viewH * 0.5f
+                }
+            }
+            sizeArr?.let {
+                if (it.size >= 2) {
+                    it[0] = targetTrackW
+                    it[1] = trackHInt.toFloat()
+                }
+            }
+            canvasArr?.let {
+                if (it.size >= 2) {
+                    it[0] = viewW
+                    it[1] = viewH
+                }
+            }
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU && shader is RuntimeShader) {
+                try {
+                    posArr?.let { shader.setFloatUniform("uTrackPosition", it) }
+                    sizeArr?.let { shader.setFloatUniform("uTrackSize", it) }
+                    canvasArr?.let {
+                        shader.setFloatUniform("uTrackCanvasSize", it)
+                        shader.setFloatUniform("uResolution", it)
+                    }
+                } catch (_: Throwable) {}
+            }
+        } else {
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+                if (seekBar.minHeight != trackHInt) seekBar.minHeight = trackHInt
+                if (seekBar.maxHeight != trackHInt) seekBar.maxHeight = trackHInt
+            }
+            val vPad = ((viewH - trackHInt) * 0.5f).roundToInt().coerceAtLeast(0)
+            // HyperProgressSeekBar 由 mProgressPaddingOffset 控制水平缩进；普通 SeekBar 降级路径则通过左右 padding 实现居中
+            val hPad = if (paddingOffsetField != null) 0 else hInsetInt
+            if (seekBar.paddingLeft != hPad || seekBar.paddingTop != vPad || seekBar.paddingRight != hPad || seekBar.paddingBottom != vPad) {
+                seekBar.setPadding(hPad, vPad, hPad, vPad)
             }
         }
     }
 
-    private fun applyNativeSeekBarAppearance(
+    private fun applyNativeSeekBarColors(
         seekBar: SeekBar,
-        frame: MediaSlotFrame,
-        plan: MediaCardLayoutPlan,
         resolvedFg: Int?,
         resolvedBg: Int?,
     ) {
@@ -334,69 +440,6 @@ internal object MediaCardSlotAppearanceApplier {
                 try { (f.get(seekBar) as? Drawable)?.colorFilter = null } catch (_: Throwable) {}
             }
         }
-
-        val appliedKey = seekBar.getTag(MediaCardLayoutTags.CUSTOM_ASSET_APPLIED) as? String
-        val assetId = frame.customAssetId
-        val desiredKey = if (assetId != null) {
-            "$assetId#${(plan.progressThumbScale * 100f).roundToInt()}#${plan.unitPx.roundToInt()}"
-        } else {
-            null
-        }
-        if (desiredKey != null) {
-            if (appliedKey != desiredKey) {
-                val customThumbBmp = MediaCustomAssetStore.loadBitmapRemote(HookRuntimeContext.module, assetId)
-                if (customThumbBmp != null) {
-                    if (seekBar.getTag(MediaCardLayoutTags.ORIGINAL_SEEKBAR_THUMB) == null) {
-                        seekBar.setTag(MediaCardLayoutTags.ORIGINAL_SEEKBAR_THUMB, seekBar.thumb ?: Any())
-                    }
-                    val thumbSize = (14f * plan.unitPx * plan.progressThumbScale)
-                        .roundToInt()
-                        .coerceIn(8, frame.rect.height().roundToInt().coerceAtLeast(16))
-                    val scaledBmp = Bitmap.createScaledBitmap(customThumbBmp, thumbSize, thumbSize, true)
-                    val drawable = BitmapDrawable(seekBar.resources, scaledBmp).apply {
-                        setBounds(0, 0, thumbSize, thumbSize)
-                    }
-                    seekBar.thumb = drawable
-                    seekBar.setTag(MediaCardLayoutTags.CUSTOM_ASSET_APPLIED, desiredKey)
-                }
-            }
-        } else if (appliedKey != null) {
-            val orig = seekBar.getTag(MediaCardLayoutTags.ORIGINAL_SEEKBAR_THUMB)
-            seekBar.thumb = orig as? Drawable
-            seekBar.setTag(MediaCardLayoutTags.CUSTOM_ASSET_APPLIED, null)
-        }
-    }
-
-    fun applyMusicWaveAppearance(
-        container: ViewGroup,
-        musicWave: View,
-        frame: MediaSlotFrame,
-        isCustomSpec: Boolean,
-        backgroundIsDark: Boolean,
-    ) {
-        val assetId = frame.customAssetId
-        val appliedLottie = musicWave.getTag(MediaCardLayoutTags.CUSTOM_LOTTIE_KEY) as? String
-        if (appliedLottie != assetId) {
-            val lottieJson = assetId?.let { MediaCustomAssetStore.loadLottieJsonRemote(HookRuntimeContext.module, it) }
-            if (lottieJson != null) {
-                IslandExpandedMediaMusicWaveController.applyCustomLottie(
-                    player = container,
-                    assetKey = assetId,
-                    lottieJson = lottieJson,
-                )
-            } else {
-                IslandExpandedMediaMusicWaveController.applyCustomLottie(
-                    player = container,
-                    assetKey = null,
-                    lottieJson = null,
-                )
-            }
-            musicWave.setTag(MediaCardLayoutTags.CUSTOM_LOTTIE_KEY, assetId)
-        }
-        val isLottie = assetId != null &&
-            MediaCustomAssetStore.loadLottieJsonRemote(HookRuntimeContext.module, assetId) != null
-        val effectiveFrame = if (isLottie) frame.copy(customAssetId = null) else frame
-        applyBoxContentAppearance(musicWave, effectiveFrame, isCustomSpec, backgroundIsDark)
     }
 
     fun applyIconViewAppearance(
@@ -410,14 +453,8 @@ internal object MediaCardSlotAppearanceApplier {
         }
         val imageView = findPrimaryImageView(view) ?: return
         val resolvedColor = frame.resolvedTintColor(backgroundIsDark)
-        if (!isCustomSpec && frame.customAssetId == null && resolvedColor == null) return
-        applyImageCustomAssetAndTint(
-            imageView = imageView,
-            assetId = frame.customAssetId,
-            tintColor = resolvedColor,
-            preserveOriginalColorWhenAssetPresent = true,
-            applyTintAsOverlay = false,
-        )
+        if (!isCustomSpec && resolvedColor == null) return
+        applyImageTint(imageView, resolvedColor)
     }
 
     fun applyBoxContentAppearance(
@@ -434,14 +471,8 @@ internal object MediaCardSlotAppearanceApplier {
         if (abs(view.scaleY - scale) > 0.005f) view.scaleY = scale
         val imageView = findPrimaryImageView(view) ?: return
         val resolvedColor = frame.resolvedTintColor(backgroundIsDark)
-        if (!isCustomSpec && frame.customAssetId == null && resolvedColor == null) return
-        applyImageCustomAssetAndTint(
-            imageView = imageView,
-            assetId = frame.customAssetId,
-            tintColor = resolvedColor,
-            preserveOriginalColorWhenAssetPresent = true,
-            applyTintAsOverlay = false,
-        )
+        if (!isCustomSpec && resolvedColor == null) return
+        applyImageTint(imageView, resolvedColor)
     }
 
     fun applyActionButtonScale(button: View, scale: Float) {
@@ -454,10 +485,12 @@ internal object MediaCardSlotAppearanceApplier {
                 button.paddingBottom
             ).also { button.setTag(MediaCardLayoutTags.ACTION_BASE_PADDING, it) }
 
-        val pL = (basePadding[0] * clampedScale).roundToInt()
-        val pT = (basePadding[1] * clampedScale).roundToInt()
-        val pR = (basePadding[2] * clampedScale).roundToInt()
-        val pB = (basePadding[3] * clampedScale).roundToInt()
+        // 缩小图标时保留原始 padding，放大图标时收缩 padding 为图标腾出绘制空间，避免 padding 与缩放反向打架
+        val padFactor = if (clampedScale > 1.0f) (1.0f / clampedScale) else 1.0f
+        val pL = (basePadding[0] * padFactor).roundToInt()
+        val pT = (basePadding[1] * padFactor).roundToInt()
+        val pR = (basePadding[2] * padFactor).roundToInt()
+        val pB = (basePadding[3] * padFactor).roundToInt()
         if (
             button.paddingLeft != pL ||
             button.paddingTop != pT ||
@@ -466,6 +499,7 @@ internal object MediaCardSlotAppearanceApplier {
         ) {
             button.setPadding(pL, pT, pR, pB)
         }
+
         if (abs(clampedScale - 1.0f) > 0.02f) {
             MediaActionIconScaler.apply(button, clampedScale)
         } else {
@@ -476,69 +510,38 @@ internal object MediaCardSlotAppearanceApplier {
     fun findPrimaryImageView(view: View): ImageView? {
         if (view is ImageView) return view
         val group = view as? ViewGroup ?: return null
+        // media_seamless 内含 GONE 的 media_seamless_button，优先精确匹配 media_seamless_image 并跳过不可见子树
+        val seamlessImgId = ViewSlots.cachedResourceId(view, "id", "media_seamless_image")
+        if (seamlessImgId != 0) {
+            (group.findViewById<View>(seamlessImgId) as? ImageView)?.let { return it }
+        }
         for (i in 0 until group.childCount) {
-            findPrimaryImageView(group.getChildAt(i))?.let { return it }
+            val child = group.getChildAt(i)
+            if (child.visibility == View.GONE) continue
+            findPrimaryImageView(child)?.let { return it }
         }
         return null
     }
 
-    private fun applyImageCustomAssetAndTint(
-        imageView: ImageView,
-        assetId: String?,
-        tintColor: Int?,
-        preserveOriginalColorWhenAssetPresent: Boolean,
-        applyTintAsOverlay: Boolean,
-    ) {
-        val appliedAsset = imageView.getTag(MediaCardLayoutTags.CUSTOM_ASSET_APPLIED) as? String
-        if (assetId != null) {
-            if (appliedAsset != assetId) {
-                val bmp = MediaCustomAssetStore.loadBitmapRemote(HookRuntimeContext.module, assetId)
-                if (bmp != null) {
-                    if (imageView.getTag(MediaCardLayoutTags.ORIGINAL_IMAGE_DRAWABLE) == null) {
-                        imageView.setTag(
-                            MediaCardLayoutTags.ORIGINAL_IMAGE_DRAWABLE,
-                            imageView.drawable ?: Any()
-                        )
-                        imageView.setTag(
-                            MediaCardLayoutTags.ORIGINAL_IMAGE_TINT,
-                            imageView.imageTintList ?: Any()
-                        )
-                    }
-                    imageView.setImageDrawable(BitmapDrawable(imageView.resources, bmp))
-                    imageView.setTag(MediaCardLayoutTags.CUSTOM_ASSET_APPLIED, assetId)
-                }
-            }
-        } else if (appliedAsset != null) {
-            val origDrawable = imageView.getTag(MediaCardLayoutTags.ORIGINAL_IMAGE_DRAWABLE)
-            if (origDrawable is Drawable) {
-                imageView.setImageDrawable(origDrawable)
-            }
-            val origTint = imageView.getTag(MediaCardLayoutTags.ORIGINAL_IMAGE_TINT)
-            imageView.imageTintList = origTint as? ColorStateList
-            imageView.setTag(MediaCardLayoutTags.CUSTOM_ASSET_APPLIED, null)
-            imageView.setTag(MediaCardLayoutTags.ORIGINAL_IMAGE_DRAWABLE, null)
-            imageView.setTag(MediaCardLayoutTags.ORIGINAL_IMAGE_TINT, null)
-        }
-
+    private fun applyImageTint(imageView: ImageView, tintColor: Int?) {
         if (tintColor != null) {
-            imageView.setTag(MediaCardLayoutTags.CUSTOM_COLOR_OVERRIDE, true)
-            if (applyTintAsOverlay) {
-                imageView.colorFilter = PorterDuffColorFilter(tintColor, PorterDuff.Mode.SRC_ATOP)
-            } else {
-                imageView.clearColorFilter()
-                if (imageView.imageTintList?.defaultColor != tintColor) {
-                    imageView.imageTintList = ColorStateList.valueOf(tintColor)
-                }
+            if (imageView.getTag(MediaCardLayoutTags.CUSTOM_COLOR_OVERRIDE) != true) {
+                imageView.setTag(
+                    MediaCardLayoutTags.ORIGINAL_IMAGE_TINT,
+                    imageView.imageTintList ?: Any()
+                )
             }
-        } else if (assetId != null && preserveOriginalColorWhenAssetPresent) {
             imageView.setTag(MediaCardLayoutTags.CUSTOM_COLOR_OVERRIDE, true)
             imageView.clearColorFilter()
-            if (imageView.imageTintList != null) {
-                imageView.imageTintList = null
+            if (imageView.imageTintList?.defaultColor != tintColor) {
+                imageView.imageTintList = ColorStateList.valueOf(tintColor)
             }
         } else if (imageView.getTag(MediaCardLayoutTags.CUSTOM_COLOR_OVERRIDE) == true) {
+            val origTint = imageView.getTag(MediaCardLayoutTags.ORIGINAL_IMAGE_TINT)
             imageView.setTag(MediaCardLayoutTags.CUSTOM_COLOR_OVERRIDE, null)
+            imageView.setTag(MediaCardLayoutTags.ORIGINAL_IMAGE_TINT, null)
             imageView.clearColorFilter()
+            imageView.imageTintList = origTint as? ColorStateList
         }
     }
 }

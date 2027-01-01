@@ -55,12 +55,9 @@ data class MediaSlotFrame(
     val secondaryColor: Int? = null,
     val lightSecondaryColor: Int? = null,
     val contentScale: Float = 1f,
-    val thumbScale: Float = 1f,
     val fontWeight: Int = 0,
     val fontFamily: String = "",
     val marquee: Boolean? = null,
-    val customAssetId: String? = null,
-    val secondaryAssetId: String? = null,
 ) {
     fun resolvedTintColor(backgroundIsDark: Boolean): Int? =
         if (backgroundIsDark) tintColor else lightTintColor
@@ -96,9 +93,10 @@ data class MediaCardLayoutPlan(
     val oneUiIdentityIconSizePx: Float = 0f,
     val oneUiIdentityGapPx: Float = 0f,
     val oneUiIdentityTextSizePx: Float = 0f,
-    val seekBarVerticalPaddingPx: Float = 0f,
+    /** 进度条轨道自身宽度（px，<=容器宽度）；容器宽度由 progressBar.rect.width() 控制。 */
+    val progressTrackWidthPx: Float = 0f,
+    /** 进度条轨道自身高度（px，与容器高度解耦，防止压扁容器裁切头部辉光）。 */
     val progressTrackHeightPx: Float = 0f,
-    val progressThumbScale: Float = 1f,
 )
 
 /**
@@ -192,8 +190,6 @@ object MediaCardLayoutEngine {
                 secondaryColor = box.secondaryColor,
                 lightSecondaryColor = box.lightSecondaryColor,
                 contentScale = box.contentScale,
-                thumbScale = box.thumbScale,
-                customAssetId = box.customAssetId,
             )
         }
 
@@ -265,8 +261,6 @@ object MediaCardLayoutEngine {
                 alpha = button.alpha,
                 tintColor = button.tintColor,
                 lightTintColor = button.lightTintColor,
-                customAssetId = button.customAssetId,
-                secondaryAssetId = button.secondaryAssetId,
             )
         }
 
@@ -284,12 +278,23 @@ object MediaCardLayoutEngine {
         }
 
         val progressBar = solveBox(effectiveSpec.progressBar, stretchable = true)
+        val progW = (if (progressBar.visible) progressBar.rect.width() else u(230f)).coerceAtLeast(1f)
         val progH = (if (progressBar.visible) progressBar.rect.height() else u(36f)).coerceAtLeast(1f)
-        // 轨道粗细随 contentScale 独立可调，同时严防容器高度变小时出现 min > max 的空区间崩溃
-        val desiredTrackH = (u(6f) * effectiveSpec.progressBar.contentScale).coerceAtLeast(u(1.5f))
-        val safeTrackH = desiredTrackH.coerceAtMost(progH)
-        val maxSafePad = ((progH - safeTrackH) * 0.5f).coerceAtLeast(0f)
-        val seekPadding = maxSafePad.coerceIn(0f, (progH * 0.46f).coerceAtLeast(0f))
+        // 轨道自身宽高与容器解耦：trackWidth == 0 表示填满容器宽，>0 则在容器内水平居中；
+        // trackHeight 独立控制轨道粗细，容器高度保持足够空间承载触摸热区与头部辉光。
+        val desiredTrackW = if (effectiveSpec.progressBar.trackWidth > 0f) {
+            u(effectiveSpec.progressBar.trackWidth).coerceIn(u(8f), progW)
+        } else {
+            progW
+        }
+        val desiredTrackH = u(effectiveSpec.progressBar.effectiveTrackHeight())
+            .coerceIn(u(1.5f), progH)
+        val maxCoverRadiusPx = if (albumArt.visible) {
+            (coverRefSize * 0.5f).coerceAtLeast(0f)
+        } else {
+            u(MediaCardLayoutSpec.Limits.COVER_RADIUS_MAX)
+        }
+        val effectiveCoverRadiusPx = u(effectiveSpec.coverCornerRadius).coerceIn(0f, maxCoverRadiusPx)
 
         val actions = effectiveSpec.actions().map { btn ->
             solveButton(btn, uniformDistribution = true)
@@ -304,7 +309,7 @@ object MediaCardLayoutEngine {
             unitPx = unit,
             widthPx = request.widthPx,
             heightPx = request.heightPx,
-            coverCornerRadiusPx = u(effectiveSpec.coverCornerRadius),
+            coverCornerRadiusPx = effectiveCoverRadiusPx,
             coverSourceSizePx = (coverRefSize * 0.28f).coerceIn(u(8f), u(22f)),
             coverSourceMarginPx = (coverRefSize * 0.065f).coerceIn(u(1.5f), u(6f)),
             seamlessRole = effectiveSpec.seamlessRole,
@@ -334,9 +339,8 @@ object MediaCardLayoutEngine {
             oneUiIdentityGapPx = u(effectiveSpec.oneUiIdentityGap),
             oneUiIdentityTextSizePx = (effectiveSpec.oneUiIdentityTextSize * unit * fontFactor)
                 .coerceIn(u(8f), u(24f)),
-            seekBarVerticalPaddingPx = seekPadding,
-            progressTrackHeightPx = safeTrackH,
-            progressThumbScale = effectiveSpec.progressBar.thumbScale,
+            progressTrackWidthPx = desiredTrackW,
+            progressTrackHeightPx = desiredTrackH,
         )
 
         return if (request.isRtl) mirrorRtl(plan, w) else plan

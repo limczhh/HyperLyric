@@ -4,13 +4,12 @@
 package com.lidesheng.hyperlyric.ui.page.mediacard.preview
 
 import android.content.res.ColorStateList
-import android.graphics.Bitmap
 import android.graphics.Paint
 import android.graphics.PorterDuff
 import android.graphics.PorterDuffColorFilter
-import android.graphics.RectF
 import android.graphics.RuntimeShader
 import android.widget.SeekBar
+import kotlin.math.roundToInt
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.gestures.detectTapGestures
@@ -43,15 +42,16 @@ internal fun MediaPreviewProgressBar(
     durationMs: Int,
     positionMs: Int,
     onSeek: (Int) -> Unit,
+    containerWidthPx: Float? = null,
+    trackWidthPx: Float? = null,
     trackHeightPx: Float? = null,
-    thumbScale: Float = 1f,
     customTrackColor: Color? = null,
-    customThumbBitmap: Bitmap? = null,
     interactive: Boolean = true,
     modifier: Modifier = Modifier
 ) {
     val latestOnSeek by rememberUpdatedState(onSeek)
     val latestDuration by rememberUpdatedState(durationMs.coerceAtLeast(1))
+    val latestTrackWidthPx by rememberUpdatedState(trackWidthPx)
 
     if (wave) {
         val primaryArgb = primaryColor.toArgb()
@@ -102,8 +102,13 @@ internal fun MediaPreviewProgressBar(
                 if (kotlin.math.abs(seekBar.strokeWidth - desiredStroke) > 0.2f) {
                     seekBar.strokeWidth = desiredStroke
                 }
-                seekBar.thumbScale = thumbScale
-                seekBar.customThumbBitmap = customThumbBitmap
+                val refW = (containerWidthPx?.takeIf { it > 0f }) ?: seekBar.width.toFloat()
+                val hInset = if (trackWidthPx != null && trackWidthPx > 0f && refW > 0f) {
+                    ((refW - trackWidthPx) * 0.5f).roundToInt().coerceAtLeast(0)
+                } else {
+                    0
+                }
+                seekBar.trackHorizontalInsetPx = hInset
                 val colorTag = (primaryArgb.toLong() shl 32) or (trackArgb.toLong() and 0xFFFFFFFFL)
                 if (seekBar.tag != colorTag) {
                     seekBar.tag = colorTag
@@ -125,12 +130,17 @@ internal fun MediaPreviewProgressBar(
 
     val fraction = (positionMs.toFloat() / latestDuration.toFloat()).coerceIn(0f, 1f)
     val seekGestureModifier = if (interactive) {
+        fun resolveProgressMs(x: Float, width: Int): Int {
+            val w = width.toFloat().coerceAtLeast(1f)
+            val targetTrackW = (latestTrackWidthPx?.takeIf { it > 0f } ?: w).coerceIn(1f, w)
+            val hInset = ((w - targetTrackW) * 0.5f).coerceAtLeast(0f)
+            return (((x - hInset) / targetTrackW).coerceIn(0f, 1f) * latestDuration).toInt()
+        }
         modifier
             .pointerInput(latestDuration) {
                 detectTapGestures { offset ->
                     if (size.width > 0) {
-                        val next = ((offset.x / size.width).coerceIn(0f, 1f) * latestDuration).toInt()
-                        latestOnSeek(next)
+                        latestOnSeek(resolveProgressMs(offset.x, size.width))
                     }
                 }
             }
@@ -138,17 +148,13 @@ internal fun MediaPreviewProgressBar(
                 detectHorizontalDragGestures { change, _ ->
                     change.consume()
                     if (size.width > 0) {
-                        val next = ((change.position.x / size.width).coerceIn(0f, 1f) * latestDuration).toInt()
-                        latestOnSeek(next)
+                        latestOnSeek(resolveProgressMs(change.position.x, size.width))
                     }
                 }
             }
     } else {
         modifier
     }
-
-    val customThumbPaint = remember { Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG) }
-    val thumbRect = remember { RectF() }
 
     if (progressHeadGlow && customTrackColor == null) {
         val shader = remember { RuntimeShader(HYPER_PROGRESS_TRACKER_SHADER) }
@@ -163,28 +169,19 @@ internal fun MediaPreviewProgressBar(
             val h = size.height
             if (w <= 0f || h <= 0f) return@Canvas
 
+            val targetTrackW = (trackWidthPx ?: w).coerceIn(1f, w)
+            val hInset = ((w - targetTrackW) * 0.5f).coerceAtLeast(0f)
             val desiredTrackH = trackHeightPx ?: 6.dp.toPx()
             val safeTrackH = desiredTrackH.coerceIn(1.5f, h.coerceAtLeast(1.5f))
             shader.setFloatUniform("uResolution", w, h)
-            shader.setFloatUniform("uTrackPosition", 0f, h / 2f)
-            shader.setFloatUniform("uTrackSize", w, safeTrackH)
+            shader.setFloatUniform("uTrackPosition", hInset, h / 2f)
+            shader.setFloatUniform("uTrackSize", targetTrackW, safeTrackH)
             shader.setFloatUniform("uTrackProgress", fraction)
             shader.setFloatUniform("uHeadGlowAlpha", 1f)
             paint.colorFilter = colorFilter
 
             drawIntoCanvas { canvas ->
                 canvas.nativeCanvas.drawRect(0f, 0f, w, h, paint)
-                val bmp = customThumbBitmap?.takeIf { !it.isRecycled }
-                if (bmp != null) {
-                    val drawSize = (14.dp.toPx() * thumbScale).coerceIn(4f, h.coerceAtLeast(4f))
-                    val ratio = (bmp.width.toFloat() / bmp.height.coerceAtLeast(1).toFloat()).coerceIn(0.3f, 3.0f)
-                    val drawW = if (ratio >= 1f) drawSize else drawSize * ratio
-                    val drawH = if (ratio >= 1f) drawSize / ratio else drawSize
-                    val cx = (w * fraction).coerceIn(drawW * 0.5f, (w - drawW * 0.5f).coerceAtLeast(drawW * 0.5f))
-                    val cy = h * 0.5f
-                    thumbRect.set(cx - drawW * 0.5f, cy - drawH * 0.5f, cx + drawW * 0.5f, cy + drawH * 0.5f)
-                    canvas.nativeCanvas.drawBitmap(bmp, null, thumbRect, customThumbPaint)
-                }
             }
         }
         return
@@ -195,54 +192,28 @@ internal fun MediaPreviewProgressBar(
         val h = size.height
         if (w <= 0f || h <= 0f) return@Canvas
 
+        val targetTrackW = (trackWidthPx ?: w).coerceIn(1f, w)
+        val hInset = ((w - targetTrackW) * 0.5f).coerceAtLeast(0f)
         val desiredTrackH = trackHeightPx ?: 6.dp.toPx()
         val safeTrackH = desiredTrackH.coerceIn(1.5f, h.coerceAtLeast(1.5f))
         val trackTop = (h - safeTrackH) / 2f
-        val minEnd = (safeTrackH / 2f).coerceAtMost(w)
-        val activeEnd = (w * fraction).coerceIn(minEnd, w)
+        val minEnd = (safeTrackH / 2f).coerceAtMost(targetTrackW)
+        val activeEnd = (targetTrackW * fraction).coerceIn(minEnd, targetTrackW)
         val trackRadius = CornerRadius(safeTrackH / 2f)
 
         drawRoundRect(
             color = customTrackColor ?: secondaryColor.copy(alpha = 0.24f),
-            topLeft = Offset(0f, trackTop),
-            size = Size(w, safeTrackH),
+            topLeft = Offset(hInset, trackTop),
+            size = Size(targetTrackW, safeTrackH),
             cornerRadius = trackRadius
         )
 
         drawRoundRect(
             color = primaryColor,
-            topLeft = Offset(0f, trackTop),
+            topLeft = Offset(hInset, trackTop),
             size = Size(activeEnd, safeTrackH),
             cornerRadius = trackRadius
         )
-
-        val bmp = customThumbBitmap?.takeIf { !it.isRecycled }
-        if (bmp != null) {
-            drawIntoCanvas { canvas ->
-                val drawSize = (14.dp.toPx() * thumbScale).coerceIn(4f, h.coerceAtLeast(4f))
-                val ratio = (bmp.width.toFloat() / bmp.height.coerceAtLeast(1).toFloat()).coerceIn(0.3f, 3.0f)
-                val drawW = if (ratio >= 1f) drawSize else drawSize * ratio
-                val drawH = if (ratio >= 1f) drawSize / ratio else drawSize
-                val cx = (w * fraction).coerceIn(drawW * 0.5f, (w - drawW * 0.5f).coerceAtLeast(drawW * 0.5f))
-                val cy = h * 0.5f
-                thumbRect.set(cx - drawW * 0.5f, cy - drawH * 0.5f, cx + drawW * 0.5f, cy + drawH * 0.5f)
-                canvas.nativeCanvas.drawBitmap(bmp, null, thumbRect, customThumbPaint)
-            }
-        } else if (thumbStyle == ThumbStyle.VerticalBar) {
-            val barW = (4.dp.toPx() * thumbScale).coerceIn(2f, h.coerceAtLeast(2f))
-            val barH = (14.dp.toPx() * thumbScale).coerceIn(4f, h.coerceAtLeast(4f))
-            val cx = (w * fraction).coerceIn(barW * 0.5f, (w - barW * 0.5f).coerceAtLeast(barW * 0.5f))
-            drawRoundRect(
-                color = primaryColor,
-                topLeft = Offset(cx - barW * 0.5f, (h - barH) * 0.5f),
-                size = Size(barW, barH),
-                cornerRadius = CornerRadius(barW * 0.5f),
-            )
-        } else if (thumbStyle == ThumbStyle.Circle && kotlin.math.abs(thumbScale - 1f) > 0.02f) {
-            val r = (5.dp.toPx() * thumbScale).coerceIn(2f, (h * 0.5f).coerceAtLeast(2f))
-            val cx = (w * fraction).coerceIn(r, (w - r).coerceAtLeast(r))
-            drawCircle(color = primaryColor, radius = r, center = Offset(cx, h * 0.5f))
-        }
     }
 }
 

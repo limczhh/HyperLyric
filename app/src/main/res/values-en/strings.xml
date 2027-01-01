@@ -888,8 +888,8 @@
     <string name="label_media_pad_size_h">Height</string>
     <string name="label_media_pad_size_radius">Radius</string>
     <string name="label_media_pad_size_icon">Icon</string>
-    <string name="label_media_pad_size_track">Track</string>
-    <string name="label_media_pad_size_thumb">Thumb</string>
+    <string name="label_media_pad_size_track_width">Track W</string>
+    <string name="label_media_pad_size_track_height">Track H</string>
     <string name="label_media_pad_size_content">Content</string>
     <string name="label_media_layer_opacity">Opacity</string>
     <string name="label_media_style_color">Color</string>
@@ -902,10 +902,6 @@
     <string name="option_media_style_default">Default</string>
     <string name="label_media_style_marquee_on">Marquee On</string>
     <string name="label_media_style_marquee_off">Marquee Off</string>
-    <string name="action_media_replace_asset">Replace Asset</string>
-    <string name="action_media_clear_asset">Clear Asset</string>
-    <string name="toast_media_asset_imported">Custom asset imported</string>
-    <string name="toast_media_asset_import_failed">Failed to import asset</string>
     <string name="format_media_multi_selected">%1$d selected</string>
     <string name="label_media_pad_visible">Visible</string>
     <string name="action_media_canvas_undo">Undo</string>
@@ -919,8 +915,6 @@
     <string name="action_media_canvas_clear_selection">Clear selection</string>
     <string name="hint_media_canvas_multi_select">Multi-select · Tap elements to toggle</string>
     <string name="hint_media_canvas_edit_idle">Tap to select, drag &amp; resize · Pinch to zoom</string>
-    <string name="dialog_media_asset_action_title">Custom Asset</string>
-    <string name="dialog_media_asset_action_summary">Replace with a new image asset, or clear to restore default</string>
     <string name="label_media_size_lock_ratio">Lock aspect ratio</string>
     <string name="label_media_size_auto">Auto</string>
     <string name="label_media_color_dark_bg">Dark Bg</string>
@@ -930,8 +924,6 @@
     <string name="dialog_custom_font_action_summary">Import a new font file (.ttf / .otf / .ttc), or reset to the default system font</string>
     <string name="toast_custom_font_imported">Imported font: %1$s</string>
     <string name="toast_custom_font_import_failed">Failed to import font. Please select a valid font file</string>
-    <string name="action_media_set_play_asset">Set Play Icon (Shown when Paused)</string>
-    <string name="action_media_set_pause_asset">Set Pause Icon (Shown when Playing)</string>
     <string name="title_media_canvas_import_xml">Import XML</string>
     <string name="toast_media_xml_imported">XML layout imported</string>
     <string name="toast_media_xml_import_failed">No valid ConstraintSet XML found</string>

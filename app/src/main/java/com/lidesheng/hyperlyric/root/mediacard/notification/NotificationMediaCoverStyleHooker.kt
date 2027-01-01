@@ -212,7 +212,8 @@ object NotificationMediaCoverStyleHooker {
                             config.layoutStyle == RootConstants.NOTIFICATION_MEDIA_LAYOUT_STYLE_MIUI ||
                             config.layoutStyle == RootConstants.NOTIFICATION_MEDIA_LAYOUT_STYLE_PIXEL
                 "setSeamless" ->
-                    hasAccessoryCapability ||
+                    managedLayout ||
+                        hasAccessoryCapability ||
                         config.layoutStyle == RootConstants.NOTIFICATION_MEDIA_LAYOUT_STYLE_COLOROS ||
                         config.layoutStyle == RootConstants.NOTIFICATION_MEDIA_LAYOUT_STYLE_ONEUI ||
                         config.layoutStyle == RootConstants.NOTIFICATION_MEDIA_LAYOUT_STYLE_PIXEL ||
@@ -341,6 +342,14 @@ object NotificationMediaCoverStyleHooker {
                 runCatching { NotificationMediaAmbientFlowHooker.applyUnifiedForeground(controller) }
                     .onFailure { HookLogger.e(TAG, "刷新媒体卡片统一前景色失败", it) }
             }
+            if (methodName == "setSeamless") {
+                runCatching {
+                    val api = resolveApi(controller.javaClass.classLoader)
+                    val holder = api?.getHolder(controller)
+                    val player = holder?.let(api::getPlayer)
+                    MediaCardContainerLayoutEngine.refreshSeamlessIfManaged(player)
+                }.onFailure { HookLogger.e(TAG, "刷新媒体卡片设备切换外观失败", it) }
+            }
             if (
                 methodName == "updateForegroundColors" &&
                     (activeSpec.appName.visible ||
@@ -437,8 +446,6 @@ object NotificationMediaCoverStyleHooker {
         val player = api.getPlayer(holder)
         if (player != null) {
             MediaCardContainerLayoutEngine.attachNotificationPlayer(player)
-            val currentMediaData = api.getMediaData(controller) ?: mediaData
-            MediaCardContainerLayoutEngine.updatePlaybackState(player, api.isPlaying(currentMediaData))
         }
         val albumView = api.getAlbumView(holder)
         val albumImage = api.getAlbumImage(holder)

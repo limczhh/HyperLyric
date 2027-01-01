@@ -899,8 +899,8 @@
     <string name="label_media_pad_size_h">高度</string>
     <string name="label_media_pad_size_radius">圆角</string>
     <string name="label_media_pad_size_icon">图标</string>
-    <string name="label_media_pad_size_track">粗细</string>
-    <string name="label_media_pad_size_thumb">滑块</string>
+    <string name="label_media_pad_size_track_width">轨道宽</string>
+    <string name="label_media_pad_size_track_height">轨道高</string>
     <string name="label_media_pad_size_content">内容</string>
     <string name="label_media_layer_opacity">不透明度</string>
     <string name="label_media_style_color">颜色</string>
@@ -913,10 +913,6 @@
     <string name="option_media_style_default">默认</string>
     <string name="label_media_style_marquee_on">过长滚动</string>
     <string name="label_media_style_marquee_off">禁止滚动</string>
-    <string name="action_media_replace_asset">更换素材</string>
-    <string name="action_media_clear_asset">清除素材</string>
-    <string name="toast_media_asset_imported">已导入自定义素材</string>
-    <string name="toast_media_asset_import_failed">导入素材失败，请检查图片格式</string>
     <string name="format_media_multi_selected">已选 %1$d 项</string>
     <string name="label_media_pad_visible">显示</string>
     <string name="action_media_canvas_undo">撤销</string>
@@ -930,8 +926,6 @@
     <string name="action_media_canvas_clear_selection">取消选择</string>
     <string name="hint_media_canvas_multi_select">多选模式 · 点击组件切换选中</string>
     <string name="hint_media_canvas_edit_idle">点击选中组件后可拖动缩放 · 双指缩放画布</string>
-    <string name="dialog_media_asset_action_title">自定义素材</string>
-    <string name="dialog_media_asset_action_summary">可更换新的图片素材，或清除并恢复默认显示</string>
     <string name="label_media_size_lock_ratio">等比缩放</string>
     <string name="label_media_size_auto">自动</string>
     <string name="label_media_color_dark_bg">深色背景</string>
@@ -941,8 +935,6 @@
     <string name="dialog_custom_font_action_summary">可导入新的字体文件（.ttf / .otf / .ttc），或恢复系统默认字体</string>
     <string name="toast_custom_font_imported">已导入字体：%1$s</string>
     <string name="toast_custom_font_import_failed">导入字体失败，请确认文件为有效的字体格式</string>
-    <string name="action_media_set_play_asset">设置播放图标（暂停时显示）</string>
-    <string name="action_media_set_pause_asset">设置暂停图标（播放时显示）</string>
     <string name="title_media_canvas_import_xml">导入 XML</string>
     <string name="toast_media_xml_imported">已导入 XML 布局</string>
     <string name="toast_media_xml_import_failed">未能解析有效的 ConstraintSet XML</string>

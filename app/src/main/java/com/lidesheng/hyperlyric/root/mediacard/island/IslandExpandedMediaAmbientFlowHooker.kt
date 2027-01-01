@@ -33,6 +33,7 @@ import com.lidesheng.hyperlyric.root.mediacard.MediaCardRuntimeConfig
 import com.lidesheng.hyperlyric.root.mediacard.engine.MediaCardContainerLayoutEngine
 import com.lidesheng.hyperlyric.common.media.background.MediaFlowArtwork
 import com.lidesheng.hyperlyric.common.media.background.MediaFlowBackgroundView
+import com.lidesheng.hyperlyric.root.mediacard.engine.MediaCardLayoutTags
 import com.lidesheng.hyperlyric.root.mediacard.shared.MediaFlowOverlayLayout
 import com.lidesheng.hyperlyric.common.media.background.MediaFlowTimeline
 import com.lidesheng.hyperlyric.common.media.background.MediaFlowTone
@@ -774,9 +775,6 @@ object IslandExpandedMediaAmbientFlowHooker {
                 rotationGroupKey = binder
             )
             applySeekBarTrackOffset(api, holder)
-            (api.getPlayer(holder) as? ViewGroup)?.let { player ->
-                MediaCardContainerLayoutEngine.updatePlaybackState(player, playbackActive)
-            }
             syncMusicWave(binder, holder, api)
             if (isColorOs) {
                 IslandExpandedMediaColorOsTimeController.apply(api.getMediaElements(holder))
@@ -1140,6 +1138,7 @@ object IslandExpandedMediaAmbientFlowHooker {
         val layoutParams = MediaFlowOverlayLayout.copyForOverlay(anchor.layoutParams) ?: return null
         val view = MediaFlowBackgroundView(anchor.context, state.customTimeline).apply {
             tag = CUSTOM_FLOW_VIEW_TAG
+            setTag(MediaCardLayoutTags.FULL_BLEED_BACKGROUND, true)
             outlineProvider = anchor.outlineProvider
             clipToOutline = anchor.clipToOutline
             deferAnimation(EXPAND_ANIMATION_DEFER_MS)

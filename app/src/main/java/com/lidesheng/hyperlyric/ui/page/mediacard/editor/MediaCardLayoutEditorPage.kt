@@ -32,11 +32,8 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
@@ -78,7 +75,6 @@ import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
@@ -96,15 +92,9 @@ import com.lidesheng.hyperlyric.common.media.layout.elementPosition
 import com.lidesheng.hyperlyric.common.media.layout.toggleElementVisible
 import com.lidesheng.hyperlyric.common.media.layout.elementSize
 import com.lidesheng.hyperlyric.common.media.layout.isTextElement
-import com.lidesheng.hyperlyric.common.media.layout.supportsCustomAsset
 import com.lidesheng.hyperlyric.common.media.layout.supportsCustomize
-import com.lidesheng.hyperlyric.common.media.layout.referencedCustomFontTokens
 import com.lidesheng.hyperlyric.common.media.layout.textSpecOf
 import com.lidesheng.hyperlyric.common.media.layout.withTextSpec
-import com.lidesheng.hyperlyric.common.media.layout.elementCustomAssetId
-import com.lidesheng.hyperlyric.common.media.layout.setElementCustomAssetId
-import com.lidesheng.hyperlyric.common.media.layout.elementSecondaryAssetId
-import com.lidesheng.hyperlyric.common.media.layout.setElementSecondaryAssetId
 import com.lidesheng.hyperlyric.common.media.layout.resizeElement
 import com.lidesheng.hyperlyric.common.media.layout.setElementSize
 import com.lidesheng.hyperlyric.common.media.layout.snapElementSize
@@ -120,13 +110,11 @@ import com.lidesheng.hyperlyric.common.media.layout.MediaCardLayoutPresets
 import com.lidesheng.hyperlyric.common.media.layout.MediaCardLayoutSpec
 import com.lidesheng.hyperlyric.common.media.layout.MediaCardLayoutSpecCodec
 import com.lidesheng.hyperlyric.common.media.layout.MediaConstraintSetXmlParser
-import com.lidesheng.hyperlyric.common.media.asset.MediaCustomAssetStore
 import com.lidesheng.hyperlyric.common.media.layout.MediaLayoutElement
 import com.lidesheng.hyperlyric.common.media.layout.MediaTextSpec
 import com.lidesheng.hyperlyric.ui.component.AdaptiveIconButton
 import com.lidesheng.hyperlyric.ui.component.AdaptiveTopBarIcon
 import com.lidesheng.hyperlyric.ui.component.adaptiveBackIcon
-import com.lidesheng.hyperlyric.ui.component.adaptiveFloatingSurface
 import com.lidesheng.hyperlyric.ui.component.dialog.AdaptiveDialog
 import com.lidesheng.hyperlyric.ui.component.dialog.AdaptiveDialogButton
 import com.lidesheng.hyperlyric.ui.component.dialog.AdaptiveDialogButtonRole
@@ -134,6 +122,8 @@ import com.lidesheng.hyperlyric.ui.component.dialog.TextInputDialog
 import com.lidesheng.hyperlyric.ui.navigation.LocalNavigator
 import com.lidesheng.hyperlyric.ui.navigation.Route
 import com.lidesheng.hyperlyric.ui.page.mediacard.preview.MediaPreviewCard
+import com.lidesheng.hyperlyric.ui.page.mediacard.preview.SystemUiMediaIcon
+import com.lidesheng.hyperlyric.ui.page.mediacard.preview.SystemUiMediaIconProvider
 import com.lidesheng.hyperlyric.ui.page.mediacard.preview.previewMediaTracks
 import com.lidesheng.hyperlyric.ui.page.mediacard.preview.resolveMediaPreviewCardWidth
 import com.lidesheng.hyperlyric.ui.utils.LocalAppBackdrop
@@ -143,8 +133,6 @@ import com.lidesheng.hyperlyric.ui.utils.rememberBlurBackdrop
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
-import top.yukonga.miuix.kmp.basic.DropdownImpl
-import top.yukonga.miuix.kmp.basic.DropdownItem
 import top.yukonga.miuix.kmp.basic.Icon
 import top.yukonga.miuix.kmp.basic.Scaffold
 import top.yukonga.miuix.kmp.basic.SnackbarDuration
@@ -512,11 +500,6 @@ fun MediaCardLayoutEditorPage(route: Route.MediaCardLayoutEditor) {
     var floatInputRequest by remember { mutableStateOf<SpecFloatInputRequest?>(null) }
     var pairInputRequest by remember { mutableStateOf<SpecPairInputRequest?>(null) }
     var hexColorInputRequest by remember { mutableStateOf<SpecHexColorInputRequest?>(null) }
-    var pendingAssetElement by rememberSaveable(stateSaver = nullableElementSaver) {
-        mutableStateOf<MediaLayoutElement?>(null)
-    }
-    var pendingAssetSecondary by rememberSaveable { mutableStateOf(false) }
-    var assetActionElement by remember { mutableStateOf<MediaLayoutElement?>(null) }
     var pendingFontElement by rememberSaveable(stateSaver = nullableElementSaver) {
         mutableStateOf<MediaLayoutElement?>(null)
     }
@@ -529,37 +512,6 @@ fun MediaCardLayoutEditorPage(route: Route.MediaCardLayoutEditor) {
                 message = message,
                 duration = SnackbarDuration.Custom(2000L)
             )
-        }
-    }
-
-    val assetPickerLauncher = rememberLauncherForActivityResult(
-        contract = ActivityResultContracts.OpenDocument()
-    ) { uri ->
-        val targetEl = pendingAssetElement
-        val isSecondary = pendingAssetSecondary
-        pendingAssetElement = null
-        pendingAssetSecondary = false
-        if (uri == null || targetEl == null) return@rememberLauncherForActivityResult
-        scope.launch {
-            val importedId = withContext(Dispatchers.IO) {
-                MediaCustomAssetStore.importFromUri(
-                    context = context,
-                    uri = uri,
-                    isLargeSurface = false,
-                    allowLottie = targetEl == MediaLayoutElement.MUSIC_WAVE,
-                )
-            }
-            if (importedId != null) {
-                val updated = if (isSecondary) {
-                    spec.setElementSecondaryAssetId(targetEl, importedId)
-                } else {
-                    spec.setElementCustomAssetId(targetEl, importedId)
-                }
-                updateSpecWithUndo(updated)
-                toast(context.getString(R.string.toast_media_asset_imported))
-            } else {
-                toast(context.getString(R.string.toast_media_asset_import_failed))
-            }
         }
     }
 
@@ -621,7 +573,6 @@ fun MediaCardLayoutEditorPage(route: Route.MediaCardLayoutEditor) {
     fun cleanupOrphanResourcesAsync() {
         val appCtx = context.applicationContext
         scope.launch(Dispatchers.IO) {
-            MediaCustomAssetStore.cleanupUnreferencedAssets(appCtx)
             CustomFontStore.cleanupUnreferencedFonts(appCtx)
         }
     }
@@ -1254,20 +1205,6 @@ fun MediaCardLayoutEditorPage(route: Route.MediaCardLayoutEditor) {
                         onToggleVisible = { el ->
                             updateSpecWithUndo(spec.toggleElementVisible(el))
                         },
-                        onClickAsset = { el ->
-                            if (!spec.supportsCustomAsset(el)) return@CanvasLayersItems
-                            val hasAnyAsset = spec.elementCustomAssetId(el) != null ||
-                                spec.elementSecondaryAssetId(el) != null
-                            if (el == MediaLayoutElement.ACTION_2 || hasAnyAsset) {
-                                showLayersPopover = false
-                                assetActionElement = el
-                            } else {
-                                showLayersPopover = false
-                                pendingAssetElement = el
-                                pendingAssetSecondary = false
-                                assetPickerLauncher.launch(arrayOf("*/*"))
-                            }
-                        },
                     )
                 }
             }
@@ -1432,86 +1369,6 @@ fun MediaCardLayoutEditorPage(route: Route.MediaCardLayoutEditor) {
         onDismiss = { showNameDialog = false },
         onConfirm = { presetName = it }
     )
-
-    val activeAssetActionEl = assetActionElement
-    val isPlayPauseAssetEl = activeAssetActionEl == MediaLayoutElement.ACTION_2
-    val hasClearableAsset = activeAssetActionEl != null && (
-        spec.elementCustomAssetId(activeAssetActionEl) != null ||
-            spec.elementSecondaryAssetId(activeAssetActionEl) != null
-        )
-    AdaptiveDialog(
-        show = activeAssetActionEl != null,
-        title = activeAssetActionEl?.let { mediaLayoutElementFullTitle(it) }
-            ?: stringResource(R.string.dialog_media_asset_action_title),
-        summary = stringResource(R.string.dialog_media_asset_action_summary),
-        onDismissRequest = { assetActionElement = null },
-    ) {
-        Column(
-            modifier = Modifier.fillMaxWidth(),
-            verticalArrangement = Arrangement.spacedBy(12.dp),
-        ) {
-            if (isPlayPauseAssetEl) {
-                AdaptiveDialogButton(
-                    role = AdaptiveDialogButtonRole.Primary,
-                    text = stringResource(R.string.action_media_set_play_asset),
-                    onClick = {
-                        val target = assetActionElement
-                        assetActionElement = null
-                        if (target != null) {
-                            pendingAssetElement = target
-                            pendingAssetSecondary = false
-                            assetPickerLauncher.launch(arrayOf("*/*"))
-                        }
-                    },
-                    modifier = Modifier.fillMaxWidth(),
-                )
-                AdaptiveDialogButton(
-                    text = stringResource(R.string.action_media_set_pause_asset),
-                    onClick = {
-                        val target = assetActionElement
-                        assetActionElement = null
-                        if (target != null) {
-                            pendingAssetElement = target
-                            pendingAssetSecondary = true
-                            assetPickerLauncher.launch(arrayOf("*/*"))
-                        }
-                    },
-                    modifier = Modifier.fillMaxWidth(),
-                )
-            } else {
-                AdaptiveDialogButton(
-                    role = AdaptiveDialogButtonRole.Primary,
-                    text = stringResource(R.string.action_media_replace_asset),
-                    onClick = {
-                        val target = assetActionElement
-                        assetActionElement = null
-                        if (target != null) {
-                            pendingAssetElement = target
-                            pendingAssetSecondary = false
-                            assetPickerLauncher.launch(arrayOf("*/*"))
-                        }
-                    },
-                    modifier = Modifier.fillMaxWidth(),
-                )
-            }
-            if (hasClearableAsset) {
-                AdaptiveDialogButton(
-                    text = stringResource(R.string.action_media_clear_asset),
-                    onClick = {
-                        val target = assetActionElement
-                        assetActionElement = null
-                        if (target != null) {
-                            updateSpecWithUndo(
-                                spec.setElementCustomAssetId(target, null)
-                                    .setElementSecondaryAssetId(target, null)
-                            )
-                        }
-                    },
-                    modifier = Modifier.fillMaxWidth(),
-                )
-            }
-        }
-    }
 
     val activeFontActionEl = fontActionElement
     AdaptiveDialog(
@@ -1852,7 +1709,6 @@ private fun CanvasLayersItems(
     spec: MediaCardLayoutSpec,
     onRowClick: (MediaLayoutElement) -> Unit,
     onToggleVisible: (MediaLayoutElement) -> Unit,
-    onClickAsset: (MediaLayoutElement) -> Unit,
 ) {
     val itemCornerRadius = if (LocalGlassStyle.current) GlassPopupDefaults.ItemPressRadius else 10.dp
     elements.forEach { element ->
@@ -1860,12 +1716,9 @@ private fun CanvasLayersItems(
             element = element,
             selected = element in selectedElements,
             visible = spec.isElementVisible(element),
-            supportsAsset = spec.supportsCustomAsset(element),
-            customAssetId = spec.elementCustomAssetId(element),
             itemCornerRadius = itemCornerRadius,
             onClick = { onRowClick(element) },
             onToggleVisible = { onToggleVisible(element) },
-            onClickAsset = { onClickAsset(element) },
         )
     }
 }
@@ -1875,12 +1728,9 @@ private fun CanvasLayerRow(
     element: MediaLayoutElement,
     selected: Boolean,
     visible: Boolean,
-    supportsAsset: Boolean,
-    customAssetId: String?,
     itemCornerRadius: androidx.compose.ui.unit.Dp,
     onClick: () -> Unit,
     onToggleVisible: () -> Unit,
-    onClickAsset: () -> Unit,
 ) {
     val rowBg = if (selected) MiuixTheme.colorScheme.primary else Color.Transparent
     val contentColor = when {
@@ -1956,14 +1806,11 @@ private fun CanvasLayerRow(
             }
         }
 
-        // 2. 当前素材缩略图区域（支持导入的元素点击直接导入，已有素材时点击弹出更换/清除弹窗）
-        LayerAssetThumbnail(
+        // 2. 图层缩略图区域
+        LayerElementThumbnail(
             element = element,
             selected = selected,
-            supportsAsset = supportsAsset,
-            customAssetId = customAssetId,
             contentColor = contentColor,
-            onClick = onClickAsset,
         )
 
         // 3. 图层文字
@@ -1980,18 +1827,11 @@ private fun CanvasLayerRow(
 }
 
 @Composable
-private fun LayerAssetThumbnail(
+private fun LayerElementThumbnail(
     element: MediaLayoutElement,
     selected: Boolean,
-    supportsAsset: Boolean,
-    customAssetId: String?,
     contentColor: Color,
-    onClick: () -> Unit,
 ) {
-    val context = LocalContext.current
-    val customBitmap = remember(customAssetId) {
-        MediaCustomAssetStore.loadBitmapFromContext(context, customAssetId)
-    }
     val boxBg = if (selected) {
         Color.White.copy(alpha = 0.18f)
     } else {
@@ -2003,26 +1843,9 @@ private fun LayerAssetThumbnail(
         modifier = Modifier
             .size(26.dp)
             .clip(RoundedCornerShape(6.dp))
-            .background(boxBg)
-            .then(
-                if (supportsAsset) {
-                    Modifier.clickable(onClick = onClick)
-                } else {
-                    Modifier
-                }
-            ),
+            .background(boxBg),
         contentAlignment = Alignment.Center,
     ) {
-        if (customBitmap != null && !customBitmap.isRecycled) {
-            Image(
-                bitmap = customBitmap.asImageBitmap(),
-                contentDescription = null,
-                contentScale = ContentScale.Crop,
-                modifier = Modifier.fillMaxSize(),
-            )
-            return@Box
-        }
-
         when (element) {
             MediaLayoutElement.ALBUM_ART -> {
                 Image(
@@ -2046,19 +1869,19 @@ private fun LayerAssetThumbnail(
                 DrawableThumbIcon(resId = R.drawable.ic_media_fav, tint = iconTint)
             }
             MediaLayoutElement.ACTION_1 -> {
-                DrawableThumbIcon(resId = R.drawable.ic_media_prev, tint = iconTint)
+                SystemUiThumbIcon(icon = SystemUiMediaIcon.PREV, tint = iconTint)
             }
             MediaLayoutElement.ACTION_2 -> {
-                DrawableThumbIcon(resId = R.drawable.ic_media_play, tint = iconTint)
+                SystemUiThumbIcon(icon = SystemUiMediaIcon.PLAY_STATIC, tint = iconTint)
             }
             MediaLayoutElement.ACTION_3 -> {
-                DrawableThumbIcon(resId = R.drawable.ic_media_next, tint = iconTint)
+                SystemUiThumbIcon(icon = SystemUiMediaIcon.NEXT, tint = iconTint)
             }
             MediaLayoutElement.ACTION_4 -> {
                 DrawableThumbIcon(resId = R.drawable.ic_media_lyric, tint = iconTint)
             }
             MediaLayoutElement.SEAMLESS -> {
-                DrawableThumbIcon(resId = R.drawable.ic_media_seamless, tint = iconTint)
+                SystemUiThumbIcon(icon = SystemUiMediaIcon.SEAMLESS, tint = iconTint)
             }
             MediaLayoutElement.PROGRESS_BAR -> {
                 Canvas(modifier = Modifier.size(18.dp)) {
@@ -2120,6 +1943,30 @@ private fun LayerAssetThumbnail(
                 )
             }
         }
+    }
+}
+
+@Composable
+private fun SystemUiThumbIcon(
+    icon: SystemUiMediaIcon,
+    tint: Color,
+) {
+    val context = LocalContext.current
+    val density = LocalDensity.current
+    val useSystemUiIcons = SystemUiMediaIconProvider.rememberUseSystemUiIcons()
+    val sizePx = with(density) { 18.dp.roundToPx() }.coerceAtLeast(16)
+    val bitmap = remember(icon, useSystemUiIcons, sizePx) {
+        SystemUiMediaIconProvider.loadDrawable(context, icon, useSystemUiIcons)
+            ?.toBitmap(width = sizePx, height = sizePx)
+    }
+    if (bitmap != null) {
+        Image(
+            bitmap = bitmap.asImageBitmap(),
+            contentDescription = null,
+            contentScale = ContentScale.Fit,
+            colorFilter = ColorFilter.tint(tint),
+            modifier = Modifier.size(16.dp),
+        )
     }
 }
 

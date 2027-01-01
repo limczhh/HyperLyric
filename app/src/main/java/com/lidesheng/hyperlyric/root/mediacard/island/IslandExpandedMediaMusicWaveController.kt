@@ -40,11 +40,6 @@ internal object IslandExpandedMediaMusicWaveController {
         state.setPlaying(playing)
     }
 
-    fun applyCustomLottie(player: ViewGroup, assetKey: String?, lottieJson: String?) {
-        val state = synchronized(states) { states[player] } ?: return
-        state.setCustomLottie(assetKey, lottieJson)
-    }
-
     fun remove(player: ViewGroup) {
         synchronized(states) { states.remove(player) }?.release()
     }
@@ -64,20 +59,9 @@ internal object IslandExpandedMediaMusicWaveController {
         val api: MusicWaveApi,
         var color: Int? = null,
         var playing: Boolean? = null,
-        var customLottieKey: String? = null
     ) {
         fun updateLayout(player: ViewGroup) {
             api.updateLayout(view, player)
-        }
-
-        fun setCustomLottie(assetKey: String?, lottieJson: String?) {
-            if (customLottieKey == assetKey) return
-            customLottieKey = assetKey
-            api.setLottieJson(view, assetKey, lottieJson)
-            if (playing == true) {
-                api.setPlaying(view, true)
-            }
-            color?.let { api.setColor(view, it) }
         }
 
         fun setColor(nextColor: Int) {
@@ -162,17 +146,6 @@ internal object IslandExpandedMediaMusicWaveController {
                     ).roundToInt()
             view.layoutParams = params
             view.requestLayout()
-        }
-
-        fun setLottieJson(view: ImageView, assetKey: String?, lottieJson: String?) {
-            try {
-                if (assetKey != null && !lottieJson.isNullOrBlank()) {
-                    setAnimationFromJsonMethod.invoke(view, lottieJson, "hl_wave_$assetKey")
-                } else {
-                    setAnimationFromJsonMethod.invoke(view, loadMusicWaveJson(view.context), MUSIC_WAVE_CACHE_KEY)
-                }
-                setRepeatCountMethod.invoke(view, -1)
-            } catch (_: Throwable) {}
         }
 
         fun setColor(view: ImageView, color: Int) {

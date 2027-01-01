@@ -748,6 +748,8 @@ abstract class HyperLyricAppFunctionService : AppFunctionService() {
      * @param hideCoverSource 是否隐藏封面来源角标。
      * @param hideCoverShadow 是否隐藏封面阴影（仅通知栏卡片生效）。
      * @param disableCoverFlip 是否禁用封面翻转动画。
+     * @param hideDeviceSwitch 是否隐藏设备切换按钮。
+     * @param hideCustomActions 是否隐藏自定义操作按钮。
      * @param progressStyle 进度条样式：`"default"` 或 `"wave"`。
      * @param progressHeadGlow 是否启用进度条头部光晕。
      * @param thumbStyle 滑块样式：`"default"`、`"vertical"` 或 `"hidden"`。
@@ -768,6 +770,8 @@ abstract class HyperLyricAppFunctionService : AppFunctionService() {
         hideCoverSource: Boolean? = null,
         hideCoverShadow: Boolean? = null,
         disableCoverFlip: Boolean? = null,
+        hideDeviceSwitch: Boolean? = null,
+        hideCustomActions: Boolean? = null,
         progressStyle: String? = null,
         progressHeadGlow: Boolean? = null,
         thumbStyle: String? = null,
@@ -786,6 +790,8 @@ abstract class HyperLyricAppFunctionService : AppFunctionService() {
         hideCoverSource = hideCoverSource,
         hideCoverShadow = hideCoverShadow,
         disableCoverFlip = disableCoverFlip,
+        hideDeviceSwitch = hideDeviceSwitch,
+        hideCustomActions = hideCustomActions,
         progressStyle = progressStyle,
         progressHeadGlow = progressHeadGlow,
         thumbStyle = thumbStyle,

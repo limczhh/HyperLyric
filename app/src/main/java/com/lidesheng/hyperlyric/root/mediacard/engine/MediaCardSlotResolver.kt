@@ -11,7 +11,10 @@ import com.lidesheng.hyperlyric.common.media.layout.MediaCardHost
 import com.lidesheng.hyperlyric.common.media.layout.MediaCardLayoutPlan
 import com.lidesheng.hyperlyric.common.media.layout.MediaCardLayoutRequest
 import com.lidesheng.hyperlyric.common.media.progress.SquigglySeekBar
+import com.lidesheng.hyperlyric.root.utils.HookLogger
 import java.lang.reflect.Field
+import java.util.Collections
+import java.util.WeakHashMap
 import java.util.concurrent.ConcurrentHashMap
 
 internal class HostBinding(val host: MediaCardHost) {
@@ -50,24 +53,13 @@ internal data class ViewSlots(
     val musicWave: View?,
     val miuiAppName: TextView?,
     val pixelAppIcon: View?,
+    /** 明确位于白名单内的全卡片背景层（media_bg / media_bg_view / 本模块流光背景层）。 */
+    val fullBleedBackgrounds: List<View> = emptyList(),
+    /** 运行时探测到的非本模块/非原生白名单第三方子 View（不强行拉满全卡，保留原生测量与定位）。 */
+    val thirdPartyChildren: List<View> = emptyList(),
 ) {
-    private val managedSet: Set<View> = buildSet {
-        albumArt?.let(::add)
-        title?.let(::add)
-        artist?.let(::add)
-        seamless?.let(::add)
-        progressBar?.let(::add)
-        hiddenNativeProgressBar?.let(::add)
-        elapsedTime?.let(::add)
-        totalTime?.let(::add)
-        actionsAnchor?.let(::add)
-        actions.filterNotNull().forEach(::add)
-        musicWave?.let(::add)
-        miuiAppName?.let(::add)
-        pixelAppIcon?.let(::add)
-    }
-
-    fun isManagedChild(child: View): Boolean = child in managedSet
+    val hasThirdPartyChildren: Boolean
+        get() = thirdPartyChildren.isNotEmpty()
 
     fun stillValid(container: ViewGroup): Boolean {
         if (title != null && title.parent !== container) return false
@@ -76,18 +68,37 @@ internal data class ViewSlots(
         if (musicWave != null && musicWave.parent !== container) return false
         if (miuiAppName != null && miuiAppName.parent !== container) return false
         if (pixelAppIcon != null && pixelAppIcon.parent !== container) return false
+        for (bg in fullBleedBackgrounds) {
+            if (bg.parent !== container) return false
+        }
+        for (extra in thirdPartyChildren) {
+            if (extra.parent !== container) return false
+        }
         return true
     }
 
     companion object {
+        private const val TAG = "MediaCardSlotResolver"
         private val idCache = ConcurrentHashMap<String, Int>()
         private val fieldCache = ConcurrentHashMap<String, Field>()
         private val missingFields = ConcurrentHashMap.newKeySet<String>()
+        private val loggedProbeContainers = Collections.synchronizedMap(WeakHashMap<ViewGroup, String>())
+
+        private fun isLayoutHelperView(view: View): Boolean {
+            if (view is android.widget.Space) return true
+            val name = view.javaClass.name
+            return name.endsWith(".Guideline") ||
+                name.endsWith(".Barrier") ||
+                name.endsWith(".Group") ||
+                name.endsWith(".Placeholder") ||
+                name.endsWith(".Space")
+        }
 
         internal fun clearCaches() {
             idCache.clear()
             fieldCache.clear()
             missingFields.clear()
+            loggedProbeContainers.clear()
         }
 
         internal fun findFieldCached(clazz: Class<*>, name: String): Field? {
@@ -121,6 +132,8 @@ internal data class ViewSlots(
         fun resolve(container: ViewGroup): ViewSlots? {
             fun idOf(name: String): Int = cachedResourceId(container, "id", name)
 
+            val mediaBgId = idOf("media_bg")
+            val mediaBgViewId = idOf("media_bg_view")
             val albumArtId = idOf("album_art")
             val albumArtImageId = idOf("album_art_image")
             val coverSourceId = idOf("icon")
@@ -146,10 +159,15 @@ internal data class ViewSlots(
             var musicWave: View? = null
             var miuiAppName: TextView? = null
             var pixelAppIcon: View? = null
+            val fullBleedBackgrounds = ArrayList<View>(2)
+            val thirdPartyChildren = ArrayList<View>()
 
             for (i in 0 until container.childCount) {
                 val child = container.getChildAt(i)
                 when {
+                    child.getTag(MediaCardLayoutTags.FULL_BLEED_BACKGROUND) == true -> fullBleedBackgrounds.add(child)
+                    mediaBgId != 0 && child.id == mediaBgId -> fullBleedBackgrounds.add(child)
+                    mediaBgViewId != 0 && child.id == mediaBgViewId -> fullBleedBackgrounds.add(child)
                     child.getTag(MediaCardLayoutTags.MUSIC_WAVE) == true -> musicWave = child
                     child.getTag(MediaCardLayoutTags.MIUI_APP_NAME) == true -> miuiAppName = child as? TextView
                     child.getTag(MediaCardLayoutTags.PIXEL_APP_ICON) == true -> pixelAppIcon = child
@@ -164,21 +182,55 @@ internal data class ViewSlots(
                     actionsId != 0 && child.id == actionsId -> actionsAnchor = child
                     else -> {
                         val cid = child.id
+                        var matchedAction = false
                         if (cid != View.NO_ID) {
                             for (idx in 0..4) {
                                 if (actionIds[idx] != 0 && cid == actionIds[idx]) {
                                     actions[idx] = child
+                                    matchedAction = true
                                     break
                                 }
                             }
+                        }
+                        if (!matchedAction && !isLayoutHelperView(child)) {
+                            thirdPartyChildren.add(child)
                         }
                     }
                 }
             }
 
-            // 至少要存在标题与进度条，确认是有效媒体卡片容器
+            // 至少要存在标题与进度条，确认是有效媒体卡片容器；若在直接子 View 中缺失但嵌套存在，说明发生结构性改写，安全回退原生布局
             if (title == null || (squigglyProgress == null && nativeProgress == null)) {
+                val wrappedTitle = title == null && titleId != 0 && container.findViewById<View>(titleId) != null
+                val wrappedProgress = squigglyProgress == null && nativeProgress == null &&
+                    progressId != 0 && container.findViewById<View>(progressId) != null
+                if (wrappedTitle || wrappedProgress) {
+                    val key = "rewrite:$wrappedTitle:$wrappedProgress"
+                    if (loggedProbeContainers[container] != key) {
+                        loggedProbeContainers[container] = key
+                        HookLogger.w(
+                            TAG,
+                            "探测到媒体卡片原生槽位被嵌套或改写(wrappedTitle=$wrappedTitle, wrappedProgress=$wrappedProgress)，回退原生布局以兼容其他模块"
+                        )
+                    }
+                }
                 return null
+            }
+
+            if (thirdPartyChildren.isNotEmpty()) {
+                val summary = thirdPartyChildren.joinToString(",") { child ->
+                    val entry = if (child.id != View.NO_ID) {
+                        runCatching { child.resources.getResourceEntryName(child.id) }.getOrNull() ?: child.id.toString()
+                    } else {
+                        "no_id"
+                    }
+                    "${child.javaClass.simpleName}#$entry"
+                }
+                val key = "third_party:$summary"
+                if (loggedProbeContainers[container] != key) {
+                    loggedProbeContainers[container] = key
+                    HookLogger.d(TAG, "探测到第三方注入子 View，保留其原生测量与定位: [$summary]")
+                }
             }
 
             val activeProgress = squigglyProgress ?: nativeProgress
@@ -210,6 +262,8 @@ internal data class ViewSlots(
                 musicWave = musicWave,
                 miuiAppName = miuiAppName,
                 pixelAppIcon = pixelAppIcon,
+                fullBleedBackgrounds = fullBleedBackgrounds,
+                thirdPartyChildren = thirdPartyChildren,
             )
         }
     }

@@ -95,6 +95,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.core.graphics.ColorUtils
+import androidx.core.graphics.drawable.toBitmap
 import com.lidesheng.hyperlyric.R
 import com.lidesheng.hyperlyric.common.CustomFontStore
 import com.lidesheng.hyperlyric.common.RootConstants
@@ -107,7 +108,6 @@ import com.lidesheng.hyperlyric.common.media.layout.MediaCardLayoutPresets
 import com.lidesheng.hyperlyric.common.media.layout.MediaCardLayoutRequest
 import com.lidesheng.hyperlyric.common.media.layout.MediaCardLayoutSpec
 import com.lidesheng.hyperlyric.common.media.background.MediaCardTonePolicy
-import com.lidesheng.hyperlyric.common.media.asset.MediaCustomAssetStore
 import com.lidesheng.hyperlyric.common.media.layout.MediaLayoutElement
 import com.lidesheng.hyperlyric.common.media.layout.MediaSeamlessRole
 import com.lidesheng.hyperlyric.common.media.layout.MediaSlotFrame
@@ -523,6 +523,7 @@ private fun SolvedMediaCardLayout(
 ) {
     val density = LocalDensity.current
     val context = LocalContext.current
+    val useSystemUiIcons = SystemUiMediaIconProvider.rememberUseSystemUiIcons()
 
     fun Modifier.placeSlot(frame: MediaSlotFrame): Modifier {
         val xDp = with(density) { frame.rect.left.toDp() }
@@ -604,55 +605,33 @@ private fun SolvedMediaCardLayout(
                     .coerceAtLeast(1f)
                     .toDp()
             }
-            val customAppIconBmp = remember(plan.pixelAppIcon.customAssetId) {
-                MediaCustomAssetStore.loadBitmapFromContext(context, plan.pixelAppIcon.customAssetId)
-            }
             Box(
                 modifier = Modifier.placeSlot(plan.pixelAppIcon),
                 contentAlignment = Alignment.Center,
             ) {
                 AppIconBadge(
                     size = iconSize,
-                    customBitmap = customAppIconBmp,
                     tintColor = plan.pixelAppIcon.resolvedTintColor(backgroundIsDark)?.let(::Color),
                 )
             }
         }
 
         if (plan.musicWave.visible) {
-            val customWaveBmp = remember(plan.musicWave.customAssetId) {
-                MediaCustomAssetStore.loadBitmapFromContext(context, plan.musicWave.customAssetId)
-            }
             val waveTint = plan.musicWave.resolvedTintColor(backgroundIsDark)
             Box(
                 modifier = Modifier.placeSlot(plan.musicWave),
                 contentAlignment = Alignment.Center,
             ) {
-                if (customWaveBmp != null) {
-                    Image(
-                        bitmap = customWaveBmp.asImageBitmap(),
-                        contentDescription = null,
-                        contentScale = ContentScale.Fit,
-                        colorFilter = waveTint?.let { ColorFilter.tint(Color(it)) },
-                        modifier = Modifier
-                            .fillMaxSize()
-                            .graphicsLayer(
-                                scaleX = plan.musicWave.contentScale,
-                                scaleY = plan.musicWave.contentScale,
-                            )
-                    )
-                } else {
-                    PreviewMusicWaveIcon(
-                        color = waveTint?.let(::Color) ?: state.primaryColor.copy(alpha = 0.65f),
-                        playing = state.isPlaying,
-                        modifier = Modifier
-                            .fillMaxSize()
-                            .graphicsLayer(
-                                scaleX = plan.musicWave.contentScale,
-                                scaleY = plan.musicWave.contentScale,
-                            ),
-                    )
-                }
+                PreviewMusicWaveIcon(
+                    color = waveTint?.let(::Color) ?: state.primaryColor.copy(alpha = 0.65f),
+                    playing = state.isPlaying,
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .graphicsLayer(
+                            scaleX = plan.musicWave.contentScale,
+                            scaleY = plan.musicWave.contentScale,
+                        ),
+                )
             }
         }
 
@@ -693,9 +672,6 @@ private fun SolvedMediaCardLayout(
                     .coerceAtLeast(1f)
                     .toDp()
             }
-            val customSeamlessBmp = remember(plan.seamless.customAssetId) {
-                MediaCustomAssetStore.loadBitmapFromContext(context, plan.seamless.customAssetId)
-            }
             val seamlessTint = plan.seamless.resolvedTintColor(backgroundIsDark)?.let(::Color)
             Box(
                 modifier = Modifier.placeSlot(plan.seamless),
@@ -706,11 +682,13 @@ private fun SolvedMediaCardLayout(
                 },
             ) {
                 when (plan.seamlessRole) {
-                    MediaSeamlessRole.APP_ICON -> AppIconBadge(
-                        size = seamlessSize,
-                        customBitmap = customSeamlessBmp,
-                        tintColor = seamlessTint,
-                    )
+                    MediaSeamlessRole.APP_ICON -> {
+                        val scale = plan.seamless.iconScale ?: 1.0f
+                        AppIconBadge(
+                            size = (seamlessSize.value * scale.coerceIn(0.3f, 2.5f)).dp,
+                            tintColor = seamlessTint,
+                        )
+                    }
 
                     MediaSeamlessRole.APP_IDENTITY -> {
                         val iconDp = with(density) { plan.oneUiIdentityIconSizePx.coerceAtLeast(8f).toDp() }
@@ -722,7 +700,6 @@ private fun SolvedMediaCardLayout(
                         ) {
                             AppIconBadge(
                                 size = iconDp,
-                                customBitmap = customSeamlessBmp,
                                 tintColor = seamlessTint,
                             )
                             Spacer(modifier = Modifier.width(gapDp))
@@ -741,8 +718,7 @@ private fun SolvedMediaCardLayout(
                         SeamlessButton(
                             tint = seamlessTint ?: state.primaryColor,
                             size = (seamlessSize.value * scale.coerceIn(0.3f, 2.5f)).dp,
-                            customBitmap = customSeamlessBmp,
-                            explicitTintColor = seamlessTint,
+                            useSystemUiIcons = useSystemUiIcons,
                         )
                     }
 
@@ -752,9 +728,6 @@ private fun SolvedMediaCardLayout(
         }
 
         if (plan.progressBar.visible) {
-            val customThumbBmp = remember(plan.progressBar.customAssetId) {
-                MediaCustomAssetStore.loadBitmapFromContext(context, plan.progressBar.customAssetId)
-            }
             Box(
                 modifier = Modifier.placeSlot(plan.progressBar),
                 contentAlignment = Alignment.Center,
@@ -769,10 +742,10 @@ private fun SolvedMediaCardLayout(
                     durationMs = state.track.durationMs,
                     positionMs = state.positionMs,
                     onSeek = state.onSeek,
+                    containerWidthPx = plan.progressBar.rect.width(),
+                    trackWidthPx = plan.progressTrackWidthPx,
                     trackHeightPx = plan.progressTrackHeightPx,
-                    thumbScale = plan.progressThumbScale,
                     customTrackColor = plan.progressBar.resolvedSecondaryColor(backgroundIsDark)?.let(::Color),
-                    customThumbBitmap = customThumbBmp,
                     interactive = !canvasMode,
                     modifier = Modifier.fillMaxSize(),
                 )
@@ -824,18 +797,11 @@ private fun SolvedMediaCardLayout(
                 val hDp = with(density) { frame.rect.height().coerceAtLeast(1f).toDp() }
                 val iconScale = frame.iconScale ?: 1.0f
                 val iconDp = with(density) {
+                    val slotMin = minOf(frame.rect.width(), frame.rect.height())
                     (40f * plan.unitPx * iconScale)
-                        .coerceAtMost(minOf(frame.rect.width(), frame.rect.height()) * 0.92f)
+                        .coerceAtMost(slotMin * 0.92f)
                         .coerceAtLeast(8f)
                         .toDp()
-                }
-                val activeAssetId = if (index == 2 && state.isPlaying && frame.secondaryAssetId != null) {
-                    frame.secondaryAssetId
-                } else {
-                    frame.customAssetId
-                }
-                val customActionBmp = remember(activeAssetId) {
-                    MediaCustomAssetStore.loadBitmapFromContext(context, activeAssetId)
                 }
                 Box(
                     modifier = Modifier
@@ -848,8 +814,8 @@ private fun SolvedMediaCardLayout(
                         width = wDp,
                         height = hDp,
                         iconSize = iconDp,
+                        useSystemUiIcons = useSystemUiIcons,
                         customTintColor = frame.resolvedTintColor(backgroundIsDark)?.let(::Color),
-                        customBitmap = customActionBmp,
                     )
                 }
             }
@@ -1645,30 +1611,17 @@ private fun PreviewAlbumArt(
 @Composable
 private fun AppIconBadge(
     size: Dp,
-    customBitmap: Bitmap? = null,
     tintColor: Color? = null,
 ) {
-    if (customBitmap != null && !customBitmap.isRecycled) {
-        Image(
-            bitmap = customBitmap.asImageBitmap(),
-            contentDescription = null,
-            contentScale = ContentScale.Fit,
-            colorFilter = tintColor?.let { ColorFilter.tint(it) },
-            modifier = Modifier
-                .size(size)
-                .clip(RoundedCornerShape(4.dp))
-        )
-    } else {
-        Image(
-            painter = painterResource(R.drawable.media_app_icon),
-            contentDescription = null,
-            contentScale = ContentScale.Fit,
-            colorFilter = tintColor?.let { ColorFilter.tint(it) },
-            modifier = Modifier
-                .size(size)
-                .clip(RoundedCornerShape(4.dp))
-        )
-    }
+    Image(
+        painter = painterResource(R.drawable.media_app_icon),
+        contentDescription = null,
+        contentScale = ContentScale.Fit,
+        colorFilter = tintColor?.let { ColorFilter.tint(it) },
+        modifier = Modifier
+            .size(size)
+            .clip(RoundedCornerShape(4.dp))
+    )
 }
 
 @Composable
@@ -1713,13 +1666,40 @@ private fun ArtistText(
     )
 }
 
+private const val TAG_PREVIEW_SYSUI_ICONS = 0x7e485980
+
+@Composable
+private fun PreviewSystemUiStaticIcon(
+    icon: SystemUiMediaIcon,
+    useSystemUiIcons: Boolean,
+    tint: Color,
+    size: Dp,
+) {
+    val context = LocalContext.current
+    val density = LocalDensity.current
+    // 固定高分辨率光栅化，外层按 size 缩放，避免拖动缩放滑块时逐像素重复加载 Drawable 并分配 Bitmap
+    val rasterPx = with(density) { 48.dp.roundToPx() }.coerceIn(48, 192)
+    val bitmap = remember(icon, useSystemUiIcons, rasterPx) {
+        SystemUiMediaIconProvider.loadDrawable(context, icon, useSystemUiIcons)
+            ?.toBitmap(width = rasterPx, height = rasterPx)
+    }
+    if (bitmap != null) {
+        Image(
+            bitmap = bitmap.asImageBitmap(),
+            contentDescription = null,
+            contentScale = ContentScale.Fit,
+            colorFilter = ColorFilter.tint(tint),
+            modifier = Modifier.size(size),
+        )
+    }
+}
+
 @Composable
 private fun SeamlessButton(
     tint: Color,
     modifier: Modifier = Modifier,
     size: Dp = 32.dp,
-    customBitmap: Bitmap? = null,
-    explicitTintColor: Color? = null,
+    useSystemUiIcons: Boolean = false,
 ) {
     Box(
         modifier = modifier
@@ -1731,22 +1711,12 @@ private fun SeamlessButton(
             ),
         contentAlignment = Alignment.Center
     ) {
-        if (customBitmap != null && !customBitmap.isRecycled) {
-            Image(
-                bitmap = customBitmap.asImageBitmap(),
-                contentDescription = null,
-                contentScale = ContentScale.Fit,
-                colorFilter = explicitTintColor?.let { ColorFilter.tint(it) },
-                modifier = Modifier.size(size)
-            )
-        } else {
-            Icon(
-                imageVector = ImageVector.vectorResource(R.drawable.ic_media_seamless),
-                contentDescription = null,
-                modifier = Modifier.size(size),
-                tint = tint
-            )
-        }
+        PreviewSystemUiStaticIcon(
+            icon = SystemUiMediaIcon.SEAMLESS,
+            useSystemUiIcons = useSystemUiIcons,
+            tint = tint,
+            size = size,
+        )
     }
 }
 
@@ -1766,37 +1736,10 @@ private fun ActionButtonSlot(
     width: Dp,
     height: Dp,
     iconSize: Dp,
+    useSystemUiIcons: Boolean = false,
     customTintColor: Color? = null,
-    customBitmap: Bitmap? = null,
 ) {
     val resolvedTint = customTintColor ?: state.primaryColor
-    if (customBitmap != null && !customBitmap.isRecycled) {
-        val clickAction = when (slot) {
-            PreviewActionSlot.PREV -> state.onPrevClick
-            PreviewActionSlot.PLAY_PAUSE -> state.onPlayPauseClick
-            PreviewActionSlot.NEXT -> state.onNextClick
-            else -> ({})
-        }
-        Box(
-            modifier = Modifier
-                .size(width, height)
-                .clickable(
-                    interactionSource = remember { MutableInteractionSource() },
-                    indication = null,
-                    onClick = clickAction
-                ),
-            contentAlignment = Alignment.Center
-        ) {
-            Image(
-                bitmap = customBitmap.asImageBitmap(),
-                contentDescription = null,
-                contentScale = ContentScale.Fit,
-                colorFilter = customTintColor?.let { ColorFilter.tint(it) },
-                modifier = Modifier.size(iconSize)
-            )
-        }
-        return
-    }
 
     when (slot) {
         PreviewActionSlot.CUSTOM_FAV -> {
@@ -1850,11 +1793,11 @@ private fun ActionButtonSlot(
                     ),
                 contentAlignment = Alignment.Center
             ) {
-                Icon(
-                    imageVector = ImageVector.vectorResource(R.drawable.ic_media_seamless),
-                    contentDescription = null,
-                    modifier = Modifier.size((iconSize.value * 0.78f).dp),
-                    tint = resolvedTint
+                PreviewSystemUiStaticIcon(
+                    icon = SystemUiMediaIcon.SEAMLESS,
+                    useSystemUiIcons = useSystemUiIcons,
+                    tint = resolvedTint,
+                    size = (iconSize.value * 0.78f).dp,
                 )
             }
         }
@@ -1873,10 +1816,19 @@ private fun ActionButtonSlot(
                 AndroidView(
                     factory = { context ->
                         ImageView(context).apply {
-                            setImageResource(R.drawable.ic_media_prev)
+                            setTag(TAG_PREVIEW_SYSUI_ICONS, useSystemUiIcons)
+                            setImageDrawable(
+                                SystemUiMediaIconProvider.loadDrawable(context, SystemUiMediaIcon.PREV, useSystemUiIcons)
+                            )
                         }
                     },
                     update = { view ->
+                        if (view.getTag(TAG_PREVIEW_SYSUI_ICONS) != useSystemUiIcons) {
+                            view.setTag(TAG_PREVIEW_SYSUI_ICONS, useSystemUiIcons)
+                            view.setImageDrawable(
+                                SystemUiMediaIconProvider.loadDrawable(view.context, SystemUiMediaIcon.PREV, useSystemUiIcons)
+                            )
+                        }
                         view.setColorFilter(resolvedTint.toArgb())
                         val lastAnim = view.tag as? Int ?: 0
                         if (state.prevClickCount > lastAnim) {
@@ -1907,21 +1859,48 @@ private fun ActionButtonSlot(
                     factory = { context ->
                         ImageView(context).apply {
                             tag = state.isPlaying
-                            setImageResource(
-                                if (state.isPlaying) R.drawable.ic_media_play else R.drawable.ic_media_pause
+                            setTag(TAG_PREVIEW_SYSUI_ICONS, useSystemUiIcons)
+                            val initialIcon = if (state.isPlaying) {
+                                SystemUiMediaIcon.PAUSE_STATIC
+                            } else {
+                                SystemUiMediaIcon.PLAY_STATIC
+                            }
+                            setImageDrawable(
+                                SystemUiMediaIconProvider.loadDrawable(context, initialIcon, useSystemUiIcons)
                             )
                         }
                     },
                     update = { view ->
                         view.setColorFilter(resolvedTint.toArgb())
                         val lastAnim = view.tag as? Boolean
-                        if (lastAnim != state.isPlaying) {
+                        val sourceChanged = view.getTag(TAG_PREVIEW_SYSUI_ICONS) != useSystemUiIcons
+                        if (sourceChanged || lastAnim != state.isPlaying) {
                             view.tag = state.isPlaying
-                            view.setImageResource(
-                                if (state.isPlaying) R.drawable.ic_media_pause else R.drawable.ic_media_play
-                            )
-                            if (lastAnim != null) {
-                                (view.drawable as? AnimatedVectorDrawable)?.start()
+                            view.setTag(TAG_PREVIEW_SYSUI_ICONS, useSystemUiIcons)
+                            if (sourceChanged || lastAnim == null) {
+                                val restingIcon = if (state.isPlaying) {
+                                    SystemUiMediaIcon.PAUSE_STATIC
+                                } else {
+                                    SystemUiMediaIcon.PLAY_STATIC
+                                }
+                                view.setImageDrawable(
+                                    SystemUiMediaIconProvider.loadDrawable(
+                                        view.context,
+                                        restingIcon,
+                                        useSystemUiIcons
+                                    )
+                                )
+                            } else {
+                                val (drawable, shouldAnimate) =
+                                    SystemUiMediaIconProvider.loadPlayPauseTransitionDrawable(
+                                        view.context,
+                                        targetIsPlaying = state.isPlaying,
+                                        useSystemUi = useSystemUiIcons,
+                                    )
+                                view.setImageDrawable(drawable)
+                                if (shouldAnimate) {
+                                    (drawable as? AnimatedVectorDrawable)?.start()
+                                }
                             }
                         }
                     },
@@ -1944,10 +1923,19 @@ private fun ActionButtonSlot(
                 AndroidView(
                     factory = { context ->
                         ImageView(context).apply {
-                            setImageResource(R.drawable.ic_media_next)
+                            setTag(TAG_PREVIEW_SYSUI_ICONS, useSystemUiIcons)
+                            setImageDrawable(
+                                SystemUiMediaIconProvider.loadDrawable(context, SystemUiMediaIcon.NEXT, useSystemUiIcons)
+                            )
                         }
                     },
                     update = { view ->
+                        if (view.getTag(TAG_PREVIEW_SYSUI_ICONS) != useSystemUiIcons) {
+                            view.setTag(TAG_PREVIEW_SYSUI_ICONS, useSystemUiIcons)
+                            view.setImageDrawable(
+                                SystemUiMediaIconProvider.loadDrawable(view.context, SystemUiMediaIcon.NEXT, useSystemUiIcons)
+                            )
+                        }
                         view.setColorFilter(resolvedTint.toArgb())
                         val lastAnim = view.tag as? Int ?: 0
                         if (state.nextClickCount > lastAnim) {
