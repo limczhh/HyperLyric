@@ -70,6 +70,7 @@ internal object MediaCardRuntimeConfig {
 
     data class AlwaysOnDisplay(
         val disableMediaCardCollapsing: Boolean,
+        val refreshRate: Int = RootConstants.DEFAULT_HOOK_AOD_REFRESH_RATE,
         val customLayoutSpec: MediaCardLayoutSpec? = null,
     ) {
         val hasCustomLayoutSpec: Boolean
@@ -79,6 +80,7 @@ internal object MediaCardRuntimeConfig {
             fun defaults() = AlwaysOnDisplay(
                 disableMediaCardCollapsing =
                     RootConstants.DEFAULT_HOOK_AOD_DISABLE_MEDIA_CARD_COLLAPSING,
+                refreshRate = RootConstants.DEFAULT_HOOK_AOD_REFRESH_RATE,
                 customLayoutSpec = null,
             )
 
@@ -86,6 +88,13 @@ internal object MediaCardRuntimeConfig {
                 disableMediaCardCollapsing = prefs.getBoolean(
                     RootConstants.KEY_HOOK_AOD_DISABLE_MEDIA_CARD_COLLAPSING,
                     RootConstants.DEFAULT_HOOK_AOD_DISABLE_MEDIA_CARD_COLLAPSING
+                ),
+                refreshRate = prefs.getInt(
+                    RootConstants.KEY_HOOK_AOD_REFRESH_RATE,
+                    RootConstants.DEFAULT_HOOK_AOD_REFRESH_RATE
+                ).coerceIn(
+                    RootConstants.AOD_REFRESH_RATE_DEFAULT,
+                    RootConstants.AOD_REFRESH_RATE_10S
                 ),
                 customLayoutSpec = if (GeekModePolicy.isActive(prefs)) {
                     MediaCardLayoutSpecCodec.decode(

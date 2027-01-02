@@ -393,6 +393,7 @@ object SettingsSearchIndex {
         val aod = R.string.title_always_on_display
         pageEntry("mc_aod_page", SearchPageGroup.ALWAYS_ON_DISPLAY, pathResIds = listOf(media, aod))
         entry("aod_disable_collapse", SearchPageGroup.ALWAYS_ON_DISPLAY, R.string.title_disable_media_card_collapsing, listOf(media, aod, R.string.title_disable_media_card_collapsing))
+        entry("aod_refresh_rate", SearchPageGroup.ALWAYS_ON_DISPLAY, R.string.title_aod_refresh_rate, listOf(media, aod, R.string.title_aod_refresh_rate), extraKeywords = listOf("息屏", "AOD", "刷新", "频率", "进度"))
         entry("aod_layout_style", SearchPageGroup.ALWAYS_ON_DISPLAY, R.string.title_notification_media_layout_style, listOf(media, aod, R.string.tab_layout, R.string.title_notification_media_layout_style))
 
         // ==================== 特殊功能 ====================

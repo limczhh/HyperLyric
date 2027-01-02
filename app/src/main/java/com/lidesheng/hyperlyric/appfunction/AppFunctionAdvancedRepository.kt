@@ -1246,6 +1246,7 @@ internal class AppFunctionAdvancedRepository(
         customActions: Boolean? = null,
         coverFlip: String? = null,
         aodDisableMediaCardCollapsing: Boolean? = null,
+        aodRefreshRate: String? = null,
     ): ConfigUpdateResult {
         val prefs = prefsProvider()
         val editor = prefs.edit()
@@ -1276,6 +1277,18 @@ internal class AppFunctionAdvancedRepository(
         aodDisableMediaCardCollapsing?.let {
             editor.putBoolean(RootConstants.KEY_HOOK_AOD_DISABLE_MEDIA_CARD_COLLAPSING, it)
             applied += "aodDisableMediaCardCollapsing"
+        }
+        aodRefreshRate?.let {
+            val code = when (it.trim().lowercase()) {
+                "default" -> RootConstants.AOD_REFRESH_RATE_DEFAULT
+                "per_minute" -> RootConstants.AOD_REFRESH_RATE_PER_MINUTE
+                "every_30s" -> RootConstants.AOD_REFRESH_RATE_30S
+                "every_10s" -> RootConstants.AOD_REFRESH_RATE_10S
+                "realtime" -> RootConstants.AOD_REFRESH_RATE_REALTIME
+                else -> throw AppFunctionInvalidArgumentException("aodRefreshRate 必须为 default、per_minute、every_30s、every_10s 或 realtime。")
+            }
+            editor.putInt(RootConstants.KEY_HOOK_AOD_REFRESH_RATE, code)
+            applied += "aodRefreshRate"
         }
 
         if (applied.isEmpty()) return emptyResult()

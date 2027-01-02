@@ -13,8 +13,8 @@
     <string name="about">About</string>
     <string name="toast_permission_granted">Notification permission granted</string>
     <string name="toast_permission_denied">Notification permission denied</string>
-    <string name="dialog_restart_title">Restart System UI?</string>
-    <string name="dialog_restart_summary">Remember to restart your music app after restarting System UI</string>
+    <string name="dialog_restart_title">Restart System UI</string>
+    <string name="dialog_restart_summary">If you use the Lyricon lyric source, remember to restart your music app</string>
     <string name="dialog_update_restart_summary">The app has been updated. Restart System UI to ensure the module works properly. Remember to restart your music app after restarting System UI</string>
     <string name="action_restart_system_ui">Restart System UI</string>
     <string name="action_ignore_update_restart">Ignore This Update</string>
@@ -186,6 +186,12 @@
     <string name="title_notification_center">Notification Center</string>
     <string name="title_always_on_display">Always On Display</string>
     <string name="title_disable_media_card_collapsing">Disable media card collapsing</string>
+    <string name="title_aod_refresh_rate">AOD refresh rate</string>
+    <string name="option_aod_refresh_rate_default">Default</string>
+    <string name="option_aod_refresh_rate_per_minute">Every minute</string>
+    <string name="option_aod_refresh_rate_30s">Every 30 seconds</string>
+    <string name="option_aod_refresh_rate_10s">Every 10 seconds</string>
+    <string name="option_aod_refresh_rate_realtime">Real-time</string>
     <string name="title_notification_media_card_switcher">Multi-media card switching</string>
     <string name="summary_notification_media_card_switcher">Notification Center media card</string>
     <string name="title_notification_media_card_switcher_mode">Card display mode</string>

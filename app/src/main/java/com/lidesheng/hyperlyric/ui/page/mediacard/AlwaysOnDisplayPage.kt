@@ -24,8 +24,10 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -48,8 +50,10 @@ import com.lidesheng.hyperlyric.ui.component.AdaptiveIconButton
 import com.lidesheng.hyperlyric.ui.component.AdaptiveOverlayDropdownPreference
 import com.lidesheng.hyperlyric.ui.component.AdaptiveTabRow
 import com.lidesheng.hyperlyric.ui.component.AdaptiveTopAppBar
+import com.lidesheng.hyperlyric.ui.component.AdaptiveTopBarIcon
 import com.lidesheng.hyperlyric.ui.component.BlurredBar
 import com.lidesheng.hyperlyric.ui.component.adaptiveBackIcon
+import com.lidesheng.hyperlyric.ui.component.dialog.SimpleDialog
 import com.lidesheng.hyperlyric.ui.component.rememberNavPagerState
 import com.lidesheng.hyperlyric.ui.navigation.LocalNavigator
 import com.lidesheng.hyperlyric.ui.navigation.Route
@@ -61,12 +65,19 @@ import com.lidesheng.hyperlyric.ui.search.searchHighlightTarget
 import com.lidesheng.hyperlyric.ui.utils.pageContentPadding
 import com.lidesheng.hyperlyric.ui.utils.pageScrollModifiers
 import com.lidesheng.hyperlyric.ui.utils.rememberBlurBackdrop
+import com.lidesheng.hyperlyric.utils.ShellUtils
+import kotlinx.coroutines.launch
 import top.yukonga.miuix.kmp.basic.Card
 import top.yukonga.miuix.kmp.basic.Icon
 import top.yukonga.miuix.kmp.basic.MiuixScrollBehavior
 import top.yukonga.miuix.kmp.basic.Scaffold
+import top.yukonga.miuix.kmp.basic.SnackbarDuration
+import top.yukonga.miuix.kmp.basic.SnackbarHost
+import top.yukonga.miuix.kmp.basic.SnackbarHostState
 import top.yukonga.miuix.kmp.basic.TabRowDefaults
 import top.yukonga.miuix.kmp.blur.layerBackdrop
+import top.yukonga.miuix.kmp.icon.MiuixIcons
+import top.yukonga.miuix.kmp.icon.symbol.Refresh
 import top.yukonga.miuix.kmp.preference.SwitchPreference
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 
@@ -88,6 +99,17 @@ fun AlwaysOnDisplayPage() {
             PrefsBridge.getBoolean(
                 RootConstants.KEY_HOOK_AOD_DISABLE_MEDIA_CARD_COLLAPSING,
                 RootConstants.DEFAULT_HOOK_AOD_DISABLE_MEDIA_CARD_COLLAPSING
+            )
+        )
+    }
+    var aodRefreshRate by remember {
+        mutableIntStateOf(
+            PrefsBridge.getInt(
+                RootConstants.KEY_HOOK_AOD_REFRESH_RATE,
+                RootConstants.DEFAULT_HOOK_AOD_REFRESH_RATE
+            ).coerceIn(
+                RootConstants.AOD_REFRESH_RATE_DEFAULT,
+                RootConstants.AOD_REFRESH_RATE_10S
             )
         )
     }
@@ -200,6 +222,9 @@ fun AlwaysOnDisplayPage() {
     )
     val pagerState = rememberPagerState { tabs.size }
     val navPagerState = rememberNavPagerState(pagerState)
+    val coroutineScope = rememberCoroutineScope()
+    val snackbarHostState = remember { SnackbarHostState() }
+    var showRestartDialog by remember { mutableStateOf(false) }
 
     val featuresListState = rememberLazyListState()
     val layoutListState = rememberLazyListState()
@@ -208,7 +233,7 @@ fun AlwaysOnDisplayPage() {
     }
     val highlightTargetPage = when (pendingHighlightId) {
         "aod_layout_style" -> 1
-        "aod_disable_collapse" -> 0
+        "aod_disable_collapse", "aod_refresh_rate" -> 0
         else -> pagerState.currentPage
     }
     val highlightTargetListState = if (highlightTargetPage == 1) layoutListState else featuresListState
@@ -222,7 +247,7 @@ fun AlwaysOnDisplayPage() {
         listState = highlightTargetListState,
         itemIndexForSetting = { id ->
             when (id) {
-                "aod_disable_collapse" -> 0
+                "aod_disable_collapse", "aod_refresh_rate" -> 0
                 "aod_layout_style" -> 0
                 else -> null
             }
@@ -244,6 +269,7 @@ fun AlwaysOnDisplayPage() {
     val selectedLayoutIndex = if (geekMode && isUsingCustom) 1 else 0
 
     Scaffold(
+        snackbarHost = { SnackbarHost(state = snackbarHostState) },
         topBar = {
             BlurredBar(backdrop, blurActive) {
                 AdaptiveTopAppBar(
@@ -256,6 +282,14 @@ fun AlwaysOnDisplayPage() {
                             Icon(
                                 imageVector = adaptiveBackIcon(),
                                 contentDescription = stringResource(id = R.string.back)
+                            )
+                        }
+                    },
+                    actions = {
+                        AdaptiveIconButton(onClick = { showRestartDialog = true }) {
+                            AdaptiveTopBarIcon(
+                                symbol = MiuixIcons.Symbol.Refresh,
+                                contentDescription = stringResource(id = R.string.dialog_restart_title),
                             )
                         }
                     },
@@ -350,6 +384,33 @@ fun AlwaysOnDisplayPage() {
                                                 )
                                             }
                                         )
+                                        val refreshRateValues = listOf(
+                                            RootConstants.AOD_REFRESH_RATE_DEFAULT,
+                                            RootConstants.AOD_REFRESH_RATE_10S,
+                                            RootConstants.AOD_REFRESH_RATE_30S,
+                                            RootConstants.AOD_REFRESH_RATE_PER_MINUTE,
+                                            RootConstants.AOD_REFRESH_RATE_REALTIME,
+                                        )
+                                        AdaptiveOverlayDropdownPreference(
+                                            modifier = Modifier.searchHighlightTarget("aod_refresh_rate"),
+                                            title = stringResource(R.string.title_aod_refresh_rate),
+                                            items = listOf(
+                                                stringResource(R.string.option_aod_refresh_rate_default),
+                                                stringResource(R.string.option_aod_refresh_rate_10s),
+                                                stringResource(R.string.option_aod_refresh_rate_30s),
+                                                stringResource(R.string.option_aod_refresh_rate_per_minute),
+                                                stringResource(R.string.option_aod_refresh_rate_realtime),
+                                            ),
+                                            selectedIndex = refreshRateValues.indexOf(aodRefreshRate).coerceAtLeast(0),
+                                            onSelectedIndexChange = { index ->
+                                                val next = refreshRateValues[index]
+                                                aodRefreshRate = next
+                                                PrefsBridge.putInt(
+                                                    RootConstants.KEY_HOOK_AOD_REFRESH_RATE,
+                                                    next
+                                                )
+                                            },
+                                        )
                                     }
                                 }
                             }
@@ -395,4 +456,23 @@ fun AlwaysOnDisplayPage() {
     }
 
     MediaCardLayoutPresetDialogs(controller = layoutPresetController)
+
+    SimpleDialog(
+        show = showRestartDialog,
+        title = stringResource(R.string.dialog_restart_title),
+        summary = stringResource(R.string.dialog_restart_summary),
+        onDismiss = { showRestartDialog = false },
+        onConfirm = {
+            showRestartDialog = false
+            coroutineScope.launch {
+                val success = ShellUtils.restartSystemUI()
+                if (!success) {
+                    snackbarHostState.showSnackbar(
+                        message = context.getString(R.string.toast_no_root),
+                        duration = SnackbarDuration.Short
+                    )
+                }
+            }
+        }
+    )
 }

@@ -26,6 +26,7 @@ import com.lidesheng.hyperlyric.root.mediacard.island.IslandExpandedMediaLayoutH
 import com.lidesheng.hyperlyric.root.mediacard.island.switcher.IslandMediaSessionCoordinator
 import com.lidesheng.hyperlyric.root.mediacard.notification.NotificationMediaAmbientFlowHooker
 import com.lidesheng.hyperlyric.root.mediacard.notification.NotificationMediaCoverStyleHooker
+import com.lidesheng.hyperlyric.root.mediacard.notification.aod.NotificationMediaFullAodRefreshHooker
 import com.lidesheng.hyperlyric.root.mediacard.notification.switcher.NotificationMediaSingleCardSwitcherHooker
 import com.lidesheng.hyperlyric.root.island.renderer.BaseIslandRenderer
 import com.lidesheng.hyperlyric.root.island.renderer.SystemUiLyricRenderer
@@ -62,6 +63,7 @@ internal object SystemUiHookInstaller {
         IslandExpandedMediaLayoutHooker.hook(module, classLoader)
         NotificationMediaAmbientFlowHooker.hook(module, classLoader)
         NotificationMediaCoverStyleHooker.hook(module, classLoader)
+        NotificationMediaFullAodRefreshHooker.hook(module, classLoader)
         if (MediaCardRuntimeConfig.current.notification.cardSwitcherEnabled) {
             NotificationMediaSingleCardSwitcherHooker.hook(module, classLoader)
         } else {

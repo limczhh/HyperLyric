@@ -820,6 +820,7 @@ abstract class HyperLyricAppFunctionService : AppFunctionService() {
      * @param customActions 控制中心媒体卡片是否显示自定义操作按钮。
      * @param coverFlip 控制中心封面翻转策略：`"default"`、`"disabled"` 或 `"enabled"`。
      * @param aodDisableMediaCardCollapsing 是否禁止 AOD 媒体卡片折叠。
+     * @param aodRefreshRate AOD 息屏显示媒体卡片进度刷新频率：`"default"`、`"per_minute"`、`"every_30s"`、`"every_10s"` 或 `"realtime"`。
      */
     @AppFunctionDeclaration(isDescribedByKDoc = true)
     suspend fun updateControlCenterAndAodSettings(
@@ -828,12 +829,14 @@ abstract class HyperLyricAppFunctionService : AppFunctionService() {
         customActions: Boolean? = null,
         coverFlip: String? = null,
         aodDisableMediaCardCollapsing: Boolean? = null,
+        aodRefreshRate: String? = null,
     ): ConfigUpdateResult = advancedRepository.updateControlCenterAndAodSettings(
         squareCover = squareCover,
         progressHeadGlow = progressHeadGlow,
         customActions = customActions,
         coverFlip = coverFlip,
         aodDisableMediaCardCollapsing = aodDisableMediaCardCollapsing,
+        aodRefreshRate = aodRefreshRate,
     )
 
     /**

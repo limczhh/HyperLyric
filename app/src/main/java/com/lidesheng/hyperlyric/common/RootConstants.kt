@@ -130,6 +130,8 @@ object RootConstants {
         "key_hook_notification_media_card_theme"
     const val KEY_HOOK_AOD_DISABLE_MEDIA_CARD_COLLAPSING =
         "key_hook_aod_disable_media_card_collapsing"
+    const val KEY_HOOK_AOD_REFRESH_RATE =
+        "key_hook_aod_refresh_rate"
     const val KEY_HOOK_AOD_MEDIA_LAYOUT_SPEC =
         "key_hook_aod_media_layout_spec"
     const val KEY_HOOK_NOTIFICATION_MEDIA_LAYOUT_STYLE =
@@ -511,6 +513,12 @@ object RootConstants {
     const val DEFAULT_HOOK_NOTIFICATION_MEDIA_CARD_THEME = MEDIA_CARD_THEME_FOLLOW_SYSTEM
     const val DEFAULT_HOOK_ISLAND_EXPANDED_MEDIA_CARD_THEME = MEDIA_CARD_THEME_ALWAYS_DARK
     const val DEFAULT_HOOK_AOD_DISABLE_MEDIA_CARD_COLLAPSING = false
+    const val AOD_REFRESH_RATE_DEFAULT = 0
+    const val AOD_REFRESH_RATE_PER_MINUTE = 1
+    const val AOD_REFRESH_RATE_REALTIME = 2
+    const val AOD_REFRESH_RATE_30S = 3
+    const val AOD_REFRESH_RATE_10S = 4
+    const val DEFAULT_HOOK_AOD_REFRESH_RATE = AOD_REFRESH_RATE_DEFAULT
     const val NOTIFICATION_MEDIA_LAYOUT_STYLE_SYSTEM = 0
     const val NOTIFICATION_MEDIA_LAYOUT_STYLE_IOS = 1
     const val NOTIFICATION_MEDIA_LAYOUT_STYLE_COLOROS = 2

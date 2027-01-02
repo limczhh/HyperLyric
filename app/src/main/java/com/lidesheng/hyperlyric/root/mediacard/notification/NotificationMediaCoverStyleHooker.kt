@@ -20,6 +20,7 @@ import com.lidesheng.hyperlyric.root.mediacard.engine.MediaCardHeightHooks
 import com.lidesheng.hyperlyric.root.mediacard.engine.NativeMediaConstraintPatcher
 import com.lidesheng.hyperlyric.root.mediacard.notification.aod.NotificationMediaFullAodAnimatedHeightHook
 import com.lidesheng.hyperlyric.root.mediacard.notification.aod.NotificationMediaFullAodHook
+import com.lidesheng.hyperlyric.root.mediacard.notification.aod.NotificationMediaFullAodRefreshHooker
 import com.lidesheng.hyperlyric.root.mediacard.notification.background.NotificationMediaBackgroundController
 import com.lidesheng.hyperlyric.root.mediacard.notification.accessory.NotificationMediaMiuiStyle
 import com.lidesheng.hyperlyric.root.mediacard.notification.accessory.NotificationMediaOneUiStyle
@@ -153,6 +154,7 @@ object NotificationMediaCoverStyleHooker {
                 "onFullAodStateChanged" -> NotificationMediaFullAodHook(
                     keepExpanded = ::shouldKeepExpandedInFullAod,
                     onStateChanged = { controller, inFullAod ->
+                        NotificationMediaFullAodRefreshHooker.onFullAodStateChanged(controller, inFullAod)
                         val api = resolveApi(controller.javaClass.classLoader) ?: return@NotificationMediaFullAodHook
                         val holder = api.getHolder(controller) ?: return@NotificationMediaFullAodHook
                         val player = api.getPlayer(holder) ?: return@NotificationMediaFullAodHook
@@ -205,6 +207,7 @@ object NotificationMediaCoverStyleHooker {
                             config.layoutStyle != RootConstants.NOTIFICATION_MEDIA_LAYOUT_STYLE_SYSTEM
                 "detach" ->
                     hasAccessoryCapability ||
+                            NotificationMediaFullAodRefreshHooker.isEnabled() ||
                             config.coverStyle ==
                                 RootConstants.NOTIFICATION_MEDIA_COVER_STYLE_ROTATING_CIRCLE ||
                             config.layoutStyle == RootConstants.NOTIFICATION_MEDIA_LAYOUT_STYLE_COLOROS ||
@@ -222,7 +225,10 @@ object NotificationMediaCoverStyleHooker {
                         config.ambientFlowMode !=
                             RootConstants.NOTIFICATION_MEDIA_AMBIENT_FLOW_MODE_DISABLED
                 "onFullAodStateChanged" ->
-                    managedLayout || runtimeConfig.alwaysOnDisplay.hasCustomLayoutSpec || shouldKeepExpandedInFullAod()
+                    managedLayout ||
+                        runtimeConfig.alwaysOnDisplay.hasCustomLayoutSpec ||
+                        shouldKeepExpandedInFullAod() ||
+                        NotificationMediaFullAodRefreshHooker.isEnabled()
                 "updateForegroundColors" ->
                     hasAccessoryCapability ||
                         config.layoutStyle == RootConstants.NOTIFICATION_MEDIA_LAYOUT_STYLE_MIUI ||
@@ -292,6 +298,7 @@ object NotificationMediaCoverStyleHooker {
         override fun intercept(chain: Chain): Any? {
             val controller = chain.thisObject ?: return chain.proceed()
             if (methodName == "detach") {
+                NotificationMediaFullAodRefreshHooker.onControllerDetached(controller)
                 boundSessionIdentities.remove(controller)
                 cleanupStyle(controller)
                 return chain.proceed()

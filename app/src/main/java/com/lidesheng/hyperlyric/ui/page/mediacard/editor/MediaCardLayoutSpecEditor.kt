@@ -617,19 +617,20 @@ private fun SizeInspectorContent(
                         val trackWLabel = stringResource(R.string.label_media_pad_size_track_width)
                         val trackHLabel = stringResource(R.string.label_media_pad_size_track_height)
                         val autoLabel = stringResource(R.string.label_media_size_auto)
-                        val canAdjustTrackW = spec.progressBar.width > MediaBoxSpec.Limits.TRACK_WIDTH_MIN + 0.5f
-                        val maxTrackW = spec.progressBar.width.coerceAtLeast(MediaBoxSpec.Limits.TRACK_WIDTH_MIN + 1f)
-                        val curTrackW = if (canAdjustTrackW) spec.progressBar.trackWidth.coerceIn(0f, maxTrackW) else 0f
+                        val maxTrackW = spec.progressBar.width.coerceAtLeast(MediaBoxSpec.Limits.TRACK_WIDTH_MIN)
+                        val rawTrackW = spec.progressBar.trackWidth.coerceIn(0f, maxTrackW)
                         val curTrackH = spec.progressBar.effectiveTrackHeight()
                         MiuixLabeledSliderRow(
                             label = trackWLabel,
-                            valueText = if (curTrackW <= 0f) autoLabel else "${formatSpecNumber(curTrackW)}u",
-                            value = if (curTrackW <= 0f) maxTrackW else curTrackW,
-                            valueRange = MediaBoxSpec.Limits.TRACK_WIDTH_MIN..maxTrackW,
-                            enabled = canAdjustTrackW,
+                            valueText = if (rawTrackW <= 0f) autoLabel else "${formatSpecNumber(rawTrackW)}u",
+                            value = rawTrackW,
+                            valueRange = 0f..maxTrackW,
                             onValueChange = { nextW ->
-                                val snapped = (nextW * 2f).roundToInt() / 2f
-                                val resolved = if (abs(snapped - maxTrackW) < 0.6f) 0f else snapped
+                                val resolved = if (nextW < MediaBoxSpec.Limits.TRACK_WIDTH_MIN) {
+                                    0f
+                                } else {
+                                    ((nextW * 2f).roundToInt() / 2f).coerceIn(MediaBoxSpec.Limits.TRACK_WIDTH_MIN, maxTrackW)
+                                }
                                 onSpecPreviewChange(spec.copy(progressBar = spec.progressBar.copy(trackWidth = resolved).clamped()))
                             },
                             onValueChangeFinished = onSpecCommit,
@@ -637,13 +638,17 @@ private fun SizeInspectorContent(
                                 onRequestFloatInput(
                                     SpecFloatInputRequest(
                                         title = "$elementTitle · $trackWLabel",
-                                        summary = "",
-                                        value = if (curTrackW <= 0f) maxTrackW else curTrackW,
+                                        summary = "0 = $autoLabel",
+                                        value = rawTrackW,
                                         min = 0f,
                                         max = maxTrackW,
                                         unit = "u",
                                         apply = { nextW ->
-                                            val resolved = if (nextW <= 0f || nextW >= maxTrackW - 0.5f) 0f else nextW
+                                            val resolved = if (nextW <= 0f) {
+                                                0f
+                                            } else {
+                                                nextW.coerceIn(MediaBoxSpec.Limits.TRACK_WIDTH_MIN, maxTrackW)
+                                            }
                                             onSpecChange(spec.copy(progressBar = spec.progressBar.copy(trackWidth = resolved).clamped()))
                                         },
                                     )
@@ -971,67 +976,45 @@ private fun ColorInspectorContent(
             )
         }
 
-        // 不透明度：直接复用 Miuix HsvAlphaSlider（唯一的不透明度控件）
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(BasicComponentDefaults.InsideMargin),
-            verticalArrangement = Arrangement.spacedBy(8.dp),
-        ) {
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                    ) {
-                        Text(
-                            text = opacityLabel,
-                            style = MiuixTheme.textStyles.headline1,
-                            fontWeight = FontWeight.Medium,
-                            color = MiuixTheme.colorScheme.onBackground,
-                            maxLines = 1,
-                        )
-                        Box(
-                            modifier = Modifier
-                                .clip(RoundedCornerShape(8.dp))
-                                .background(MiuixTheme.colorScheme.onSurface.copy(alpha = 0.06f))
-                                .clickable {
-                                    onRequestFloatInput(
-                                        SpecFloatInputRequest(
-                                            title = "$headerTitle · $opacityLabel",
-                                            summary = "",
-                                            value = (displayAlpha * 100f).roundToInt().toFloat(),
-                                            min = 0f,
-                                            max = 100f,
-                                            unit = "%",
-                                            apply = { pct -> applyAlpha(pct / 100f, preview = false) },
-                                        )
-                                    )
-                                }
-                                .padding(horizontal = 8.dp, vertical = 3.dp),
-                            contentAlignment = Alignment.Center,
-                        ) {
-                            Text(
-                                text = "${(displayAlpha * 100f).roundToInt()}%",
-                                style = MiuixTheme.textStyles.body2.copy(fontFeatureSettings = "tnum"),
-                                color = MiuixTheme.colorScheme.onSurface,
-                                maxLines = 1,
-                            )
-                        }
-                    }
-                    Box(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .then(commitOnReleaseModifier),
-                    ) {
-                        HsvAlphaSlider(
-                            currentHue = hue,
-                            currentSaturation = sat,
-                            currentValue = value,
-                            currentAlpha = displayAlpha,
-                            onAlphaChanged = { nextAlpha -> applyAlpha(nextAlpha, preview = true) },
-                        )
-                    }
+        // 不透明度：ArrowPreference（endActions 显示百分比、bottomAction 放置 HsvAlphaSlider）
+        ArrowPreference(
+            title = opacityLabel,
+            endActions = {
+                Text(
+                    text = "${(displayAlpha * 100f).roundToInt()}%",
+                    fontSize = MiuixTheme.textStyles.body2.fontSize,
+                    color = MiuixTheme.colorScheme.onSurfaceVariantActions,
+                )
+            },
+            onClick = {
+                onRequestFloatInput(
+                    SpecFloatInputRequest(
+                        title = "$headerTitle · $opacityLabel",
+                        summary = "",
+                        value = (displayAlpha * 100f).roundToInt().toFloat(),
+                        min = 0f,
+                        max = 100f,
+                        unit = "%",
+                        apply = { pct -> applyAlpha(pct / 100f, preview = false) },
+                    )
+                )
+            },
+            bottomAction = {
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .then(commitOnReleaseModifier),
+                ) {
+                    HsvAlphaSlider(
+                        currentHue = hue,
+                        currentSaturation = sat,
+                        currentValue = value,
+                        currentAlpha = displayAlpha,
+                        onAlphaChanged = { nextAlpha -> applyAlpha(nextAlpha, preview = true) },
+                    )
                 }
+            },
+        )
 
                 // 当前颜色值行（封面禁止调整颜色，仅保留不透明度）
                 if (canEditColor) {
@@ -1361,60 +1344,32 @@ private fun MiuixLabeledSliderRow(
     onValueChangeFinished: (() -> Unit)? = null,
     onValueClick: (() -> Unit)? = null,
 ) {
-    val padding = BasicComponentDefaults.InsideMargin
-    val contentAlpha = if (enabled) 1f else 0.45f
-    Column(
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(padding),
-        verticalArrangement = Arrangement.spacedBy(8.dp),
-    ) {
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.SpaceBetween,
-        ) {
+    ArrowPreference(
+        title = label,
+        enabled = enabled,
+        endActions = {
             Text(
-                text = label,
-                style = MiuixTheme.textStyles.headline1,
-                fontWeight = FontWeight.Medium,
-                color = MiuixTheme.colorScheme.onBackground.copy(alpha = contentAlpha),
-                maxLines = 1,
+                text = valueText,
+                fontSize = MiuixTheme.textStyles.body2.fontSize,
+                color = if (enabled) {
+                    MiuixTheme.colorScheme.onSurfaceVariantActions
+                } else {
+                    MiuixTheme.colorScheme.onSurfaceVariantActions.copy(alpha = 0.45f)
+                },
             )
-            if (onValueClick != null) {
-                Box(
-                    modifier = Modifier
-                        .clip(RoundedCornerShape(8.dp))
-                        .background(MiuixTheme.colorScheme.onSurface.copy(alpha = 0.06f * contentAlpha))
-                        .clickable(enabled = enabled, onClick = onValueClick)
-                        .padding(horizontal = 8.dp, vertical = 3.dp),
-                    contentAlignment = Alignment.Center,
-                ) {
-                    Text(
-                        text = valueText,
-                        style = MiuixTheme.textStyles.body2.copy(fontFeatureSettings = "tnum"),
-                        color = MiuixTheme.colorScheme.onSurface.copy(alpha = contentAlpha),
-                        maxLines = 1,
-                    )
-                }
-            } else {
-                Text(
-                    text = valueText,
-                    style = MiuixTheme.textStyles.body2.copy(fontFeatureSettings = "tnum"),
-                    color = MiuixTheme.colorScheme.onSurfaceVariantActions.copy(alpha = contentAlpha),
-                    maxLines = 1,
-                )
-            }
-        }
-        Slider(
-            value = value,
-            onValueChange = onValueChange,
-            onValueChangeFinished = onValueChangeFinished,
-            valueRange = valueRange,
-            enabled = enabled,
-            modifier = Modifier.fillMaxWidth(),
-        )
-    }
+        },
+        onClick = onValueClick,
+        bottomAction = {
+            Slider(
+                value = value,
+                onValueChange = onValueChange,
+                onValueChangeFinished = onValueChangeFinished,
+                valueRange = valueRange,
+                enabled = enabled,
+                modifier = Modifier.fillMaxWidth(),
+            )
+        },
+    )
 }
 
 @Composable
