@@ -55,6 +55,7 @@ internal data class IslandSlotRuntimeConfig(
     val amllDuetPerformance: Boolean,
     val lyricContentDisplay: LyricContentDisplaySettings,
     val textColorStyle: Int,
+    val useLineColorStyles: Boolean = false,
     val adaptiveBackgroundTone: Boolean = RootConstants.DEFAULT_HOOK_ISLAND_ADAPTIVE_BG_TONE,
     val primaryTextOpacity: Float = RootConstants.DEFAULT_HOOK_PRIMARY_TEXT_OPACITY,
     val secondaryTextOpacity: Float = RootConstants.DEFAULT_HOOK_SECONDARY_TEXT_OPACITY,
@@ -175,6 +176,7 @@ internal data class IslandSlotRuntimeConfig(
         secondaryTextColorLightBg,
         primaryTextColorStyle,
         secondaryTextColorStyle,
+        useLineColorStyles,
         adaptiveBackgroundTone
     ).joinToString("|")
 

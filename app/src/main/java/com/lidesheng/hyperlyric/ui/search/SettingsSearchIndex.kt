@@ -11,8 +11,10 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import com.lidesheng.hyperlyric.R
+import com.lidesheng.hyperlyric.common.LyricTypePreference
 import com.lidesheng.hyperlyric.common.RootConstants
 import com.lidesheng.hyperlyric.common.ServiceConstants
+import com.lidesheng.hyperlyric.common.StatusBarLyricPreferences
 import com.lidesheng.hyperlyric.common.UIConstants
 import com.lidesheng.hyperlyric.common.color.LyricColorSettings
 import com.lidesheng.hyperlyric.common.enhancement.LyricEnhancementConstants
@@ -461,6 +463,11 @@ object SettingsSearchIndex {
         if (item.onlyWhenGeekModeOff && geekModeEnabled) return false
         if (prefs == null) return true
 
+        val isStatusBar = LyricTypePreference.read(prefs) == RootConstants.LYRIC_TYPE_STATUS_BAR
+        if (item.pageGroup == SearchPageGroup.SUPER_ISLAND && isStatusBar) return false
+        if (item.pageGroup == SearchPageGroup.STATUS_BAR && !isStatusBar) return false
+        val lyricDisplayPrefs = if (isStatusBar) StatusBarLyricPreferences.scoped(prefs) else prefs
+
         val wordEffect = prefs.getInt(
             RootConstants.KEY_HOOK_WORD_EFFECT,
             RootConstants.DEFAULT_HOOK_WORD_EFFECT,
@@ -548,7 +555,7 @@ object SettingsSearchIndex {
                     false,
                 )
 
-            "ld_adaptive_bg" -> item.targetRoute != Route.StatusBarLyricDisplay
+            "ld_adaptive_bg" -> !isStatusBar
 
             "mc_switcher_notif_mode", "mc_switcher_notif_max" ->
                 prefs.getBoolean(
@@ -581,10 +588,10 @@ object SettingsSearchIndex {
                 ) != 1
 
             "ld_primary_custom_color" ->
-                LyricColorSettings.read(prefs).primary.usesCustomColor
+                LyricColorSettings.read(lyricDisplayPrefs).primary.usesCustomColor
 
             "ld_secondary_custom_color" ->
-                LyricColorSettings.read(prefs).secondary.usesCustomColor
+                LyricColorSettings.read(lyricDisplayPrefs).secondary.usesCustomColor
 
             "theme_monet" ->
                 prefs.getInt(
@@ -686,12 +693,26 @@ object SettingsSearchIndex {
         val lowerQuery = trimmed.lowercase()
         val tokens = lowerQuery.split(' ').filter { it.isNotEmpty() }
 
+        val isStatusBar = prefs != null &&
+            LyricTypePreference.read(prefs) == RootConstants.LYRIC_TYPE_STATUS_BAR
         val matched = allItems.filter { item ->
             if (!isItemVisible(item, geekModeEnabled, prefs, isGlassStyle)) return@filter false
 
             tokens.all { token ->
                 item.titleLower.contains(token) ||
                     item.keywordsLower.any { it.contains(token) }
+            }
+        }.map { item ->
+            if (item.pageGroup == SearchPageGroup.LYRIC_DISPLAY) {
+                item.copy(
+                    targetRoute = if (isStatusBar) {
+                        Route.StatusBarLyricDisplay
+                    } else {
+                        Route.LyricDisplay
+                    }
+                )
+            } else {
+                item
             }
         }
 

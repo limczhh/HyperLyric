@@ -145,6 +145,13 @@ internal class HookPrefDispatcher(
                     SystemUiLyricRenderer.updateMetadata()
                 }
             }
+            UIConstants.KEY_GEEK_MODE -> {
+                mainHandler.post {
+                    IslandSettingsRefreshCoordinator.request()
+                    BaseIslandRenderer.updateTextColors()
+                    StatusBarLyricRenderer.onPreferenceChanged()
+                }
+            }
             RootConstants.KEY_HOOK_GEEK_SETTINGS_ACTIVE -> {
                 lyriconSource.onPreferenceChanged(key)
                 handleTailTimeoutChange(key)

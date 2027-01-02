@@ -38,8 +38,6 @@ import com.lidesheng.hyperlyric.ui.component.ReorderableCheckboxItem
 import com.lidesheng.hyperlyric.ui.component.ReorderableCheckboxList
 import com.lidesheng.hyperlyric.ui.component.AdaptiveBottomSheet
 import com.lidesheng.hyperlyric.ui.component.AdaptiveBottomSheetIconButton
-import com.lidesheng.hyperlyric.ui.component.AdaptiveIconButton
-import com.lidesheng.hyperlyric.ui.component.AdaptiveTopBarIcon
 import com.lidesheng.hyperlyric.ui.component.adaptiveBottomSheetCardColors
 import top.yukonga.miuix.kmp.basic.Card
 import top.yukonga.miuix.kmp.basic.CardDefaults
@@ -709,7 +707,9 @@ internal fun LyricContentDisplayBottomSheet(
             AdaptiveBottomSheetIconButton(symbol = MiuixIcons.Symbol.Close, contentDescription = stringResource(id = R.string.cancel), onClick = { onDismiss() })
         },
         endAction = {
-            AdaptiveIconButton(
+            AdaptiveBottomSheetIconButton(
+                symbol = MiuixIcons.Symbol.Ok,
+                contentDescription = stringResource(id = R.string.confirm),
                 onClick = {
                     val settings = LyricContentDisplaySettings(
                         showTranslation = LyricSecondaryContent.TRANSLATION in draftSelection,
@@ -725,14 +725,8 @@ internal fun LyricContentDisplayBottomSheet(
                     )
                     onConfirm(settings)
                     onDismiss()
-                }
-            ) {
-                AdaptiveTopBarIcon(
-                    symbol = MiuixIcons.Symbol.Ok,
-                    contentDescription = stringResource(id = R.string.confirm),
-                    tint = MiuixTheme.colorScheme.onSurface
-                )
-            }
+                },
+            )
         },
         onDismissRequest = onDismiss,
         onDismissFinished = onDismissFinished

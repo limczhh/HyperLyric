@@ -65,6 +65,7 @@ internal object IslandSlotStyleAssembler {
         ).joinToString("|")
         val colorSignature = listOf(
             config.textColorStyle,
+            config.useLineColorStyles,
             config.primaryTextColorStyle,
             config.secondaryTextColorStyle,
             config.primaryTextColor,

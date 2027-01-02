@@ -7,6 +7,7 @@ import android.content.SharedPreferences
 import com.lidesheng.hyperlyric.common.GeekModePolicy
 import com.lidesheng.hyperlyric.common.LyricTextColorStylePolicy
 import com.lidesheng.hyperlyric.common.RootConstants
+import com.lidesheng.hyperlyric.common.UIConstants
 import com.lidesheng.hyperlyric.common.WordHighlightPreferencePolicy
 
 /**
@@ -62,6 +63,7 @@ data class LyricColorSettings(
     val primary: LineColorSettings = LineColorSettings(),
     val secondary: LineColorSettings = LineColorSettings(),
     val wordHighlight: WordHighlightOpacitySettings = WordHighlightOpacitySettings(),
+    val useLineColorStyles: Boolean = false,
 ) {
     val usesCoverColor: Boolean
         get() = LyricTextColorStylePolicy.usesCoverColor(globalStyle) ||
@@ -77,7 +79,7 @@ data class LyricColorSettings(
         get() = LyricTextColorStylePolicy.followsStatusBar(globalStyle)
 
     fun needsBackgroundToneRefresh(effectiveGlobalStyle: Int = globalStyle): Boolean =
-        LyricTextColorStylePolicy.usesCoverColor(effectiveGlobalStyle) ||
+        (!useLineColorStyles && LyricTextColorStylePolicy.usesCoverColor(effectiveGlobalStyle)) ||
                 primary.usesCoverColor ||
                 secondary.usesCoverColor ||
                 primary.usesCustomColor ||
@@ -86,13 +88,15 @@ data class LyricColorSettings(
                 secondary.hasPolarityOpacityDiff
 
     val signature: String
-        get() = "$globalStyle|$adaptiveBackgroundTone|${primary.signature}|" +
+        get() = "$globalStyle|$useLineColorStyles|$adaptiveBackgroundTone|${primary.signature}|" +
                 "${secondary.signature}|${wordHighlight.signature}"
 
     companion object {
         /**
          * 读取运行时生效的颜色快照：当极客配置被设为「保留但不生效」时，
-         * 保留 globalStyle（普通模式基础颜色），其余极客项回退默认值。
+         * 保留 globalStyle（普通模式基础颜色），其余极客项回退默认值；
+         * 当极客模式开启，或主/副行存在非默认独立样式时，启用 [useLineColorStyles]
+         * 隔离普通模式的 globalStyle，避免隐藏的旧值覆盖主/副行的「默认」。
          */
         fun readEffective(prefs: SharedPreferences): LyricColorSettings {
             if (!GeekModePolicy.isActive(prefs)) {
@@ -100,7 +104,15 @@ data class LyricColorSettings(
                     globalStyle = LyricTextColorStylePolicy.read(prefs),
                 )
             }
-            return read(prefs)
+            val geekModeEnabled = prefs.getBoolean(
+                UIConstants.KEY_GEEK_MODE,
+                UIConstants.DEFAULT_GEEK_MODE,
+            )
+            val settings = read(prefs)
+            val useLineColorStyles = geekModeEnabled ||
+                settings.primary.style != RootConstants.LINE_TEXT_COLOR_STYLE_DEFAULT ||
+                settings.secondary.style != RootConstants.LINE_TEXT_COLOR_STYLE_DEFAULT
+            return settings.copy(useLineColorStyles = useLineColorStyles)
         }
 
         fun read(prefs: SharedPreferences): LyricColorSettings {

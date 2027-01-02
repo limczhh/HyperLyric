@@ -231,7 +231,7 @@ fun SpecialFeaturesPage() {
                     onCheckedChange = { enabled ->
                         if (enabled) {
                             geekMode = true
-                            prefs.edit { putBoolean(UIConstants.KEY_GEEK_MODE, true) }
+                            PrefsBridge.putBoolean(UIConstants.KEY_GEEK_MODE, true)
                             PrefsBridge.putBoolean(
                                 RootConstants.KEY_HOOK_GEEK_SETTINGS_ACTIVE,
                                 true,
@@ -240,7 +240,7 @@ fun SpecialFeaturesPage() {
                             showDisableGeekModeDialog = true
                         } else {
                             geekMode = false
-                            prefs.edit { putBoolean(UIConstants.KEY_GEEK_MODE, false) }
+                            PrefsBridge.putBoolean(UIConstants.KEY_GEEK_MODE, false)
                             PrefsBridge.putBoolean(
                                 RootConstants.KEY_HOOK_GEEK_SETTINGS_ACTIVE,
                                 true,
@@ -271,7 +271,7 @@ fun SpecialFeaturesPage() {
                         true,
                     )
                     geekMode = false
-                    prefs.edit { putBoolean(UIConstants.KEY_GEEK_MODE, false) }
+                    PrefsBridge.putBoolean(UIConstants.KEY_GEEK_MODE, false)
                 },
                 modifier = Modifier.fillMaxWidth(),
                 role = AdaptiveDialogButtonRole.Primary,
@@ -285,7 +285,7 @@ fun SpecialFeaturesPage() {
                         false,
                     )
                     geekMode = false
-                    prefs.edit { putBoolean(UIConstants.KEY_GEEK_MODE, false) }
+                    PrefsBridge.putBoolean(UIConstants.KEY_GEEK_MODE, false)
                 },
                 modifier = Modifier.fillMaxWidth(),
             )
@@ -299,7 +299,7 @@ fun SpecialFeaturesPage() {
                         true,
                     )
                     geekMode = false
-                    prefs.edit { putBoolean(UIConstants.KEY_GEEK_MODE, false) }
+                    PrefsBridge.putBoolean(UIConstants.KEY_GEEK_MODE, false)
                 },
                 modifier = Modifier.fillMaxWidth(),
                 contentColor = MiuixTheme.colorScheme.error,

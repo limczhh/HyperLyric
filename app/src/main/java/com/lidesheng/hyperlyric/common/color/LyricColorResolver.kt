@@ -45,8 +45,12 @@ object LyricColorResolver {
         textColorOverride: Int? = null,
         coverPaletteProvider: (gradient: Boolean) -> IntArray?,
     ): ResolvedLyricColors {
+        val useLineColorStyles = settings.useLineColorStyles ||
+            settings.primary.style != RootConstants.LINE_TEXT_COLOR_STYLE_DEFAULT ||
+            settings.secondary.style != RootConstants.LINE_TEXT_COLOR_STYLE_DEFAULT
         val globalPalette = when {
             textColorOverride != null -> solidPalette(stripAlphaToOpaque(textColorOverride))
+            useLineColorStyles -> solidPalette(defaultColorFor(isDarkBackground))
             LyricTextColorStylePolicy.usesCoverColor(settings.globalStyle) -> {
                 val useGradient = LyricTextColorStylePolicy.usesCoverGradient(settings.globalStyle)
                 resolveCoverPalette(

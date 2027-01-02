@@ -340,6 +340,7 @@ internal object IslandSlotRuntimeConfigReader {
             ),
             lyricContentDisplay = lyricContentDisplay,
             textColorStyle = colorSettings.globalStyle,
+            useLineColorStyles = colorSettings.useLineColorStyles,
             adaptiveBackgroundTone = colorSettings.adaptiveBackgroundTone,
             primaryTextOpacity = getFloatCompat(
                 prefs,
