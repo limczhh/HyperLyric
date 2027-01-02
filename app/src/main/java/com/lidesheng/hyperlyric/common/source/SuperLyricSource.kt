@@ -5,6 +5,11 @@ package com.lidesheng.hyperlyric.common.source
 
 import android.app.Application
 import android.content.ComponentName
+import android.content.Context
+import android.media.MediaMetadata
+import android.media.session.MediaSessionManager
+import android.os.Handler
+import android.os.Looper
 import com.hchen.superlyricapi.LyricListener
 import com.hchen.superlyricapi.LyricView
 import com.hchen.superlyricapi.Receiver
@@ -14,6 +19,7 @@ import com.hchen.superlyricapi.model.Line
 import com.hchen.superlyricapi.model.Lyric
 import com.hchen.superlyricapi.model.PlaybackState
 import com.hchen.superlyricapi.model.Stop
+import com.hchen.superlyricapi.model.StopReason
 import com.lidesheng.hyperlyric.common.HyperLogger
 import com.lidesheng.hyperlyric.common.media.MediaIdentity
 import com.lidesheng.hyperlyric.lyric.model.LyricMediaMetadata
@@ -28,6 +34,7 @@ import java.util.concurrent.ScheduledExecutorService
 import java.util.concurrent.ScheduledFuture
 import java.util.concurrent.TimeUnit
 import java.util.concurrent.atomic.AtomicBoolean
+import kotlin.math.abs
 
 class SuperLyricSource : LyricSource {
 
@@ -79,17 +86,29 @@ class SuperLyricSource : LyricSource {
         logger?.d(TAG, "SuperLyric 数据源已停止")
     }
 
+    private data class ClearedTrack(
+        val publisher: String,
+        val lyricId: String,
+        val normalizedTitle: String?,
+    )
+
     private inner class Session(
-        application: Application,
-        sink: LyricSink,
+        private val application: Application,
+        private val sink: LyricSink,
     ) {
+        private val mainHandler = Handler(Looper.getMainLooper())
         private val closed = AtomicBoolean(false)
         private val registered = AtomicBoolean(false)
         private val receivedCallback = AtomicBoolean(false)
         private val reportedPublishers = ConcurrentHashMap.newKeySet<String>()
 
-        // 仅在 arbiter 主线程串行访问，记录各发布端最近一次下发的不可变 Lyric 文档实例
-        private val lastLyrics = HashMap<String, Lyric>()
+        // 仅在主线程串行访问，严格对应 SuperLyricApi 单一活跃流
+        private var currentPublisher: String? = null
+        private var currentLyric: Lyric? = null
+        private var currentPlaying: Boolean? = null
+        private var currentActive: Boolean? = null
+        private var currentSpeed: Float = Float.NaN
+        private var clearedTrack: ClearedTrack? = null
 
         @Volatile
         private var pendingTask: ScheduledFuture<*>? = null
@@ -98,15 +117,6 @@ class SuperLyricSource : LyricSource {
             Executors.newSingleThreadScheduledExecutor { runnable ->
                 Thread(runnable, "HyperLyric-SuperLyric").apply { isDaemon = true }
             }
-
-        private val arbiter = LyricSessionArbiter(
-            context = application,
-            downstream = sink,
-            sampleIntervalMs = 100L,
-            listenerComponent = listenerComponent,
-            logger = logger,
-            onOwnerRemoved = { key -> lastLyrics.remove(key) }
-        )
 
         private val listener = object : LyricListener {
             override fun onLyric(view: LyricView) {
@@ -123,7 +133,7 @@ class SuperLyricSource : LyricSource {
                     "onLyric: publisher=$publisher, id=${view.lyric.id}, title=${view.lyric.title}, " +
                         "lines=${view.lyric.lineCount}, index=${view.index}, state=${view.state}"
                 )
-                arbiter.update(publisher, publisher) {
+                runOnMain {
                     applyLyricView(publisher, view)
                 }
             }
@@ -131,18 +141,10 @@ class SuperLyricSource : LyricSource {
             override fun onStop(stop: Stop) {
                 if (!isActive()) return
                 receivedCallback.set(true)
-                val publisher = stop.publisher?.takeIf { it.isNotBlank() }
-                logger?.d(TAG, "onStop: publisher=${publisher ?: "<all>"}, reason=${stop.reason}")
-                if (publisher != null) {
-                    arbiter.update(publisher, publisher) {
-                        lastLyrics.remove(publisher)
-                        onPlaybackStateChanged(isPlaying = false, playbackSpeed = 0f, isActive = false)
-                    }
-                } else {
-                    arbiter.execute {
-                        lastLyrics.clear()
-                        arbiter.clear()
-                    }
+                val publisher = stop.publisher?.trim()?.takeIf { it.isNotEmpty() }
+                logger?.d(TAG, "onStop: publisher=${publisher ?: "<all>"}, id=${stop.id}, reason=${stop.reason}")
+                runOnMain {
+                    applyStop(publisher, stop)
                 }
             }
         }
@@ -150,7 +152,6 @@ class SuperLyricSource : LyricSource {
         fun isActive(): Boolean = activeSession === this && !closed.get()
 
         fun start() {
-            arbiter.start()
             runCatching {
                 executor.execute(::registerReceiver)
             }.onFailure {
@@ -167,7 +168,33 @@ class SuperLyricSource : LyricSource {
                     .onFailure { logger?.w(TAG, "注销 SuperLyric 接收端失败", it) }
             }
             executor.shutdownNow()
-            arbiter.close()
+            val cleanup = {
+                mainHandler.removeCallbacksAndMessages(null)
+                clearLocalState()
+                sink.onStop()
+            }
+            if (Looper.myLooper() == Looper.getMainLooper()) {
+                cleanup()
+            } else {
+                mainHandler.post(cleanup)
+            }
+        }
+
+        private fun runOnMain(block: () -> Unit) {
+            val guarded = {
+                if (isActive()) {
+                    try {
+                        block()
+                    } catch (t: Throwable) {
+                        logger?.w(TAG, "处理 SuperLyric 事件失败", t)
+                    }
+                }
+            }
+            if (Looper.myLooper() == Looper.getMainLooper()) {
+                guarded()
+            } else {
+                mainHandler.post { guarded() }
+            }
         }
 
         private fun registerReceiver() {
@@ -190,7 +217,8 @@ class SuperLyricSource : LyricSource {
                     }
                     registered.set(true)
                     val apiVersion = runCatching { SuperLyric.serverApiVersion() }.getOrDefault(0)
-                    val status = runCatching { SuperLyric.status() }.getOrDefault(SuperLyric.ServiceStatus.UNAVAILABLE)
+                    val status = runCatching { SuperLyric.status() }
+                        .getOrDefault(SuperLyric.ServiceStatus.UNAVAILABLE)
                     logger?.i(
                         TAG,
                         "SuperLyric 注册完成: result=$result, status=$status, apiVersion=$apiVersion"
@@ -208,8 +236,6 @@ class SuperLyricSource : LyricSource {
 
         private fun scheduleLatestFallback(apiVersion: Int) {
             if (!isActive() || receivedCallback.get()) return
-            // v4/v5 服务端注册时会自动推一帧 FULL；仅在短时间内未收到任何回调时补拉 latest()，
-            // Legacy 3.x (apiVersion == 0) 则立即补拉。
             val delayMs = if (apiVersion > 0) V4_LATEST_FALLBACK_DELAY_MS else 0L
             runCatching {
                 pendingTask = executor.schedule(
@@ -248,20 +274,36 @@ class SuperLyricSource : LyricSource {
             }
         }
 
-        private fun LyricSink.applyLyricView(publisher: String, view: LyricView) {
+        private fun applyLyricView(publisher: String, view: LyricView) {
             val lyric = view.lyric
-            val songId = lyric.id.takeIf { it.isNotBlank() }
-            onSourceStateChanged(true, MediaIdentity(packageName = publisher, songId = songId))
+            if (isLateFrameAfterClear(publisher, lyric)) {
+                logger?.d(
+                    TAG,
+                    "忽略 CLEARED 后的过期 onLyric: publisher=$publisher, id=${lyric.id}, title=${lyric.title}"
+                )
+                return
+            }
 
-            // SuperLyricApi 的 LyricCache 在 STATE 帧间复用同一 Lyric 实例；仅文档变更时重转 Song
-            if (lastLyrics[publisher] !== lyric) {
-                lastLyrics[publisher] = lyric
+            val previousLyric = currentLyric
+            val trackSwitched = previousLyric != null &&
+                (currentPublisher != publisher || previousLyric.id != lyric.id)
+            if (trackSwitched) {
+                sink.onStop()
+                resetPlaybackState()
+            }
+
+            val songId = lyric.id.takeIf { it.isNotBlank() }
+            val docChanged = trackSwitched || previousLyric !== lyric
+            if (docChanged) {
+                currentPublisher = publisher
+                currentLyric = lyric
                 val title = lyric.title.takeIf { it.isNotBlank() }
                 val artist = lyric.artist.takeIf { it.isNotBlank() }
                 val album = lyric.album.takeIf { it.isNotBlank() }
                 val duration = lyric.duration.coerceAtLeast(0L)
 
-                onSongChanged(
+                sink.onSourceStateChanged(true, MediaIdentity(packageName = publisher, songId = songId))
+                sink.onSongChanged(
                     Song(
                         id = songId,
                         name = title,
@@ -271,7 +313,7 @@ class SuperLyricSource : LyricSource {
                         lyrics = lyric.lines.map(::toRichLyricLine)
                     )
                 )
-                onMetadata(
+                sink.onMetadata(
                     LyricMediaMetadata(
                         sourceId = id,
                         packageName = publisher,
@@ -286,13 +328,111 @@ class SuperLyricSource : LyricSource {
 
             val isPlaying = view.state == null || view.state == PlaybackState.PLAYING
             val isActive = isPlaying || view.state == PlaybackState.BUFFERING
-            val speed = if (view.speed > 0f) view.speed else 1f
-            onPlaybackStateChanged(isPlaying = isPlaying, playbackSpeed = speed, isActive = isActive)
+            val speed = if (view.speed.isFinite() && view.speed > 0f) view.speed else 1f
+            val speedChanged = currentSpeed.isNaN() || abs(currentSpeed - speed) > SPEED_EPSILON
+            if (docChanged || currentPlaying != isPlaying || currentActive != isActive || speedChanged) {
+                currentPlaying = isPlaying
+                currentActive = isActive
+                currentSpeed = speed
+                sink.onPlaybackStateChanged(isPlaying = isPlaying, playbackSpeed = speed, isActive = isActive)
+            }
 
             val position = view.positionAt()
             if (position >= 0L) {
-                onPositionChanged(position, speed)
+                sink.onPositionChanged(position, speed)
             }
+        }
+
+        private fun applyStop(publisher: String?, stop: Stop) {
+            val stopId = stop.id?.takeIf { it.isNotBlank() }
+            if (publisher != null && currentPublisher != null && currentPublisher != publisher) {
+                logger?.d(
+                    TAG,
+                    "忽略非当前发布者的 onStop: stopPublisher=$publisher, currentPublisher=$currentPublisher"
+                )
+                return
+            }
+            val activeLyric = currentLyric
+            if (publisher != null && stopId != null && activeLyric != null && activeLyric.id != stopId) {
+                logger?.d(
+                    TAG,
+                    "忽略过期 onStop: publisher=$publisher, stopId=$stopId, currentId=${activeLyric.id}"
+                )
+                return
+            }
+
+            val shouldClear = when (stop.reason) {
+                StopReason.CLEARED,
+                StopReason.PROCESS_DIED,
+                StopReason.ERROR -> true
+
+                StopReason.STOPPED,
+                null -> publisher == null
+            }
+            if (shouldClear) {
+                val clearedTitle = activeLyric?.title?.trim()?.lowercase()?.takeIf { it.isNotEmpty() }
+                clearLocalState()
+                if (stop.reason == StopReason.CLEARED && publisher != null && stopId != null && clearedTitle != null) {
+                    clearedTrack = ClearedTrack(
+                        publisher = publisher,
+                        lyricId = stopId,
+                        normalizedTitle = clearedTitle,
+                    )
+                }
+                sink.onStop()
+            } else if (activeLyric != null) {
+                // 部分发布端/旧版协议在普通暂停时也会发 STOPPED；保留当前歌曲交由渲染层暂停策略处理。
+                if (currentPlaying != false || currentActive != false || currentSpeed != 0f) {
+                    currentPlaying = false
+                    currentActive = false
+                    currentSpeed = 0f
+                    sink.onPlaybackStateChanged(isPlaying = false, playbackSpeed = 0f, isActive = false)
+                }
+            }
+        }
+
+        private fun isLateFrameAfterClear(publisher: String, lyric: Lyric): Boolean {
+            val cleared = clearedTrack ?: return false
+            if (cleared.publisher != publisher || cleared.lyricId != lyric.id) {
+                clearedTrack = null
+                return false
+            }
+            val sessionTitle = currentMediaTitle(publisher)
+            val clearedTitle = cleared.normalizedTitle
+            if (!sessionTitle.isNullOrEmpty() && !clearedTitle.isNullOrEmpty() && sessionTitle != clearedTitle) {
+                return true
+            }
+            clearedTrack = null
+            return false
+        }
+
+        private fun currentMediaTitle(packageName: String): String? = runCatching {
+            val manager = application.getSystemService(Context.MEDIA_SESSION_SERVICE) as? MediaSessionManager
+                ?: return null
+            val matching = manager.getActiveSessions(listenerComponent)
+                .filter { it.packageName == packageName }
+            val controller = matching.firstOrNull {
+                val state = it.playbackState?.state
+                state == android.media.session.PlaybackState.STATE_PLAYING ||
+                    state == android.media.session.PlaybackState.STATE_BUFFERING
+            } ?: matching.singleOrNull() ?: return null
+            controller.metadata?.getString(MediaMetadata.METADATA_KEY_TITLE)
+                ?.trim()
+                ?.lowercase()
+                ?.takeIf { it.isNotEmpty() }
+        }.getOrNull()
+
+        private fun clearLocalState() {
+            currentPublisher = null
+            currentLyric = null
+            clearedTrack = null
+            resetPlaybackState()
+        }
+
+        private fun resetPlaybackState() {
+            currentPlaying = null
+            currentActive = null
+            currentSpeed = Float.NaN
         }
     }
 
@@ -312,6 +452,7 @@ class SuperLyricSource : LyricSource {
     companion object {
         private const val TAG = "SuperLyricSource"
         private const val V4_LATEST_FALLBACK_DELAY_MS = 250L
+        private const val SPEED_EPSILON = 0.001f
 
         fun isServiceStatusReady(status: SuperLyric.ServiceStatus): Boolean = when (status) {
             SuperLyric.ServiceStatus.V5,
