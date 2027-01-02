@@ -47,7 +47,7 @@ import androidx.compose.ui.unit.dp
 import com.lidesheng.hyperlyric.R
 import com.lidesheng.hyperlyric.common.source.MetadataSource
 import com.lidesheng.hyperlyric.common.source.ConfigRepository
-import top.yukonga.miuix.kmp.icon.symbol.InstallationPackageCleanup
+import top.yukonga.miuix.kmp.icon.symbol.OuterScreenApps
 import com.lidesheng.hyperlyric.ui.utils.pageContentPadding
 import com.lidesheng.hyperlyric.ui.utils.pageScrollModifiers
 import kotlinx.coroutines.Dispatchers
@@ -187,27 +187,21 @@ internal fun MetadataAppSection(
                                     horizontalAlignment = Alignment.CenterHorizontally,
                                     verticalArrangement = Arrangement.spacedBy(8.dp)
                                 ) {
-                                    Icon(
-                                        painter = rememberSymbolPainter(
-                                            symbol = MiuixIcons.Symbol.InstallationPackageCleanup,
-                                            defaultSize = 64.dp,
-                                        ),
-                                        contentDescription = null,
-                                        tint = emptyColor,
-                                        modifier = Modifier.size(64.dp)
-                                    )
-                                    Text(
-                                        text = stringResource(R.string.title_no_metadata_apps),
-                                        style = MiuixTheme.textStyles.headline1,
-                                        color = emptyColor,
-                                        textAlign = TextAlign.Center
-                                    )
-                                    Text(
-                                        text = stringResource(R.string.summary_metadata_apps_empty),
-                                        style = MiuixTheme.textStyles.footnote2,
-                                        color = emptyColor.copy(alpha = 0.7f),
-                                        textAlign = TextAlign.Center
-                                    )
+                                        Icon(
+                                            painter = rememberSymbolPainter(
+                                                symbol = MiuixIcons.Symbol.OuterScreenApps,
+                                                defaultSize = 64.dp,
+                                            ),
+                                            contentDescription = null,
+                                            tint = emptyColor,
+                                            modifier = Modifier.size(64.dp)
+                                        )
+                                        Text(
+                                            text = stringResource(R.string.title_no_metadata_apps),
+                                            style = MiuixTheme.textStyles.headline1,
+                                            color = emptyColor,
+                                            textAlign = TextAlign.Center
+                                        )
                                 }
                             }
                         }

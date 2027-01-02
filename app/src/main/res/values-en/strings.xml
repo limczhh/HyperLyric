@@ -275,8 +275,7 @@
     <string name="title_metadata_lyric_apps">LYRIC Supported Apps</string>
     <string name="title_metadata_display_desc_apps">DISPLAY_DESCRIPTION Supported Apps</string>
     <string name="title_metadata_title_apps">TITLE Supported Apps</string>
-    <string name="title_no_metadata_apps">No Supported Apps Detected</string>
-    <string name="summary_metadata_apps_empty">Apps with Metadata lyrics appear automatically, or tap + to add a TITLE supported package</string>
+    <string name="title_no_metadata_apps">No supported apps found yet</string>
 
     <!-- ———————————————————————— DynamicIslandNotificationPage ———————————————————————— -->
     <string name="title_service_lyric_source">Lyric Source</string>
@@ -547,10 +546,9 @@
     <string name="module_tag_bluetooth">车载蓝牙歌词</string>
     <string name="title_superlyric_api_apps">API Support List</string>
     <string name="title_superlyric_detected_apps">App Support List</string>
-    <string name="title_no_superlyric_apps">No SuperLyric Supported Apps Found</string>
-    <string name="summary_no_superlyric_apps">No supported apps found yet</string>
-    <string name="title_superlyric_not_connected">SuperLyric Environment Not Connected</string>
-    <string name="summary_superlyric_not_connected">SuperLyric service not detected. Please install and enable SuperLyric or SuperLyricX, then restart your phone</string>
+    <string name="title_no_superlyric_apps">No supported apps found yet</string>
+    <string name="title_superlyric_not_connected">SuperLyric Service Unavailable</string>
+    <string name="summary_superlyric_not_connected">Please install and enable the SuperLyric module, then restart your device</string>
     <string name="format_version_code">%1$s, %2$s</string>
     <string name="format_superlyric_api_version">API %1$s (%2$s)</string>
 

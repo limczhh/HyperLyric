@@ -300,7 +300,6 @@
   <string name="module_tag_bluetooth">كلمات البلوتوث في السيارة</string>
   <string name="title_superlyric_api_apps">قائمة دعم API</string>
   <string name="title_no_superlyric_apps">لم يتم العثور على تطبيقات SuperLyric المدعومة</string>
-  <string name="summary_no_superlyric_apps">يرجى تثبيت تطبيق موسيقى مدعومًا، أو منح التطبيق إذن الوصول إلى قائمة التطبيقات</string>
   <string name="format_version_code">%1$s، %2$s</string>
   <string name="title_layout">التخطيط</string>
   <string name="title_content">المحتوى</string>

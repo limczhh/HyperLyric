@@ -53,7 +53,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import top.yukonga.miuix.kmp.basic.Icon
 import top.yukonga.miuix.kmp.icon.MiuixIcons
-import top.yukonga.miuix.kmp.icon.symbol.InstallationPackageCleanup
+import top.yukonga.miuix.kmp.icon.symbol.OuterScreenApps
 import top.yukonga.miuix.kmp.symbol.rememberSymbolPainter
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -243,7 +243,7 @@ private fun LazyListScope.providerSections(
                 ) {
                     Icon(
                         painter = rememberSymbolPainter(
-                            symbol = MiuixIcons.Symbol.InstallationPackageCleanup,
+                            symbol = MiuixIcons.Symbol.OuterScreenApps,
                             defaultSize = 64.dp,
                         ),
                         contentDescription = null,

@@ -275,8 +275,7 @@
     <string name="title_metadata_lyric_apps">LYRIC 支持列表</string>
     <string name="title_metadata_display_desc_apps">DISPLAY_DESCRIPTION 支持列表</string>
     <string name="title_metadata_title_apps">TITLE 支持列表</string>
-    <string name="title_no_metadata_apps">未检测到支持的应用</string>
-    <string name="summary_metadata_apps_empty">播放支持 Metadata 歌词的应用会自动记录，或点击右下角手动添加 TITLE 支持列表</string>
+    <string name="title_no_metadata_apps">暂未发现支持的应用</string>
 
     <!-- ———————————————————————— DynamicIslandNotificationPage ———————————————————————— -->
     <string name="title_service_lyric_source">歌词源</string>
@@ -556,10 +555,9 @@
     <string name="module_tag_bluetooth">车载蓝牙歌词</string>
     <string name="title_superlyric_api_apps">API 支持列表</string>
     <string name="title_superlyric_detected_apps">应用支持列表</string>
-    <string name="title_no_superlyric_apps">未发现 SuperLyric 支持的应用</string>
-    <string name="summary_no_superlyric_apps">暂未发现支持的应用</string>
-    <string name="title_superlyric_not_connected">未接入 SuperLyric 环境</string>
-    <string name="summary_superlyric_not_connected">未检测到 SuperLyric 服务，请安装并启用 SuperLyric 或 SuperLyricX 模块后重启手机</string>
+    <string name="title_no_superlyric_apps">暂未发现支持的应用</string>
+    <string name="title_superlyric_not_connected">SuperLyric 服务不可用</string>
+    <string name="summary_superlyric_not_connected">请安装并启用 SuperLyric 模块后重启设备</string>
     <string name="format_version_code">%1$s，%2$s</string>
     <string name="format_superlyric_api_version">API %1$s (%2$s)</string>
 

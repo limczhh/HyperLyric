@@ -39,7 +39,6 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.lidesheng.hyperlyric.R
 import com.lidesheng.hyperlyric.common.source.ConfigRepository
-import com.lidesheng.hyperlyric.ui.component.rememberEntryTransitionContentReady
 import com.lidesheng.hyperlyric.ui.state.SuperLyricApp
 import com.lidesheng.hyperlyric.ui.state.SuperLyricAppManager
 import com.lidesheng.hyperlyric.ui.utils.pageContentPadding
@@ -48,7 +47,6 @@ import kotlinx.coroutines.launch
 import top.yukonga.miuix.kmp.basic.BasicComponent
 import top.yukonga.miuix.kmp.basic.Card
 import top.yukonga.miuix.kmp.basic.Icon
-import top.yukonga.miuix.kmp.basic.InfiniteProgressIndicator
 import top.yukonga.miuix.kmp.basic.PullToRefresh
 import top.yukonga.miuix.kmp.basic.ScrollBehavior
 import top.yukonga.miuix.kmp.basic.SmallTitle
@@ -57,7 +55,8 @@ import top.yukonga.miuix.kmp.basic.rememberPullToRefreshState
 import top.yukonga.miuix.kmp.blur.LayerBackdrop
 import top.yukonga.miuix.kmp.blur.layerBackdrop
 import top.yukonga.miuix.kmp.icon.MiuixIcons
-import top.yukonga.miuix.kmp.icon.symbol.InstallationPackageCleanup
+import top.yukonga.miuix.kmp.icon.symbol.Error
+import top.yukonga.miuix.kmp.icon.symbol.OuterScreenApps
 import top.yukonga.miuix.kmp.symbol.rememberSymbolPainter
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 
@@ -74,7 +73,6 @@ internal fun SuperLyricAppSection(
     promptContent: @Composable () -> Unit
 ) {
     val context = LocalContext.current
-    val contentReady = rememberEntryTransitionContentReady()
     var initialLoadCompleted by remember { mutableStateOf(false) }
 
     LaunchedEffect(Unit) {
@@ -106,59 +104,53 @@ internal fun SuperLyricAppSection(
     ) {
         listOf(refreshPullDown, refreshRelease, refreshing, refreshSuccess)
     }
-    val showInitialLoading = !contentReady ||
-        (!initialLoadCompleted && !uiState.hasLoaded) ||
-        (uiState.isInitialLoading && !uiState.hasLoaded)
-
-    if (showInitialLoading) {
-        Column(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(innerPadding)
+    Box(modifier = if (backdrop != null) Modifier.layerBackdrop(backdrop) else Modifier) {
+        PullToRefresh(
+            isRefreshing = uiState.isRefreshing,
+            onRefresh = {
+                if (!uiState.isInitialLoading && !uiState.isRefreshing) {
+                    coroutineScope.launch {
+                        SuperLyricAppManager.loadApps(
+                            context = context.applicationContext,
+                            forceRefresh = true
+                        )
+                    }
+                }
+            },
+            pullToRefreshState = pullToRefreshState,
+            contentPadding = PaddingValues(top = innerPadding.calculateTopPadding()),
+            refreshTexts = refreshTexts,
+            modifier = Modifier.fillMaxSize()
         ) {
-            promptContent()
-            Box(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .weight(1f),
-                contentAlignment = Alignment.Center
+            val contentPadding = pageContentPadding(innerPadding, extraBottom = 0.dp)
+            val hasApps = uiState.apiApps.isNotEmpty() || uiState.detectedApps.isNotEmpty()
+            LazyColumn(
+                state = listState,
+                modifier = Modifier.pageScrollModifiers(
+                    enableScrollEndHaptic = true,
+                    showTopAppBar = true,
+                    topAppBarScrollBehavior = topAppBarScrollBehavior
+                ),
+                contentPadding = contentPadding
             ) {
-                InfiniteProgressIndicator()
-            }
-        }
-    } else {
-        Box(modifier = if (backdrop != null) Modifier.layerBackdrop(backdrop) else Modifier) {
-            PullToRefresh(
-                isRefreshing = uiState.isRefreshing,
-                onRefresh = {
-                    if (!uiState.isInitialLoading && !uiState.isRefreshing) {
-                        coroutineScope.launch {
-                            SuperLyricAppManager.loadApps(
-                                context = context.applicationContext,
-                                forceRefresh = true
-                            )
-                        }
+                item(key = "lyric_source_prompt", contentType = "source_prompt") {
+                    promptContent()
+                }
+                when {
+                    !uiState.hasLoaded && !hasApps -> Unit
+                    hasApps -> {
+                        superLyricAppGroup(
+                            titleRes = R.string.title_superlyric_api_apps,
+                            keyPrefix = "superlyric_api",
+                            apps = uiState.apiApps
+                        )
+                        superLyricAppGroup(
+                            titleRes = R.string.title_superlyric_detected_apps,
+                            keyPrefix = "superlyric_detected",
+                            apps = uiState.detectedApps
+                        )
                     }
-                },
-                pullToRefreshState = pullToRefreshState,
-                contentPadding = PaddingValues(top = innerPadding.calculateTopPadding()),
-                refreshTexts = refreshTexts,
-                modifier = Modifier.fillMaxSize()
-            ) {
-                val contentPadding = pageContentPadding(innerPadding, extraBottom = 0.dp)
-                LazyColumn(
-                    state = listState,
-                    modifier = Modifier.pageScrollModifiers(
-                        enableScrollEndHaptic = true,
-                        showTopAppBar = true,
-                        topAppBarScrollBehavior = topAppBarScrollBehavior
-                    ),
-                    contentPadding = contentPadding
-                ) {
-                    item(key = "lyric_source_prompt", contentType = "source_prompt") {
-                        promptContent()
-                    }
-                    if (!uiState.isEnvironmentReady) {
+                    !uiState.isEnvironmentReady -> {
                         item(key = "superlyric_not_connected", contentType = "not_connected") {
                             Column(
                                 modifier = Modifier.fillParentMaxSize()
@@ -179,7 +171,7 @@ internal fun SuperLyricAppSection(
                                     ) {
                                         Icon(
                                             painter = rememberSymbolPainter(
-                                                symbol = MiuixIcons.Symbol.InstallationPackageCleanup,
+                                                symbol = MiuixIcons.Symbol.Error,
                                                 defaultSize = 64.dp,
                                             ),
                                             contentDescription = null,
@@ -202,7 +194,8 @@ internal fun SuperLyricAppSection(
                                 }
                             }
                         }
-                    } else if (uiState.apiApps.isEmpty() && uiState.detectedApps.isEmpty()) {
+                    }
+                    else -> {
                         item(key = "superlyric_empty", contentType = "empty_state") {
                             Column(
                                 modifier = Modifier.fillParentMaxSize()
@@ -223,7 +216,7 @@ internal fun SuperLyricAppSection(
                                     ) {
                                         Icon(
                                             painter = rememberSymbolPainter(
-                                                symbol = MiuixIcons.Symbol.InstallationPackageCleanup,
+                                                symbol = MiuixIcons.Symbol.OuterScreenApps,
                                                 defaultSize = 64.dp,
                                             ),
                                             contentDescription = null,
@@ -236,27 +229,10 @@ internal fun SuperLyricAppSection(
                                             color = emptyColor,
                                             textAlign = TextAlign.Center
                                         )
-                                        Text(
-                                            text = stringResource(R.string.summary_no_superlyric_apps),
-                                            style = MiuixTheme.textStyles.footnote2,
-                                            color = emptyColor.copy(alpha = 0.7f),
-                                            textAlign = TextAlign.Center
-                                        )
                                     }
                                 }
                             }
                         }
-                    } else {
-                        superLyricAppGroup(
-                            titleRes = R.string.title_superlyric_api_apps,
-                            keyPrefix = "superlyric_api",
-                            apps = uiState.apiApps
-                        )
-                        superLyricAppGroup(
-                            titleRes = R.string.title_superlyric_detected_apps,
-                            keyPrefix = "superlyric_detected",
-                            apps = uiState.detectedApps
-                        )
                     }
                 }
             }
